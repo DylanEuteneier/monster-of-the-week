@@ -868,6 +868,63 @@ fn bait_the_herd_swells_along_a_trail_and_crashes_into_a_lone_rival() {
     assert_eq!(preview(&fight, "ann", "bait-trail", t)["board"][&scoop]["tokens"], obj(&[(&und, 3), (&g, 4)]));
 }
 
+/// Ring the Dinner Bell (variant bait=bell; a test card, design document H.0, 2026-12-19).
+#[test]
+fn ring_the_dinner_bell_brings_1_from_each_group_chosen_to_a_lone_rival() {
+    let s0 = clear(&game_opts(1, &[("bait", "bell")]));
+    let und = of_arch(&s0, "undead");
+    let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != und).collect();
+    let (f, g) = (others[0].clone(), others[1].clone());
+    let bell = first_loc("undead");
+    let rest: Vec<String> = locs().into_iter().filter(|l| l.0 != bell && l.1 != "undead").map(|l| l.0).collect();
+    let (a, b, d, far) = (rest[0].clone(), rest[1].clone(), rest[2].clone(), rest[3].clone());
+    let s = edit(&s0, |v| {
+        v["board"][&bell]["tokens"] = obj(&[(&g, 2)]);
+        v["board"][&a]["tokens"] = obj(&[(&f, 1)]);
+        v["board"][&b]["tokens"] = obj(&[(&f, 2), (&g, 3)]);
+        v["board"][&d]["tokens"] = obj(&[(&f, 1), (&g, 3)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = |from: &[&str]| json!({ "mode": "location", "location": bell, "faction": f, "from": from });
+    assert_eq!(check(&s, "ann", "bait-trail", t(&[&a, &b])), None);
+    assert!(check(&s, "ann", "bait-trail", t(&[])).is_some(), "someone answers");
+    assert!(check(&s, "ann", "bait-trail", t(&[&a, &a])).is_some(), "each group once");
+    assert!(check(&s, "ann", "bait-trail", t(&[&d])).is_some(), "from a fight, half rounded down: 1 can't leave");
+    let after = preview(&s, "ann", "bait-trail", t(&[&a, &b]));
+    let bd = &after["board"];
+    assert_eq!(bd[&bell]["tokens"], obj(&[(&g, 2), (&f, 2)]));
+    assert!(bd[&a]["tokens"].get(&f).is_none());
+    assert_eq!(bd[&b]["tokens"][&f], 1);
+    assert_eq!((bd[&a]["sway"]["ann"].clone(), bd[&b]["sway"]["ann"].clone(), after["players"]["ann"]["standing"][&f].clone()), (json!(1), json!(1), json!(0)));
+    assert!(bd[&bell]["sway"]["ann"].is_null(), "no sway at the bell");
+    let poor = edit(&s, |v| v["players"]["ann"]["standing"][&f] = json!(1));
+    assert!(check(&poor, "ann", "bait-trail", t(&[&a, &b])).is_some(), "all or nothing");
+    // Never a third faction, never its own kind.
+    let full = edit(&s, |v| v["board"][&bell]["tokens"] = obj(&[(&g, 2), (&und, 1)]));
+    assert!(check(&full, "ann", "bait-trail", t(&[&a])).is_some());
+    let own = edit(&s, |v| v["board"][&bell]["tokens"] = obj(&[(&f, 2)]));
+    assert!(check(&own, "ann", "bait-trail", t(&[&a])).is_some());
+    // Faction reading: the Undead, to another faction's lone group anywhere; not another faction, not at their own.
+    let u = edit(&s0, |v| {
+        v["board"][&far]["tokens"] = obj(&[(&g, 2)]);
+        v["board"][&a]["tokens"] = obj(&[(&und, 2)]);
+        v["board"][&b]["tokens"] = obj(&[(&f, 2)]);
+        v["players"]["ann"]["standing"][&und] = json!(1);
+        v["players"]["ann"]["standing"][&f] = json!(1);
+    });
+    let tf = |bell: &str, f: &str, from: &str| json!({ "mode": "faction", "location": bell, "faction": f, "from": [from] });
+    assert_eq!(check(&u, "ann", "bait-trail", tf(&far, &und, &a)), None);
+    assert!(check(&u, "ann", "bait-trail", tf(&far, &f, &b)).is_some());
+    assert!(check(&u, "ann", "bait-trail", json!({ "mode": "location", "location": far, "faction": f, "from": [b] })).is_some(), "location reading: an Undead location");
+}
+
+#[test]
+fn whole_games_with_ring_the_dinner_bell_play_to_the_end() {
+    for seed in 1..3 {
+        assert_eq!(play_out(&game_opts(seed, &[("bait", "bell")]), seed as u64).phase, Phase::Ended);
+    }
+}
+
 #[test]
 fn perform_the_ritual_draws_one_faction_from_next_door() {
     let s0 = clear(&game(1));

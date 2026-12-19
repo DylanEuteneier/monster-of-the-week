@@ -338,6 +338,27 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             }
             Choice::locs(LocKey::From, more, Some(lone.len() + chosen.len() > 0), None)
         }
+        Action::Herd if s.options.dinner_bell => {
+            // Where the bell rings, the faction called, then the groups that answer in increasing location (no order offered twice).
+            let callable = |bell: Loc| -> Vec<Fac> {
+                let pool: Vec<Fac> = if mode == Mode::Faction { sf.into_iter().collect() } else { (0..5).collect() };
+                pool.into_iter().filter(|&f| bell_rings(s, bell, f) && can(s, pid, f, 1) && !bell_groups(s, bell, f).is_empty()).collect()
+            };
+            let Some(l) = loc else {
+                return Choice::locs(LocKey::Location, all_locs(s).filter(|&x| lone_at(s, x).is_some() && (mode == Mode::Faction || is_suit_loc(c, x)) && !callable(x).is_empty()).collect(), None, None);
+            };
+            let Some(f) = fac else { return Choice::facs(None, callable(l), None) };
+            let picks: Vec<Loc> = picked(&t.from).iter().filter_map(|x| x.loc()).collect();
+            if has_stop(&t.from) || !can(s, pid, f, picks.len() as i64 + 1) {
+                return Choice::done();
+            }
+            let last = picks.iter().copied().max();
+            let more: Vec<Loc> = bell_groups(s, l, f).into_iter().filter(|&x| last.is_none_or(|m| x > m)).collect();
+            if more.is_empty() && !picks.is_empty() {
+                return Choice::done();
+            }
+            Choice::locs(LocKey::From, more, Some(!picks.is_empty()), None)
+        }
         Action::Herd => {
             let Some(l) = loc else {
                 return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && can_leave(s, gl, gf) && can(s, pid, gf, 2) && { let (p, c2) = trail_steps(s, gl, gf, &[gl]); p.len() + c2.len() > 0 }).collect(), None);

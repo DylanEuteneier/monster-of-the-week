@@ -56,6 +56,7 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
             let n = real(&t.from).len();
             format!("{} drawn into {}{}{how}", f(t.faction), l(t.location), if n > 0 { format!(", {n} out of fights next door") } else { String::new() })
         }
+        Action::Herd if t.path.is_none() && t.from.is_some() => format!("the bell rings at {}: {} come from {}{how}", l(t.location), f(t.faction), names(&real(&t.from))),
         Action::Herd => {
             let p = real(&t.path);
             let via = if p.len() > 1 { format!(" via {}", names(&p[..p.len() - 1])) } else { String::new() };

@@ -214,6 +214,8 @@ pub struct Options {
     pub altar_stake: bool,
     /// Cut the Powerlines aimed: you pick the groups joined, 1 sway at each (variant powerlines=pick; the designer's draft, 2026-11-08).
     pub power_pick: bool,
+    /// Ring the Dinner Bell in Bait the Herd's place: every group of one faction you choose sends 1 to a lone rival (variant bait=bell; a test, 2026-12-19).
+    pub dinner_bell: bool,
     pub seeding: Seeding,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
@@ -285,6 +287,7 @@ impl Options {
             gate_pull: get("gate") == "pull",
             altar_stake: get("altar") == "stake",
             power_pick: get("powerlines") == "pick",
+            dinner_bell: get("bait") == "bell",
             seeding: match get("seeding") {
                 "even" => Seeding::Even,
                 "home" => Seeding::Home,

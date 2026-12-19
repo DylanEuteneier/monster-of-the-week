@@ -343,6 +343,61 @@ pub fn trail_steps(s: &GameState, at: Loc, f: Fac, trail: &[Loc]) -> (Vec<Loc>, 
     (pickups, crashes)
 }
 
+/// Ring the Dinner Bell: whether the bell can ring at `bell` for faction `f` (a lone group of another faction).
+pub fn bell_rings(s: &GameState, bell: Loc, f: Fac) -> bool {
+    matches!(lone_at(s, bell), Some(x) if x != f) && can_enter(s, bell, f)
+}
+/// Ring the Dinner Bell: the groups of `f` that can send 1 token to `bell`, anywhere (a Gate's ends listed once).
+pub fn bell_groups(s: &GameState, bell: Loc, f: Fac) -> Vec<Loc> {
+    let (ends, k) = ends_of(s, bell);
+    let sp = spec();
+    (0..s.board.len() as Loc)
+        .filter(|&l| {
+            !ends[..k].contains(&l)
+                && raw_tokens(s, l, f) > 0
+                && !(matches!(gate_of(s, l), Some(g) if sp.locations[g as usize].id < sp.locations[l as usize].id && raw_tokens(s, g, f) > 0))
+                && !s.board[l as usize].scorched
+                && can_leave(s, l, f)
+        })
+        .collect()
+}
+
+fn bell_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> {
+    let e = |m: &str| Some(m.to_string());
+    if !reading(t) {
+        return e("Choose a location target or a faction target.");
+    }
+    let loc_mode = t.mode == Some(Mode::Location);
+    let Some(bell) = as_loc(t.location).filter(|&l| lone_at(s, l).is_some() && (!loc_mode || is_suit_loc(c, l))) else {
+        return e(if loc_mode { "Ring the bell at a lone group at an Undead location." } else { "Ring the bell at a lone group of another faction." });
+    };
+    let Some(f) = as_fac(t.faction).filter(|&f| (loc_mode || Some(f) == suit_faction(c)) && bell_rings(s, bell, f)) else {
+        return e(if loc_mode { "Choose another faction to call, one that can enter." } else { "The bell calls the Undead, to another faction's lone group they can enter." });
+    };
+    let from = picked(&t.from);
+    let open = bell_groups(s, bell, f);
+    if from.is_empty() || !all_distinct(&from) || from.iter().any(|&l| !matches!(l, Id::Loc(x) if open.contains(&x))) {
+        return e("Choose which of its groups answer, each once (from a fight, only one with 2 or more tokens).");
+    }
+    if s.options.sway_required && standing(s, pid, f) < from.len() as i32 { e("You need the sway for every group that answers: 1 where each token leaves (all or nothing).") } else { None }
+}
+
+fn bell_act(s: &mut GameState, pid: Pid, t: &Target, who: &str) {
+    let (bell, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
+    let from: Vec<Loc> = picked(&t.from).iter().filter_map(|l| l.loc()).collect();
+    // The sway goes where each token leaves, none at the bell: the bell counts as already paid for.
+    let mut placed: Placed = vec![(bell, f)];
+    let mut n = 0;
+    for &l in &from {
+        if mv(s, pid, f, l, bell, 1, &mut placed, false) > 0 {
+            n += 1;
+            place_one(s, pid, f, l);
+        }
+    }
+    let fnm = fname(s, f);
+    log_line(s, |_| format!("{who}: Ring the Dinner Bell: {n} {fnm} shamble in to {} (from {}).", lname(bell), from.iter().map(|&l| lname(l)).collect::<Vec<_>>().join(", ")));
+}
+
 /// Spoof the Signal: where a group at `loc` may march.
 // PERF: N+1: lone_at/tokens_of recomputed per candidate (and again in `size`), adj per neighbour; precompute per state.
 pub fn threats_of(s: &GameState, loc: Loc, f: Fac) -> Vec<Loc> {
@@ -935,6 +990,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             }
             if req && standing(s, pid, f) < origins as i32 + 1 { e("You need the sway to pay at every location pulled from and at the centre (all or nothing).") } else { None }
         }
+        Action::Herd if s.options.dinner_bell => bell_check(s, pid, c, t),
         Action::Herd => {
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
@@ -1392,6 +1448,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let fnm = fname(s, f);
             log_line(s, |_| format!("{who}: {}: {n} {fnm} are drawn into {}.", c.name, lname(centre)));
         }
+        Action::Herd if s.options.dinner_bell => bell_act(s, pid, t, who),
         Action::Herd => {
             let (f, start) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
             let path: Vec<Loc> = picked(&t.path).iter().map(|l| l.loc().unwrap()).collect();
