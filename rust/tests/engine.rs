@@ -640,9 +640,35 @@ fn the_gate_pulls_into_each_end_one_token_per_sway_on_it_from_its_own_neighbours
     assert_ne!(pulls_ok(&mixed), Some("Join two Sci-Fi locations.".to_string()));
 }
 
+/// The Gate's far end anywhere (variant gate=open; the designer's call, design document H.0, 2026-12-19).
+#[test]
+fn the_open_gate_joins_a_scifi_end_to_any_location() {
+    let s0 = clear(&game_opts(1, &[("gate", "open")]));
+    let (fs, r, u) = (of_arch(&s0, "scifi"), of_arch(&s0, "nocturnals"), of_arch(&s0, "undead"));
+    let a = first_loc("scifi");
+    let far: Vec<String> = locs().into_iter().filter(|l| l.1 != "scifi" && l.0 != a && !adjacent(&a).contains(&l.0)).map(|l| l.0).collect();
+    let (b, c) = (far[0].clone(), far[1].clone());
+    let s = edit(&s0, |x| {
+        x["board"][&a]["tokens"][&fs] = json!(2);
+        x["board"][&b]["tokens"][&r] = json!(3);
+    });
+    let t = |mode: &str, from: &str, to: &str| json!({ "mode": mode, "location": from, "to": to, "payer": fs, "losses": from, "moves": [] });
+    assert_eq!(check(&s, "ann", "gate", t("location", &a, &b)), None);
+    assert_eq!(check(&s, "ann", "gate", t("faction", &a, &b)), None);
+    assert!(check(&s, "ann", "gate", t("location", &b, &c)).is_some(), "the first end must be a Sci-Fi location");
+    assert!(check(&s, "ann", "gate", t("faction", &b, &a)).is_some(), "or hold the Sci-Fi faction");
+    let after = preview(&s, "ann", "gate", t("location", &a, &b));
+    assert_eq!((after["board"][&a]["sway"]["ann"].clone(), after["board"][&b]["sway"]["ann"].clone()), (json!(1), json!(1)));
+    let three = edit(&s, |x| x["board"][&b]["tokens"][&u] = json!(1));
+    assert!(check(&three, "ann", "gate", t("location", &a, &b)).is_some(), "never three factions across them");
+    let offered = choice(&s, "ann", "gate", json!({ "mode": "location", "location": a }));
+    assert!(offered["options"].as_array().unwrap().contains(&json!(b)));
+}
+
 #[test]
 fn whole_games_with_the_gate_pulling_play_to_the_end() {
     for seed in 1..3 {
+        assert_eq!(play_out(&game_opts(seed, &[("gate", "open")]), seed as u64).phase, Phase::Ended);
         assert_eq!(play_out(&game_opts(seed, &[("gate", "pull")]), seed as u64).phase, Phase::Ended);
     }
 }

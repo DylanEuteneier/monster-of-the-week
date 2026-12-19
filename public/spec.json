@@ -1464,6 +1464,11 @@
           "id": "pull",
           "label": "Join and pull",
           "description": "The reworked draft (H.0)."
+        },
+        {
+          "id": "open",
+          "label": "Join anywhere and pull",
+          "description": "As Join and pull, but only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location (designer, 2026-12-19; H.0)."
         }
       ]
     },

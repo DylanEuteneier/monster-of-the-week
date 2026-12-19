@@ -387,9 +387,10 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
         }
         Action::Gate => {
             let ends: Vec<Loc> = all_locs(s).filter(|&l| gate_end(s, c, t.mode, Some(l))).collect();
+            let far: Vec<Loc> = all_locs(s).filter(|&l| gate_far_end(s, c, t.mode, Some(l))).collect();
             let need = if s.options.gate_pull { 2 } else { 1 };
             let payers = |x: Loc, y: Loc| -> Vec<Fac> { gate_payers(s, c, x, y).into_iter().filter(|&f| can(s, pid, f, need)).collect() };
-            let pairs = |x: Loc| -> Vec<Loc> { ends.iter().copied().filter(|&y| y != x && factions_across(s, x, y).len() <= 2 && !payers(x, y).is_empty()).collect() };
+            let pairs = |x: Loc| -> Vec<Loc> { far.iter().copied().filter(|&y| y != x && factions_across(s, x, y).len() <= 2 && !payers(x, y).is_empty()).collect() };
             let Some(a) = loc else { return Choice::locs(LocKey::Location, ends.iter().copied().filter(|&x| !pairs(x).is_empty()).collect(), None, None) };
             let Some(b) = as_loc(t.to) else { return Choice::locs(LocKey::To, pairs(a), None, None) };
             if !truthy(t.payer) {

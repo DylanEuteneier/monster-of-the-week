@@ -162,10 +162,17 @@ pub fn gate_end(s: &GameState, c: &Card, mode: Option<Mode>, loc: Option<Loc>) -
     let p = &s.board[loc as usize];
     let holds = || factions_at(s, loc).contains(&suit_faction(c).expect("suited"));
     // The reworked Gate mixes the readings (designer, 2026-11-08): each end either reading's.
-    if s.options.gate_pull {
+    if s.options.gate_pull && !s.options.gate_open {
         return !p.scorched && p.gate.is_none() && (is_suit_loc(c, loc) || holds());
     }
     !p.scorched && p.gate.is_none() && if mode == Some(Mode::Faction) { holds() } else { is_suit_loc(c, loc) }
+}
+/// The Gate's other end: as the first, or any location not scorched or joined already under gate=open.
+pub fn gate_far_end(s: &GameState, c: &Card, mode: Option<Mode>, loc: Option<Loc>) -> bool {
+    if !s.options.gate_open {
+        return gate_end(s, c, mode, loc);
+    }
+    matches!(loc, Some(l) if !s.board[l as usize].scorched && s.board[l as usize].gate.is_none())
 }
 /// Who may pay The Gate's 1 sway (designer, 2026-10-30; D36): the Sci-Fi faction when it is at either end (always,
 /// on the faction reading); otherwise your choice of a faction at the ends; Sci-Fi if both ends are empty.
@@ -1052,8 +1059,8 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e("Choose a location target or a faction target.");
             }
             let (a, b) = (as_loc(t.location), as_loc(t.to));
-            if !gate_end(s, c, t.mode, a) || !gate_end(s, c, t.mode, b) || a == b {
-                return e(if t.mode == Some(Mode::Faction) { "Join two locations holding the Sci-Fi faction." } else { "Join two Sci-Fi locations." });
+            if !gate_end(s, c, t.mode, a) || !gate_far_end(s, c, t.mode, b) || a == b {
+                return e(if s.options.gate_open { if t.mode == Some(Mode::Faction) { "Start at a location holding the Sci-Fi faction, then join it to any other." } else { "Start at a Sci-Fi location, then join it to any other." } } else if t.mode == Some(Mode::Faction) { "Join two locations holding the Sci-Fi faction." } else { "Join two Sci-Fi locations." });
             }
             let (a, b) = (a.unwrap(), b.unwrap());
             let across = factions_across(s, a, b);
