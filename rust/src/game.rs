@@ -648,6 +648,13 @@ fn fight(s: &mut GameState, loc: Loc, joined: Option<Loc>) {
             if piles[last].1 == 0 {
                 piles.pop();
             }
+        } else if s.options.study_either && places.get(1).copied().flatten() == Some(st) && piles.len() > 1 {
+            // study=either: from second claim, 1 from first claim's (bigger) pile.
+            piles[0].1 -= 1;
+            let rf = piles[0].0;
+            s.players[st as usize].trophies[rf as usize] += 1;
+            let (seating, fnm) = (s.seating.clone(), fname(s, rf));
+            log_line(s, |_| format!("  {} studies one of the {fnm} dead.", seating[st as usize]));
         }
     }
     let give = |s: &mut GameState, (f, n): (Fac, i32), pid: Option<Pid>| match pid {

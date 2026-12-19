@@ -1540,6 +1540,24 @@
       ]
     },
     {
+      "id": "study",
+      "label": "Study the Bodies",
+      "description": "Study the Bodies paying first or second claim, the designer's draft (design document H.0, 2026-12-19; a draft, not a decision), off by default while it is measured: at each marked fight, if you take a pile, you also take 1 trophy from the other pile. Everything else as dealt.",
+      "default": "first",
+      "choices": [
+        {
+          "id": "first",
+          "label": "First claim",
+          "description": "The card as dealt: only with first claim, 1 from second claim's pile."
+        },
+        {
+          "id": "either",
+          "label": "First or second claim",
+          "description": "The draft (H.0): whichever pile you take, 1 from the other."
+        }
+      ]
+    },
+    {
       "id": "unsuitedSway",
       "label": "Unsuited cards' sway",
       "description": "D45 (designer, 2026-11-01): an unsuited card may be played for sway with any one faction, chosen as it's played (wild sway): 2 by default; or 1, 3, the cards in hand (as the signatures), or off (no sway use, as before).",

@@ -218,6 +218,8 @@ pub struct Options {
     pub dinner_bell: bool,
     /// Take Control: each sway spent takes 1 token per card in hand, itself included (variant control=price; the designer's seed, 2026-12-19).
     pub control_price: bool,
+    /// Study the Bodies pays second claim too: whoever takes a pile also takes 1 from the other (variant study=either; the designer's pick, 2026-12-19).
+    pub study_either: bool,
     pub seeding: Seeding,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
@@ -291,6 +293,7 @@ impl Options {
             power_pick: get("powerlines") == "pick",
             dinner_bell: get("bait") == "bell",
             control_price: get("control") == "price",
+            study_either: get("study") == "either",
             seeding: match get("seeding") {
                 "even" => Seeding::Even,
                 "home" => Seeding::Home,

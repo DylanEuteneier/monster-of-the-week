@@ -1482,6 +1482,35 @@ fn study_the_bodies_first_claim_also_takes_1_from_the_second_claims_pile() {
     assert_eq!((tied["players"]["ann"]["trophies"][&f].clone(), tied["players"]["ann"]["trophies"][&sci].clone(), tied["players"][p1]["trophies"][&sci].clone()), (json!(4), json!(0), json!(0)));
 }
 
+/// Study the Bodies paying first or second claim (variant study=either; the designer's draft, design document H.0, 2026-12-19).
+#[test]
+fn study_the_bodies_either_claim_also_takes_1_from_the_other_pile() {
+    let s0 = clear(&game_opts(1, &[("study", "either")]));
+    let sci = of_arch(&s0, "scifi");
+    let f = factions(&s0).into_iter().find(|x| *x != sci).unwrap();
+    let loc = locs().into_iter().find(|l| l.1 != arch_of_faction(&f) && l.1 != "scifi").unwrap().0;
+    // Piles: 4 of f (the loser) and 2 Sci-Fi.
+    let marked = |sway: &[(&str, i64)]| edit(&s0, |x| {
+        x["board"][&loc]["tokens"] = obj(&[(&sci, 6), (&f, 4)]);
+        x["board"][&loc]["sway"] = obj(sway);
+        x["board"][&loc]["study"] = json!("ann");
+    });
+    let got = |r: &Value, who: &str| (r["players"][who]["trophies"][&f].as_i64().unwrap(), r["players"][who]["trophies"][&sci].as_i64().unwrap());
+    let first = fight(&marked(&[("ann", 3), ("cat", 1)]), &loc);
+    assert_eq!((got(&first, "ann"), got(&first, "cat")), ((4, 1), (0, 1)));
+    let second = fight(&marked(&[("ann", 1), ("cat", 3)]), &loc);
+    assert_eq!((got(&second, "ann"), got(&second, "cat")), ((1, 2), (3, 0)));
+    let third = fight(&marked(&[("ann", 1), ("bob", 2), ("cat", 3)]), &loc);
+    assert_eq!((got(&third, "ann"), got(&third, "bob"), got(&third, "cat")), ((0, 0), (0, 2), (4, 0)), "no pile, nothing extra");
+}
+
+#[test]
+fn whole_games_with_study_the_bodies_paying_either_claim_play_to_the_end() {
+    for seed in 1..3 {
+        assert_eq!(play_out(&game_opts(seed, &[("study", "either")]), seed as u64).phase, Phase::Ended);
+    }
+}
+
 #[test]
 fn wake_the_dead_the_dead_rise_as_a_third_side() {
     // Enforces D26 (design document, Appendix A).
