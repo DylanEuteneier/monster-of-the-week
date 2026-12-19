@@ -32,7 +32,7 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
     let how = match t.mode { Some(Mode::Faction) => " (faction target)", Some(Mode::Location) => " (location target)", None => "" };
     match card(ci).action {
         Action::Burst => format!("{} at {} scatter to {}{how}", f(t.faction), l(t.location), names(&real(&t.from))),
-        Action::Control => format!("{} {} cut down at {}{how}", real(&t.from).len(), f(t.faction), l(t.location)),
+        Action::Control => format!("{} sway spent to cut down {} at {}{how}", real(&t.from).len(), f(t.faction), l(t.location)),
         Action::Raise => format!("{} of the dead rise at {}{how}", real(&t.from).len(), l(t.location)),
         Action::Plough => {
             let mut u: Vec<Id> = Vec::new();

@@ -190,7 +190,7 @@ pub fn burst_spots(s: &GameState, loc: Loc, f: Fac) -> Vec<Loc> {
     reach(s, loc).into_iter().filter(|&l| !s.board[l as usize].scorched && can_enter(s, l, f)).collect()
 }
 
-/// Take Control: how many of `f`'s tokens you may turn into trophies at the target.
+/// Take Control: how much of your sway you may spend at the target (as dealt, 1 token for each; control_haul has the tokens).
 pub fn control_room(s: &GameState, pid: Pid, c: &Card, ci: CardIx, t: &Target) -> i32 {
     let (Some(loc), Some(f)) = (as_loc(t.location), as_fac(t.faction)) else { return 0 };
     if s.board[loc as usize].scorched {
@@ -201,11 +201,21 @@ pub fn control_room(s: &GameState, pid: Pid, c: &Card, ci: CardIx, t: &Target) -
     if here.len() < 2 || !here.contains(&f) {
         return 0;
     }
-    let bad = if t.mode == Some(Mode::Location) { !is_suit_loc(c, loc) } else { !here.contains(&sent) || f == sent };
+    // Priced by the hand, the machines are never turned on the Sentients (designer, 2026-12-19).
+    let bad = if t.mode == Some(Mode::Location) { !is_suit_loc(c, loc) || (s.options.control_price && f == sent) } else { !here.contains(&sent) || f == sent };
     if bad {
         return 0;
     }
-    sway_for(s, pid, ci).min(my_sway(s, pid, loc)).min(tokens_of(s, loc, f))
+    let (x, there, n) = (sway_for(s, pid, ci), my_sway(s, pid, loc), tokens_of(s, loc, f));
+    if s.options.control_price {
+        // Each sway takes x tokens; no more sway than the group needs.
+        return there.min((n + x - 1).div_euclid(x.max(1)));
+    }
+    x.min(there).min(n)
+}
+/// Take Control: how many tokens `spent` sway takes: 1 each, or 1 per card in hand each under control=price.
+fn control_haul(s: &GameState, pid: Pid, ci: CardIx, loc: Loc, f: Fac, spent: i32) -> i32 {
+    if s.options.control_price { (spent * sway_for(s, pid, ci)).min(tokens_of(s, loc, f)) } else { spent }
 }
 
 /// Wake the Dead: (max, payers) at `loc`; `payer` None: the best of them.
@@ -843,7 +853,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e(if loc_mode { "Choose a fight at a Sentient location where you have sway, then the faction hit." } else { "Choose a fight the Sentients are in where you have sway, then their rival." });
             }
             let n = count_eq(&t.from, t.location) as i32;
-            if n >= 1 && n <= max { None } else { Some(format!("Turn 1 to {max} tokens into trophies: 1 of your sway there for each, up to the card's sway.")) }
+            if n >= 1 && n <= max { None } else if s.options.control_price { Some(format!("Spend 1 to {max} of your sway there: each takes 1 token for every card in your hand, this one included.")) } else { Some(format!("Turn 1 to {max} tokens into trophies: 1 of your sway there for each, up to the card's sway.")) }
         }
         Action::Raise => {
             if !reading(t) {
@@ -1328,15 +1338,16 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
         }
         Action::Control => {
             let (loc, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
-            let n = count_eq(&t.from, t.location) as i32;
+            let spent = count_eq(&t.from, t.location) as i32;
+            let n = control_haul(s, pid, ci, loc, f, spent);
             take_tokens(s, loc, f, n);
             s.players[me].trophies[f as usize] += n;
-            let v = s.board[loc as usize].sway.get(pid) - n;
+            let v = s.board[loc as usize].sway.get(pid) - spent;
             s.board[loc as usize].sway.set(pid, v);
             if v <= 0 {
                 s.board[loc as usize].sway.remove(pid);
             }
-            s.players[me].supply += n;
+            s.players[me].supply += spent;
             let fnm = fname(s, f);
             log_line(s, |_| format!("{who}: {}: the machines cut down {n} {fnm} at {}.", c.name, lname(loc)));
         }

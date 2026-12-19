@@ -1093,6 +1093,53 @@ fn the_core_deck_prints_each_cards_own_sway_and_a_signatures_is_the_hand() {
     assert_eq!(sway_for(&s, p as Pid, card("night-terrors")), hand.len() as i32 + if hand.contains(&card("night-terrors")) { 0 } else { 1 });
 }
 
+/// Take Control priced by the hand (variant control=price; the designer's draft, design document H.0, 2026-12-19).
+#[test]
+fn take_control_priced_by_the_hand_takes_a_token_per_card_in_hand_for_each_sway() {
+    let s0 = clear(&game_opts(1, &[("control", "price")]));
+    let sent = of_arch(&s0, "sentients");
+    let f = factions(&s0).into_iter().find(|x| *x != sent).unwrap();
+    let away = locs().into_iter().find(|l| l.1 != "sentients").unwrap().0;
+    let s = edit(&s0, |x| {
+        set_hand(x, "ann", &["take-control", "gate", "plough"]);
+        x["board"][&away]["tokens"] = obj(&[(&sent, 2), (&f, 5)]);
+        x["board"][&away]["sway"] = obj(&[("ann", 4), ("bob", 2)]);
+    });
+    let t = |n: usize| json!({ "mode": "faction", "location": away, "faction": f, "from": vec![away.clone(); n] });
+    let supply = |x: &Value| x["players"]["ann"]["supply"].as_i64().unwrap();
+    // 3 cards in hand: 1 sway takes 3, 2 wipe out the 5 (no more sway than the group needs).
+    let one = preview(&s, "ann", "take-control", t(1));
+    assert_eq!((one["board"][&away]["tokens"].clone(), one["players"]["ann"]["trophies"][&f].clone(), one["board"][&away]["sway"]["ann"].clone()), (obj(&[(&sent, 2), (&f, 2)]), json!(3), json!(3)));
+    assert_eq!(supply(&one), supply(&v(&s)) + 1);
+    assert_eq!(check(&s, "ann", "take-control", t(2)), None);
+    let two = preview(&s, "ann", "take-control", t(2));
+    assert_eq!((two["board"][&away]["tokens"].clone(), two["players"]["ann"]["trophies"][&f].clone(), two["board"][&away]["sway"]["ann"].clone()), (obj(&[(&sent, 2)]), json!(5), json!(2)));
+    assert_eq!(supply(&two), supply(&v(&s)) + 2);
+    assert!(check(&s, "ann", "take-control", t(3)).is_some(), "no more sway than it needs");
+    assert!(check(&s, "ann", "take-control", t(0)).is_some(), "at least 1 sway");
+    // Both readings, but never the Sentients: at a Sentient location only their rival can be hit.
+    let hub = first_loc("sentients");
+    let home = edit(&s, |x| {
+        x["board"][&hub]["tokens"] = obj(&[(&sent, 3), (&f, 3)]);
+        x["board"][&hub]["sway"] = obj(&[("ann", 1)]);
+    });
+    let at_hub = |hit: &str| json!({ "mode": "location", "location": hub, "faction": hit, "from": [hub] });
+    assert_eq!(check(&home, "ann", "take-control", at_hub(&f)), None);
+    assert!(check(&home, "ann", "take-control", at_hub(&sent)).is_some());
+    // The last card: full price, and past the hand's count of 1.
+    let last = edit(&s, |x| set_hand(x, "ann", &["take-control"]));
+    assert_eq!(check(&last, "ann", "take-control", t(4)), None);
+    assert_eq!(preview(&last, "ann", "take-control", t(4))["players"]["ann"]["trophies"][&f], 4);
+    assert!(check(&last, "ann", "take-control", t(5)).is_some(), "only the sway you have there");
+}
+
+#[test]
+fn whole_games_with_take_control_priced_by_the_hand_play_to_the_end() {
+    for seed in 1..3 {
+        assert_eq!(play_out(&game_opts(seed, &[("control", "price")]), seed as u64).phase, Phase::Ended);
+    }
+}
+
 fn set_hand(x: &mut Value, who: &str, cards: &[&str]) {
     x["players"][who]["hand"] = json!(cards);
 }

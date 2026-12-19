@@ -1522,6 +1522,24 @@
       ]
     },
     {
+      "id": "control",
+      "label": "Take Control",
+      "description": "Take Control priced by the hand, the designer's draft (design document H.0, 2026-12-19; a draft, not a decision), off by default while it is measured: spend any of your sway at the fight, at least 1, and each takes 1 of the faction's tokens for every card in your hand, this one included, as trophies. The same haul costs more sway as the round goes on. It can wipe a group out. The Sentients are never the ones hit, on either reading. Everything else as dealt.",
+      "default": "one",
+      "choices": [
+        {
+          "id": "one",
+          "label": "1 token a sway",
+          "description": "The card as dealt: 1 token for each sway, up to the cards in your hand."
+        },
+        {
+          "id": "price",
+          "label": "Priced by the hand",
+          "description": "The draft (H.0): each sway takes a token per card in hand."
+        }
+      ]
+    },
+    {
       "id": "unsuitedSway",
       "label": "Unsuited cards' sway",
       "description": "D45 (designer, 2026-11-01): an unsuited card may be played for sway with any one faction, chosen as it's played (wild sway): 2 by default; or 1, 3, the cards in hand (as the signatures), or off (no sway use, as before).",
