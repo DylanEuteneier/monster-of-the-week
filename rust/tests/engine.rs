@@ -1383,6 +1383,38 @@ fn steal_their_playbook_takes_a_play_back_into_your_hand() {
     assert!(!bv["roundPlays"].as_array().unwrap().iter().any(|x| x["card"] == "gate"));
 }
 
+/// Steal Their Playbook with sway (variant playbook=suit; the designer's draft, design document H.0, 2026-12-19).
+#[test]
+fn steal_their_playbook_also_gives_2_sway_with_the_taken_cards_suit() {
+    let d = draft_all(&game_opts(1, &[("playbook", "suit")]));
+    let who = d.seating[d.turn].clone();
+    let other = d.seating[(d.turn + 1) % d.n()].clone();
+    let s = edit(&clear(&d), |x| {
+        x["opened"] = json!(true);
+        set_hand(x, &who, &["playbook", "plough"]);
+        x["roundPlays"] = json!([{ "pid": who, "card": "showdown", "use": "sway" }, { "pid": other, "card": "gate", "use": "action" }]);
+    });
+    let sci = of_arch(&s, "scifi");
+    let take = |s: &GameState, c: &str| v(&apply(s, &who, json!({ "type": "play", "card": "playbook", "use": "action", "target": { "use": "yours", "back": c } })));
+    let me = |x: &Value| x["players"][&who].clone();
+    let before = me(&v(&s));
+    let suited = me(&take(&s, "gate"));
+    assert!(suited["hand"].as_array().unwrap().contains(&json!("gate")));
+    assert_eq!(suited["standing"][&sci].as_i64().unwrap_or(0), before["standing"][&sci].as_i64().unwrap_or(0) + 2);
+    assert_eq!(suited["supply"].as_i64().unwrap(), before["supply"].as_i64().unwrap() - 2);
+    let plain = me(&take(&s, "showdown"));
+    assert_eq!((plain["standing"].clone(), plain["supply"].clone()), (before["standing"].clone(), before["supply"].clone()), "no suit, no sway");
+    let poor = edit(&s, |x| x["players"][&who]["supply"] = json!(1));
+    assert_eq!(me(&take(&poor, "gate"))["supply"], 0, "only the sway left in the supply");
+}
+
+#[test]
+fn whole_games_with_steal_their_playbook_giving_sway_play_to_the_end() {
+    for seed in 1..3 {
+        assert_eq!(play_out(&game_opts(seed, &[("playbook", "suit")]), seed as u64).phase, Phase::Ended);
+    }
+}
+
 #[test]
 fn a_way_back_brings_a_faction_back_while_it_has_no_location_with_2_or_more() {
     // Enforces D50 (design document, Appendix A).

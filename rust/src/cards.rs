@@ -1692,6 +1692,14 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 }
                 s.players[me].hand.push(back);
                 log_line(s, |_| format!("{who}: {}: takes {} into their hand.", c.name, card(back).name));
+                if let (true, Some(f)) = (s.options.playbook_suit, card(back).suit) {
+                    let f = f as Fac;
+                    let gain = 2.min(s.players[me].supply);
+                    s.players[me].supply -= gain;
+                    s.players[me].standing[f as usize] += gain;
+                    let fnm = fname(s, f);
+                    log_line(s, |_| format!("{who} gains {gain} sway with {fnm}."));
+                }
             } else if let Some(Id::Card(copied)) = t.back {
                 // Theirs (D30): the card comes from another player's plays into your hand, to be played now as your own.
                 if let Some(i) = s.round_plays.iter().rposition(|x| x.pid != pid && x.card == copied) {

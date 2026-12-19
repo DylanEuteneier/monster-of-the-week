@@ -220,6 +220,8 @@ pub struct Options {
     pub control_price: bool,
     /// Study the Bodies pays second claim too: whoever takes a pile also takes 1 from the other (variant study=either; the designer's pick, 2026-12-19).
     pub study_either: bool,
+    /// Steal Their Playbook also gives 2 standing with the suit of the card taken, none for an unsuited one (variant playbook=suit; the designer's idea, 2026-12-19).
+    pub playbook_suit: bool,
     pub seeding: Seeding,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
@@ -294,6 +296,7 @@ impl Options {
             dinner_bell: get("bait") == "bell",
             control_price: get("control") == "price",
             study_either: get("study") == "either",
+            playbook_suit: get("playbook") == "suit",
             seeding: match get("seeding") {
                 "even" => Seeding::Even,
                 "home" => Seeding::Home,
