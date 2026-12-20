@@ -4,15 +4,14 @@
  * (Appendix G) on a real game held in this tab, with three bots.
  *
  * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20):
- * the story; how to win; the whole loop in five steps; the core rules, each
- * tried on a small table; then a real round. It keeps to the teaching targets
+ * the story; how to win; the whole loop in five steps; one play, its fight and
+ * its night on a small table; then a real round. It keeps to the teaching targets
  * in the design document (F.18; test/tutorial.test.js checks them): few words,
- * real pieces on every screen, a question for each core rule, and exceptions
+ * real pieces on every screen, no questions (designer, 2026-12-20), and exceptions
  * told when they first happen (the fine print lists them all).
  *
  * Ways of showing:
- * - modals, with questions answered by a button or on the scene's own pieces
- *   (an answer plays out, right or wrong; nobody has to answer to go on);
+ * - modals, whose small tables play out by themselves;
  * - a spotlight (everything but the subject dimmed, scrolled into view) with
  *   a tooltip narrating it, for pointing at the table;
  * - moves played out, animated like any game (motion.js): the first time
@@ -46,13 +45,10 @@ import art from './assets/sprites.json' with { type: 'json' };
 
 /**
  * What a step shows. A step that shows nothing runs and the next one follows.
- * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, ask?: Ask, buttons?: { label: string, primary?: boolean, run: () => void }[] }
+ * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, buttons?: { label: string, primary?: boolean, run: () => void }[] }
  *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean }
  *   | { type: 'wait' }} Show
  * @typedef {() => (Show | null | Promise<Show | null>)} Step
- * A question: its answers as buttons, and on the scene when an answer names a part (`part`, a data-k key). An answer
- * says why, and plays the scene on to `to`.
- * @typedef {{ text: string, answers: { label: string, say: string, right?: boolean, part?: string, to?: Scene }[], at?: Scene }} Ask
  */
 
 const BOT_IDS = BOTS.map(([id]) => id);
@@ -435,9 +431,6 @@ function chapterTheme() {
 // 2. How to win, and the loop
 // ---------------------------------------------------------------------------
 
-/** A question on its own. @param {string} title @param {string} html @param {Ask} ask @returns {Step} */
-const quiz = (title, html, ask) => () => ({ type: 'modal', title, html, ask: { ...ask } });
-
 /** The goal before the rules (designer, 2026-12-20): which side wins, then how a player wins under each. */
 function chapterGoals() {
   const v = view();
@@ -451,60 +444,89 @@ function chapterGoals() {
   const person = (/** @type {string} */ pid) => `<span class="tut-who">${emblem(pid)}<b>${who(pid)}</b></span>`;
   return [
     chapter('How to win'),
-    quiz('Who gets the island?', `<div class="tut-crowd">${v.factions.map((f, i) => tokens(f, left[i])).join('')}</div>${eq(miniGauge(count, mark), `<b>${count}</b> monsters`)}
-      <p>Each round, after the fights, count the monsters left. Over ${mark} is a vote for the invaders; otherwise, for the island.</p>`, {
-      text: 'Who gets this vote?', answers: [
-        { label: 'The invaders', right: true, say: `${count} is over ${mark}. After ${rounds()} rounds, the side with more votes wins.` },
-        { label: 'The island', say: `Not this time: ${count} is over the mark of ${mark}.` }] }),
-    quiz('Island wins: the best hunter', `<div class="tut-duel">${person(YOU)}${trophyRow(v.factions, yoursT)}${person(ash)}${trophyRow(v.factions, theirsT)}</div>
-      <p>Dead monsters are <b>trophies</b>. One of every kind makes a set. Most sets wins.</p>`, {
-      text: 'Who wins here?', answers: [
-        { label: 'You', right: true, say: `2 full sets. ${who(ash)} has more trophies but no ${F(v.factions[4])}, so no set.` },
-        { label: who(ash), say: `More trophies, but no ${F(v.factions[4])}: not one full set.` }] }),
-    quiz('Invaders win: the best backer', `<div class="tut-duel">${person(YOU)}${eq(cubes(YOU, 5), op('−'), tokens(faction, 1))}${person(ash)}${eq(cubes(ash, 6), op('−'), tokens(faction, 3))}</div>
-      <p>The biggest faction takes the island: say, the ${F(faction)}. Score your <b>sway</b> with them, minus your trophies of them.</p>`, {
-      text: 'Who wins here?', answers: [
-        { label: 'You', right: true, say: `5 − 1 is 4; ${who(ash)} has 6 − 3, so 3. Don't hunt what you back.` },
-        { label: who(ash), say: `More sway, but 3 trophies of the ${F(faction)} count against it: 6 − 3 is 3, and you have 4.` }] }),
+    modal('Who gets the island?', `<div class="tut-crowd">${v.factions.map((f, i) => tokens(f, left[i])).join('')}</div>${eq(miniGauge(count, mark), `<b>${count}</b>`, op(`over ${mark}`), op('→'), chip('invaders\' vote'))}
+      <p>Each round, after the fights, count the monsters left. Over ${mark} is a vote for the invaders; otherwise, for the island. Most votes after ${rounds()} rounds wins.</p>`),
+    modal('Island wins: the best hunter', `<div class="tut-duel">${person(YOU)}<div>${trophyRow(v.factions, yoursT)}${eq('<b>2</b> sets', chip('wins'))}</div>${person(ash)}<div>${trophyRow(v.factions, theirsT)}${eq('<b>0</b> sets')}</div></div>
+      <p>Dead monsters are <b>trophies</b>. One of every kind makes a set. Most sets wins.</p>`),
+    modal('Invaders win: the best backer', `<div class="tut-duel">${person(YOU)}${eq(cubes(YOU, 5), op('−'), tokens(faction, 1), op('='), '<b>4</b>', chip('wins'))}${person(ash)}${eq(cubes(ash, 6), op('−'), tokens(faction, 3), op('='), '<b>3</b>')}</div>
+      <p>The biggest faction takes the island: say, the ${F(faction)}. Score your <b>sway</b> with them, minus your trophies of them. So don't hunt what you back.</p>`),
     ...loopSteps(faction, rival, mark),
+  ];
+}
+
+/** The loop's little stage, in px (app.css, .tut-reel). */
+const REEL = { w: 264, h: 150 };
+/**
+ * A piece on the loop's stage, drawn where it ends up; `from` is where it flies in from (stage px), in beat 1, 2 or 3
+ * of the cycle. With no `from` it fades in on its beat; with no beat it's there all along.
+ * @param {number} x @param {number} y @param {string} html @param {number} [beat] @param {[number, number]} [from] @param {boolean} [hidden] unseen until it flies
+ */
+const put = (x, y, html, beat = 0, from = undefined, hidden = !from) => `<span class="tut-p${beat ? ` beat-${beat}${hidden ? ' is-new' : ''}` : ''}" style="left:${x}px;top:${y}px;--dx:${from ? from[0] - x : 0}px;--dy:${from ? from[1] - y : 0}px">${html}</span>`;
+
+/**
+ * What each step of the loop looks like (designer, 2026-12-20: the focused step's own moving picture, swapped for the
+ * next one's): a card becomes sway, sway moves monsters, a fight pays out, the survivors fill the gauge, night brings
+ * more, and what scores under each ending. All real pieces; they loop while their step is focused.
+ * @param {string} faction @param {string} rival @param {number} mark @returns {string[]}
+ */
+function loopScenes(faction, rival, mark) {
+  const v = view();
+  const ash = v.seating.find((pid) => pid !== YOU) ?? YOU;
+  const homeOf = (/** @type {string} */ f) => Object.keys(v.board).find((l) => locationById(l).archetype === factionById(f).archetype) ?? Object.keys(v.board)[0];
+  const home = homeOf(faction), away = homeOf(rival);
+  const card = deckOf().find((id) => cardById(id).suit === factionById(faction).archetype) ?? deckOf()[0];
+  const mon = (/** @type {string} */ f, scale = 1) => tokenHtml(f, scale);
+  const cube = (/** @type {string} */ pid) => cubeHtml(colour(pid), 10);
+  const left = [7, 6, 5, 4, 2];
+  const crowd = v.factions.flatMap((f, i) => Array.from({ length: left[i] }, () => f));
+  return [
+    // A card is spent: its sway flies to the faction.
+    `${put(8, 4, `<span class="tut-reel-card">${cardHtml(card, { view: v })}</span>`)}${put(176, 28, mon(faction, 2))}${[0, 1].map((k) => put(188 + k * 16, 98, cube(YOU), k + 1, [44, 70])).join('')}`,
+    // Two monsters cross; 1 sway stays where they left, 1 where they land.
+    `${put(10, 12, hexHtml(away, 2))}${put(146, 12, hexHtml(home, 2))}${[0, 1].map((k) => put(172 + k * 28, 50, mon(faction), 1, [36 + k * 28, 50])).join('')}${put(58, 84, cube(YOU), 2, [126, 4], true)}${put(194, 84, cube(YOU), 2, [126, 4], true)}`,
+    // A fight: the bigger pile to the most sway, the smaller to the second.
+    `${put(0, 12, hexHtml(home, 2))}${[0, 1].map((k) => put(26 + k * 28, 34, mon(faction))).join('')}${[0, 1].map((k) => put(34 + k * 12, 92, cube(YOU))).join('')}${put(62, 92, cube(ash))}
+      ${put(42, 48, CLASH, 1)}${put(122, 18, emblem(YOU))}${put(122, 86, emblem(ash))}${[0, 1].map((k) => put(180 + k * 28, 24, mon(rival), 2, [26 + k * 28, 62])).join('')}${put(180, 92, mon(faction), 3, [54, 8])}`,
+    // The count: the survivors, then the gauge, then the vote.
+    `${crowd.map((f, i) => put(2 + (i % 10) * 26, Math.floor(i / 10) * 28, mon(f))).join('')}${put(0, 92, `<span class="tut-reel-gauge">${miniGauge(crowd.length, mark)}</span>`)}${put(0, 118, `<b>${crowd.length}</b> ${op(`over ${mark}`)} ${op('→')} ${chip('invaders\' vote')}`, 3)}`,
+    // Night falls: 1 monster for each sway, anyone's.
+    `${put(78, 12, `<span class="tut-reel-night">${hexHtml(home, 2)}</span>`)}${put(118, 34, mon(faction))}${put(118, 94, cube(YOU))}${put(134, 94, cube(ash))}${put(104, 62, mon(faction), 2, [104, 10], true)}${put(132, 62, mon(faction), 3, [132, 10], true)}`,
+    // What scores: a set of trophies, or sway with the faction that takes the island.
+    `${put(0, 4, op('Island won'))}${v.factions.map((f, i) => put(i * 28, 28, mon(f), 1)).join('')}${put(160, 32, `${op('=')} <b>1 set</b>`, 1)}${put(0, 76, op('Invaders won'))}${put(0, 94, mon(faction, 2), 2)}${[0, 1, 2].map((k) => put(70 + k * 16, 114, cube(YOU), 3)).join('')}${put(126, 109, `${op('=')} <b>3</b>`, 3)}`,
   ];
 }
 
 /**
  * The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points. Each
- * Next opens a step in full, and the one before it condenses to its line (designer, the same day).
+ * Next focuses a step: it opens in full under its own moving picture, and the one before condenses to its line.
  * @param {string} faction @param {string} rival @param {number} mark @returns {Step[]}
  */
 function loopSteps(faction, rival, mark) {
-  /** A step: its picture, its one line, and the fuller words shown while it's the newest. @type {[string, string, string][]} */
+  /** A step: its one line, and the fuller words shown while it's focused. @type {[string, string][]} */
   const steps = [
-    [eq(chip('card'), op('→'), cubes(YOU, 2), op('→'), tokenHtml(faction, 1)), 'Cards give you sway.',
-      'Spend a card for <b>sway</b> with a monster faction: your cubes, in its row.'],
-    [eq(cubes(YOU, 1), op('→'), tokens(faction, 2), op('→'), chip('location')), 'Sway moves monsters.',
-      'Or play its action, to lure monsters. It costs your sway with them: 1 where they leave, 1 where they land.'],
-    [eq(tokens(faction, 2), op('vs'), tokens(rival, 1), op('→'), chip('trophies')), 'Monsters fight, and you collect.',
-      'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
-    [eq(op('still standing'), op('→'), miniGauge(mark + 8, mark), op('→'), chip('vote')), 'The survivors are counted.',
-      `Over ${mark} left: the invaders' vote. Otherwise, the island's.`],
-    [eq(chip('nightfall'), cubes(YOU, 1), op('→'), tokens(faction, 1)), 'Night brings more.',
-      `Where nothing fought, each sway on the board brings 1 monster of that place's own faction. Then the next round.`],
+    ['Cards give you sway.', 'Spend a card for <b>sway</b> with a monster faction: your cubes, in its row.'],
+    ['Sway moves monsters.', 'Or play its action, to lure monsters. It costs your sway with them: 1 where they leave, 1 where they land.'],
+    ['Monsters fight, and you collect.', 'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
+    ['The survivors are counted.', `Over ${mark} left: the invaders' vote. Otherwise, the island's.`],
+    ['Night brings more.', 'Where nothing fought, each sway on the board brings 1 monster of that place\'s own faction. Then the next round.'],
   ];
-  const html = `<div class="tut-intro tut-steps"><ol class="tut-loop">${steps.map(([pic, line, full], i) => `<li data-s="${i + 1}">${pic}<div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
+  const html = `<div class="tut-intro tut-steps"><div class="tut-reel" style="--w:${REEL.w}px;--h:${REEL.h}px" aria-hidden="true">${loopScenes(faction, rival, mark).map((x, i) => `<div data-s="${i + 1}">${x}</div>`).join('')}</div>
+    <ol class="tut-loop">${steps.map(([line, full], i) => `<li data-s="${i + 1}"><div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
     <div class="tut-fold" data-s="6"><p>After round ${rounds()}, <b>trophies</b> score if the island won, <b>sway</b> if the invaders did. Until then, every move is a bet.</p></div></div>`;
   return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html, stage: { key: 'loop', n } }))];
 }
 
 // ---------------------------------------------------------------------------
-// 3. Try it: the core rules on a small table
+// 3. One play: the core rules on a small table
 // ---------------------------------------------------------------------------
 
 /**
- * One play, its fight and its night, each rule tried before it's explained: your faction and a rival stand either side
+ * One play, its fight and its night, played out on one small table: your faction and a rival stand either side
  * of your own empty ground, another slayer bids too, and you hold Invite Them In (designer, 2026-10-31: the story is
  * built around that card).
  * @returns {Step[]}
  */
-function chapterTry() {
+function chapterPlay() {
   const st = R.table.state;
   const v = view();
   const { arch, faction: F0 } = yours();
@@ -527,7 +549,6 @@ function chapterTry() {
   });
   const quiet = { sway: { [YOU]: 2, [ash]: 1 } };
   const start = at({ S: { tokens: { [F0]: 4 } }, E: quiet, T: { tokens: { [G]: 3 }, sway: { [ash]: 2 } }, you: { hand: [invite] } });
-  const there = at({ f: 3, E: quiet, S: { sway: { [YOU]: 1 } }, T: { tokens: { [G]: 3, [F0]: 4 }, sway: { [YOU]: 1, [ash]: 2 } } });
   const moved = { f: 3, g: 1, S: { sway: { [YOU]: 1 } }, T: { sway: { [YOU]: 1, [ash]: 2 } } };
   const bid = { [YOU]: 3, [ash]: 1 };
   /** The fight alone: no faction rows. @param {Scene} sc @returns {Scene} */ const close = (sc) => ({ hexes: sc.hexes, players: sc.players });
@@ -537,31 +558,16 @@ function chapterTry() {
   const paid = close(at({ ...moved, E: { tokens: { [F0]: 4 - dead }, sway: bid }, you: { trophies: { [G]: 3 } }, ash: { trophies: { [F0]: dead } } }));
   /** @type {Scene} */ const dusk = { rows: [{ f: F0, supply: 6, sway: {} }], hexes: [{ loc: E, tokens: { [F0]: 3 }, sway: { [YOU]: 1, [ash]: 1 } }] };
   /** @type {Scene} */ const night = { rows: [{ f: F0, supply: 4, sway: {} }], hexes: [{ loc: E, tokens: { [F0]: 5 }, sway: { [YOU]: 1, [ash]: 1 } }] };
-  /** A scene with a question: it plays on once answered. @param {string} title @param {Scene} from @param {Scene} to @param {string} html @param {string[]} focus @param {Ask} ask @param {string} [fight] @returns {Step} */
-  const tryIt = (title, from, to, html, focus, ask, fight = '') => () => ({ type: 'modal', title, html, scene: { from, to, focus, fight }, ask: { ...ask } });
   const icon = suitIcon(arch.id);
   return [
-    chapter('Try it'),
+    chapter('One play'),
     sceneStep('Your sway is your bid', start, start, `<p>The ${F(F0)} and the ${F(G)} are next door to ${L(E)}. Cubes are sway: ${cubes(YOU, 1)} yours, ${cubes(ash, 1)} ${who(ash)}'s. On a location, sway bids for the dead.</p>`, [`hex:${S}`, `hex:${E}`, `hex:${T}`, `hexsway:${E}`, `hexsway:${T}`]),
     modal('One card, three ways', `<div class="tut-card">${cardHtml(invite, { view: v })}</div>
       <p>Play each card once, one way: for its <b>sway</b>, at a ${icon} <b>location</b>, or on the ${icon} <b>faction</b>.</p>`),
-    tryIt('Set the trap', start, here, `<p>Play ${miniCard(invite)} to bring monsters together and make them fight.</p>`, [`hex:${S}`, `hex:${E}`, `hex:${T}`, `card:${invite}`], {
-      text: 'Where do you invite them?', answers: [
-        { label: L(E), right: true, part: `hex:${E}`, to: here, say: 'Both groups come. You leave 1 sway at each place they left and add 1 here: you lead, 3 to 1.' },
-        { label: L(T), part: `hex:${T}`, to: there, say: `A fight, but ${who(ash)} leads there, 2 to 1, and would take the bigger pile. Try the other.` }] }),
-    tryIt('The fight', face, doomed, `${eq(tokens(F0, 4), op('vs'), tokens(G, 3))}<p>The bigger group wins. The loser loses everyone; the winner loses half as many, rounded up.</p>`, [`hextok:${E}:${F0}`, `hextok:${E}:${G}`], {
-      text: `How many ${F(F0)} die?`, answers: [
-        { label: '0', to: face, say: `Winning costs too: half of the 3 ${F(G)}, rounded up.` },
-        { label: String(dead), right: true, to: doomed, say: `Half of 3, rounded up. So 3 dead ${F(G)} and ${dead} dead ${F(F0)}.` },
-        { label: '3', to: face, say: `That's the losers' count. The winners lose half as many, rounded up.` }] }, E),
-    tryIt('The spoils', doomed, paid, `${eq(cubes(YOU, 3), op('vs'), cubes(ash, 1), op('·'), tokens(G, 3), op('and'), tokens(F0, dead))}<p>The most sway at the fight takes the bigger pile. Second most takes the smaller.</p>`, [`hexsway:${E}`, `player:${YOU}`, `player:${ash}`], {
-      text: `Who takes the ${F(G)}?`, answers: [
-        { label: 'You', right: true, part: `player:${YOU}`, to: paid, say: `You lead, so 3 trophies. ${who(ash)} takes the ${dead} ${F(F0)}.` },
-        { label: who(ash), part: `player:${ash}`, to: doomed, say: 'They have 1 sway there. You have 3.' }] }),
-    tryIt('Nightfall', dusk, night, `<p>A quiet place grows: each sway on it, anyone's, brings 1 monster of its own faction. ${L(E)} is ${F(F0)} ground.</p>`, [`hex:${E}`, `hexsway:${E}`, `row:${F0}`], {
-      text: `How many ${F(F0)} arrive?`, answers: [
-        { label: '1', to: dusk, say: `${who(ash)}'s sway counts too.` },
-        { label: '2', right: true, to: night, say: '1 for each sway. A place that fought gets none.' }] }),
+    sceneStep('Set the trap', start, here, `<p>Play ${miniCard(invite)} at ${L(E)}, and both groups come. You leave 1 sway at each place they left and add 1 here. You lead ${who(ash)}, 3 to 1.</p>`, [`hex:${S}`, `hex:${E}`, `hex:${T}`, `card:${invite}`]),
+    sceneStep('The fight', face, doomed, `${eq(`${F(G)} lose all`, op('='), tokens(G, 3), op('·'), `${F(F0)} lose half that`, op('='), tokens(F0, dead))}<p>The bigger group wins. The loser loses everyone; the winner loses half as many, rounded up.</p>`, [`hextok:${E}:${F0}`, `hextok:${E}:${G}`], E),
+    sceneStep('The spoils', doomed, paid, `${eq(cubes(YOU, 3), op('→'), tokens(G, 3), op('·'), cubes(ash, 1), op('→'), tokens(F0, dead))}<p>The most sway at the fight takes the bigger pile: you. Second most takes the smaller: ${who(ash)}.</p>`, [`hexsway:${E}`, `player:${YOU}`, `player:${ash}`]),
+    sceneStep('Nightfall', dusk, night, `${eq(cubes(YOU, 1), cubes(ash, 1), op('→'), tokens(F0, 2))}<p>Where nothing fought, each sway, anyone's, brings 1 monster of that place's own faction. ${L(E)} is ${F(F0)} ground.</p>`, [`hex:${E}`, `hexsway:${E}`, `row:${F0}`]),
   ];
 }
 
@@ -585,7 +591,7 @@ function chapterRound() {
 }
 
 /** Every lesson before the learner's own first move, in order (the teaching targets are checked on these). @returns {Step[]} */
-const lessons = () => [...chapterTheme(), ...chapterGoals(), ...chapterTry(), ...chapterRound()];
+const lessons = () => [...chapterTheme(), ...chapterGoals(), ...chapterPlay(), ...chapterRound()];
 
 /** The lessons as they'd be shown, for the test of the teaching targets. @param {TableHooks} stub @returns {Promise<Show[]>} */
 export async function lessonsShown(stub) {
@@ -1180,7 +1186,6 @@ function build() {
     if (!b) return;
     const what = /** @type {HTMLElement} */ (b).dataset.tut;
     if (what === 'next') void go();
-    if (what?.startsWith('answer:')) answer(Number(what.slice(7)));
     if (what === 'back') void back();
     if (what === 'pause') { R.paused = !R.paused; if (R.paused) clearTimer(); else void go(); renderTipNav(); }
     if (what === 'leave' && confirm('Leave the tutorial?')) location.href = '/host';
@@ -1188,11 +1193,6 @@ function build() {
   });
   document.addEventListener('keydown', (event) => {
     if (R.shown?.type === 'wait' || (R.shown?.type === 'modal' && R.shown.buttons)) return;
-    const at = event.target instanceof Element ? event.target.closest('[data-tut^="answer:"], summary') : null;
-    if (at && (event.key === 'Enter' || event.key === ' ')) { // an answer is chosen, never skipped past
-      if (at instanceof HTMLElement && at.dataset.tut && !(at instanceof HTMLButtonElement)) { event.preventDefault(); at.click(); }
-      return;
-    }
     if (event.key === 'ArrowRight' || event.key === 'Enter') { event.preventDefault(); void go(); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); void back(); }
   });
@@ -1281,38 +1281,6 @@ function swapTitle(h, text) {
   setTimeout(() => { h.textContent = text; h.classList.remove('is-swapping'); }, 120);
 }
 
-/** A question under a lesson's words: its answers, then room for why. @param {Show} show */
-const askHtml = (show) => (show.type === 'modal' && show.ask ? `<div class="tut-ask"><b>${show.ask.text}</b><div class="tut-answers">${show.ask.answers.map((a, i) => `<button class="btn" data-tut="answer:${i}">${a.label}</button>`).join('')}</div><p class="tut-why" aria-live="polite"></p></div>` : '');
-
-/** The scene's own parts answer too. @param {Show} show */
-function wireAnswers(show) {
-  if (show.type !== 'modal' || !show.ask) return;
-  show.ask.answers.forEach((a, i) => {
-    const part = a.part && /** @type {HTMLElement | null} */ (el.modal.querySelector(`[data-k="${a.part}"]`));
-    if (part) { part.dataset.tut = `answer:${i}`; part.tabIndex = 0; part.setAttribute('role', 'button'); part.setAttribute('aria-label', a.label); }
-  });
-}
-
-/** The learner answers: it's marked and explained, and the scene plays it out; a wrong one can be tried again. @param {number} i */
-async function answer(i) {
-  const show = R.shown;
-  if (show?.type !== 'modal' || !show.ask || R.busy) return;
-  const { ask, scene } = show;
-  const a = ask.answers[i];
-  if (!a || el.modal.querySelector('.tut-answers .is-right')) return;
-  el.modal.querySelectorAll('.tut-answers .btn').forEach((b, k) => { b.classList.toggle('is-right', k === i && !!a.right); b.classList.toggle('is-wrong', k === i && !a.right); });
-  const why = el.modal.querySelector('.tut-why');
-  if (why) why.innerHTML = `<b>${a.right ? 'Yes.' : 'Not quite.'}</b> ${a.say}`;
-  if (a.right) /** @type {HTMLElement | null} */ (el.modal.querySelector('[data-tut="next"]'))?.focus({ preventScroll: true });
-  const slot = /** @type {HTMLElement | null} */ (el.modal.querySelector('.tut-scene-slot'));
-  const from = ask.at ?? scene?.from;
-  if (!scene || !slot || !a.to || !from || a.to === from) return;
-  ask.at = a.to;
-  R.busy = true;
-  try { await playScene(slot, from, a.to, a.right ? scene.fight : '', scene.focus); } finally { R.busy = false; }
-  if (!a.right) wireAnswers(show);
-}
-
 /** @param {Show} show */
 function display(show) {
   const before = R.shown;
@@ -1336,15 +1304,15 @@ function display(show) {
     }
     // A scene beat that carries straight on from the last one: update it in place.
     const slotNow = el.modal.querySelector('.tut-scene-slot');
-    if (show.scene && !show.buttons && before?.type === 'modal' && before.scene && (show.ask || before.scene.to === show.scene.from) && slotNow && el.modal.querySelector('.tut-textbox')) {
+    if (show.scene && !show.buttons && before?.type === 'modal' && before.scene && slotNow && el.modal.querySelector('.tut-textbox')) {
       swapTitle(el.modal.querySelector('h2'), show.title);
-      swapText(/** @type {Element} */ (el.modal.querySelector('.tut-textbox')), show.html + askHtml(show));
+      swapText(/** @type {Element} */ (el.modal.querySelector('.tut-textbox')), show.html);
       const navEl = el.modal.querySelector('.tut-nav');
       if (navEl) navEl.outerHTML = nav();
       const sc = show.scene;
       const slot = /** @type {HTMLElement} */ (slotNow);
-      if (show.ask) { morph(slot, sceneHtml(sc.from, sc.focus)); wireAnswers(show); }
-      else if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 120);
+      if (before.scene.to !== sc.from) morph(slot, sceneHtml(sc.from, sc.focus)); // the next picture opens from this one
+      if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 120);
       else {
         morph(slot, sceneHtml(sc.to, sc.focus));
         if (sc.fight) setTimeout(() => { if (R.shown === show) void tussle(slot, /** @type {string} */ (sc.fight)); }, 200);
@@ -1355,12 +1323,11 @@ function display(show) {
     const buttons = show.buttons
       ? `<div class="tut-nav"><span class="tut-chapter">${esc(R.chapter)}</span><span class="tut-nav-btns">${R.mode === 'guided' && R.history.length > 1 ? '<button class="btn" data-tut="back">Back</button>' : ''}${show.buttons.map((b, i) => `<button class="btn${b.primary ? ' btn-primary' : ''}" data-tut="button:${i}">${esc(b.label)}</button>`).join('')}</span></div>`
       : nav();
-    el.modal.innerHTML = `${show.title ? `<h2>${esc(show.title)}</h2>` : ''}<div class="tut-body">${show.scene ? `<div class="tut-scene-slot">${sceneHtml(show.scene.from, show.scene.focus)}</div>` : ''}<div class="tut-textbox"><div class="tut-text">${show.html}${askHtml(show)}</div></div></div>${buttons}`;
-    wireAnswers(show);
+    el.modal.innerHTML = `${show.title ? `<h2>${esc(show.title)}</h2>` : ''}<div class="tut-body">${show.scene ? `<div class="tut-scene-slot">${sceneHtml(show.scene.from, show.scene.focus)}</div>` : ''}<div class="tut-textbox"><div class="tut-text">${show.html}</div></div></div>${buttons}`;
     el.modal.dataset.stageKey = show.stage?.key ?? '';
     if (show.stage) el.modal.querySelectorAll('.tut-intro').forEach((x) => { /** @type {HTMLElement} */ (x).dataset.stage = String(show.stage?.n); });
     const sc = show.scene;
-    if (sc && !show.ask) {
+    if (sc) {
       const slot = /** @type {HTMLElement} */ (el.modal.querySelector('.tut-scene-slot'));
       if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 450);
       else if (sc.fight) setTimeout(() => { if (R.shown === show) void tussle(slot, /** @type {string} */ (sc.fight)); }, 450);

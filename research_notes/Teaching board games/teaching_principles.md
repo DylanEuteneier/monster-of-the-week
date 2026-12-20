@@ -29,17 +29,18 @@ Researched 2026-12-20 for the tutorial (design document, F.18). Reference readin
 
 ## The targets
 
-Drawn from the above by Claude at the designer's request. The word, screen and question limits are our own working numbers, not from a study.
+Drawn from the above by Claude at the designer's request. The word and screen limits are our own working numbers, not from a study.
 
 | # | Target | Before | After |
 |---|---|---|---|
 | 1 | The goal comes first, then the whole loop, then the parts | yes | yes |
-| 2 | Something to answer by the 4th screen | none before round 1 | 4th |
-| 3 | At most 20 screens before the first real move | about 41 | 20 |
-| 4 | Each core rule is tried, with the reason given for either answer | 0 questions | 7 |
-| 5 | At most 35 words a screen, and 25 in an answer's reason | up to 108 | 35 or fewer |
-| 6 | Real pieces on every screen | 4 screens without | all |
-| 7 | Exceptions are told when they first happen, one a fight, and listed once in the fine print | up front | in round 1 |
-| 8 | Fits a 375 px phone with no sideways scroll | yes | yes |
+| 2 | At most 20 screens before the first real move | about 41 | 20 |
+| 3 | At most 35 words a screen | up to 108 | 35 or fewer |
+| 4 | Real pieces on every screen | 4 screens without | all |
+| 5 | Each core rule is shown happening, then met again in round 1 | partly | yes |
+| 6 | Exceptions are told when they first happen, one a fight, and listed once in the fine print | up front | in round 1 |
+| 7 | Fits a 375 px phone with no sideways scroll | yes | yes |
 
-`test/tutorial.test.js` checks 2 to 6 for the lessons before round 1.
+Questions to the learner, which the evidence on testing favours, were tried and dropped the same day (designer: no questions in the tutorial). The practice is round 1 itself.
+
+`test/tutorial.test.js` checks 2 to 4 for the lessons before round 1.

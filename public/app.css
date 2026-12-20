@@ -1056,7 +1056,7 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-modal h2.is-swapping, .tut-tip h3.is-swapping { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .tut-part.is-entering, .tut-grow.is-entering { animation: none; } .tut-textbox, .tut-text { transition: none; } }
 .tut-loop { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); counter-reset: loop; }
-.tut-loop li { display: grid; grid-template-columns: 18px 190px minmax(0, 1fr); align-items: center; gap: var(--space-2); counter-increment: loop; }
+.tut-loop li { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: baseline; gap: var(--space-2); counter-increment: loop; }
 .tut-loop li::before { content: counter(loop); font-family: var(--font-display); color: var(--color-accent); }
 /* Each Next opens a step in full (its fold) and condenses the one before. Steps to come keep their line's room, so the
    box hardly changes size. */
@@ -1065,23 +1065,40 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 320ms cubic-bezier(.3,.8,.3,1), opacity 260ms ease; }
 .tut-fold > p { overflow: hidden; min-height: 0; margin: 0; }
 .tut-steps[data-stage="1"] [data-s="1"] .tut-fold, .tut-steps[data-stage="2"] [data-s="2"] .tut-fold, .tut-steps[data-stage="3"] [data-s="3"] .tut-fold, .tut-steps[data-stage="4"] [data-s="4"] .tut-fold, .tut-steps[data-stage="5"] [data-s="5"] .tut-fold, .tut-steps[data-stage="6"] > .tut-fold { grid-template-rows: 1fr; opacity: 1; }
+/* The loop's stage: a moving picture for each step, stacked in one place; only the focused step's shows and plays. A
+   piece sits where it ends up and flies in from (--dx, --dy) on its beat; every piece shares one cycle, and the picture
+   fades as it starts again. With reduced motion, the end of the story simply stands. */
+.tut-reel { display: grid; justify-content: center; padding: var(--space-2) 0; margin-bottom: var(--space-2); background: var(--color-bg); border: var(--border); overflow: hidden; }
+.tut-reel > * { grid-area: 1 / 1; position: relative; width: var(--w); height: var(--h); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s linear 260ms; }
+.tut-steps[data-stage="1"] .tut-reel > [data-s="1"], .tut-steps[data-stage="2"] .tut-reel > [data-s="2"], .tut-steps[data-stage="3"] .tut-reel > [data-s="3"], .tut-steps[data-stage="4"] .tut-reel > [data-s="4"], .tut-steps[data-stage="5"] .tut-reel > [data-s="5"], .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] { opacity: 1; visibility: visible; transition: opacity 260ms ease 120ms, visibility 0s; }
+.tut-p { position: absolute; white-space: nowrap; line-height: 1.2; }
+.tut-reel-card { display: block; zoom: 0.4; white-space: normal; }
+.tut-reel-card .card { position: relative; width: var(--card-w); }
+.tut-reel-gauge .tut-gauge { width: var(--w); height: 14px; }
+.tut-reel-night { display: block; filter: brightness(0.6) saturate(0.8); }
+@media (prefers-reduced-motion: no-preference) {
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-p, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-p, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-p, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-p, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-p, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-p { animation: var(--beat, tut-still) 6s cubic-bezier(.3,.8,.3,1) infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-gauge .tut-gauge-fill { animation: tut-fill 6s ease-out infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-night, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-night, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-night, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-night, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-night, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-night { animation: tut-dusk 6s ease infinite both; }
+}
+.tut-p.beat-1 { --beat: tut-beat-1; } .tut-p.beat-2 { --beat: tut-beat-2; } .tut-p.beat-3 { --beat: tut-beat-3; }
+.tut-p.is-new { --o: 0; }
+@keyframes tut-still { 0%, 100% { opacity: 0; } 4%, 96% { opacity: 1; } }
+@keyframes tut-beat-1 { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)); } 4%, 12% { opacity: var(--o, 1); transform: translate(var(--dx), var(--dy)); } 28%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes tut-beat-2 { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)); } 4%, 32% { opacity: var(--o, 1); transform: translate(var(--dx), var(--dy)); } 48%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes tut-beat-3 { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)); } 4%, 50% { opacity: var(--o, 1); transform: translate(var(--dx), var(--dy)); } 66%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes tut-fill { 0%, 10% { width: 0; } 48%, 100% { width: var(--now); } }
+@keyframes tut-dusk { 0%, 8% { filter: none; } 28%, 100% { filter: brightness(0.6) saturate(0.8); } }
 .tut-steps > .tut-fold { margin-top: var(--space-2); }
 .tut-changes { margin: 0; padding-left: var(--space-4); font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
 .tut-card { display: flex; justify-content: center; }
 .tut-card .card { position: relative; width: var(--card-w); }
 .tut-scores { list-style: decimal; }
-/* Questions: the crowd to count, two players side by side, the answers and why. */
+/* How to win: the crowd to count, and two players side by side. */
 .tut-crowd { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); }
 .tut-duel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2); background: var(--color-panel-2); border: var(--border); }
 .tut-who { display: inline-flex; align-items: center; gap: var(--space-2); }
 .tut-hand { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.tut-ask { display: grid; gap: var(--space-2); }
-.tut-answers { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.tut-answers .is-right { background: var(--color-ok); color: var(--ink); }
-.tut-answers .is-wrong { background: var(--color-danger); color: var(--ink); }
-.tut-why { min-height: 4.5em; margin: 0; }
-.tut-scene [data-tut] { cursor: pointer; }
-.tut-scene [data-tut]:hover, .tut-scene [data-tut]:focus-visible { filter: brightness(1.2); }
 
 /* ===========================================================================
    Phones and touch-only screens: one column that fits the screen. Sections
@@ -1171,8 +1188,6 @@ button.card-opt:hover { background: #f6cca1; }
   /* The tutorial's tooltip: a sheet along the bottom; the subject scrolls to the top. */
   .tut-tip:not(.is-caption) { left: var(--space-2); right: var(--space-2); top: auto; bottom: var(--space-2); width: auto; max-height: 45vh; }
   .tut-card .card { zoom: 0.75; }
-  .tut-loop li { grid-template-columns: 14px minmax(0, 1fr); gap: 2px var(--space-2); }
-  .tut-loop li > div:last-child { grid-column: 2; }
   /* The tutorial's pictures fit the phone, the words under them in view: the cast and the locations shrink, each row keeps to a line or two. */
   .tut-wrap { padding: var(--space-2); }
   .tut-modal { padding: var(--space-3); max-height: calc(100dvh - 16px); }
