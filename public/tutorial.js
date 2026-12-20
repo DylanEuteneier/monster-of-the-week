@@ -4,7 +4,7 @@
  * (Appendix G) on a real game held in this tab, with three bots.
  *
  * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20):
- * the story; how to win; the whole loop in five steps; one play, its fight and
+ * the story; the whole loop in five steps, ending on how to win; one play, its fight and
  * its night on a small table; then a real round. It keeps to the teaching targets
  * in the design document (F.18; test/tutorial.test.js checks them): few words,
  * real pieces on every screen, no questions (designer, 2026-12-20), and exceptions
@@ -428,31 +428,8 @@ function chapterTheme() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. How to win, and the loop
+// 2. The whole game: the loop, and how to win
 // ---------------------------------------------------------------------------
-
-/** The goal before the rules (designer, 2026-12-20): which side wins, then how a player wins under each. */
-function chapterGoals() {
-  const v = view();
-  const { faction } = yours();
-  const mark = opt('threshold');
-  const rival = v.factions.find((f) => f !== faction) ?? faction;
-  const ash = v.seating.find((pid) => pid !== YOU) ?? YOU;
-  const left = [7, 6, 5, 4, 2];
-  const count = left.reduce((a, b) => a + b, 0);
-  const yoursT = [2, 2, 2, 2, 2], theirsT = [5, 4, 3, 2, 0];
-  const person = (/** @type {string} */ pid) => `<span class="tut-who">${emblem(pid)}<b>${who(pid)}</b></span>`;
-  return [
-    chapter('How to win'),
-    modal('Who gets the island?', `<div class="tut-crowd">${v.factions.map((f, i) => tokens(f, left[i])).join('')}</div>${eq(miniGauge(count, mark), `<b>${count}</b>`, op(`over ${mark}`), op('→'), chip('invaders\' vote'))}
-      <p>Each round, after the fights, count the monsters left. Over ${mark} is a vote for the invaders; otherwise, for the island. Most votes after ${rounds()} rounds wins.</p>`),
-    modal('Island wins: the best hunter', `<div class="tut-duel">${person(YOU)}<div>${trophyRow(v.factions, yoursT)}${eq('<b>2</b> sets', chip('wins'))}</div>${person(ash)}<div>${trophyRow(v.factions, theirsT)}${eq('<b>0</b> sets')}</div></div>
-      <p>Dead monsters are <b>trophies</b>. One of every kind makes a set. Most sets wins.</p>`),
-    modal('Invaders win: the best backer', `<div class="tut-duel">${person(YOU)}${eq(cubes(YOU, 5), op('−'), tokens(faction, 1), op('='), '<b>4</b>', chip('wins'))}${person(ash)}${eq(cubes(ash, 6), op('−'), tokens(faction, 3), op('='), '<b>3</b>')}</div>
-      <p>The biggest faction takes the island: say, the ${F(faction)}. Score your <b>sway</b> with them, minus your trophies of them. So don't hunt what you back.</p>`),
-    ...loopSteps(faction, rival, mark),
-  ];
-}
 
 /** The loop's little stage, in px (app.css, .tut-reel). */
 const REEL = { w: 264, h: 150 };
@@ -466,7 +443,7 @@ const put = (x, y, html, beat = 0, from = undefined, hidden = !from) => `<span c
 /**
  * What each step of the loop looks like (designer, 2026-12-20: the focused step's own moving picture, swapped for the
  * next one's): a card becomes sway, sway moves monsters, a fight pays out, the survivors fill the gauge, night brings
- * more, and what scores under each ending. All real pieces; they loop while their step is focused.
+ * more, and who wins under each ending. All real pieces; they loop while their step is focused.
  * @param {string} faction @param {string} rival @param {number} mark @returns {string[]}
  */
 function loopScenes(faction, rival, mark) {
@@ -491,29 +468,39 @@ function loopScenes(faction, rival, mark) {
     `${crowd.map((f, i) => put(2 + (i % 10) * 26, Math.floor(i / 10) * 28, mon(f))).join('')}${put(0, 92, `<span class="tut-reel-gauge">${miniGauge(crowd.length, mark)}</span>`)}${put(0, 118, `<b>${crowd.length}</b> ${op(`over ${mark}`)} ${op('→')} ${chip('invaders\' vote')}`, 3)}`,
     // Night falls: 1 monster for each sway, anyone's.
     `${put(78, 12, `<span class="tut-reel-night">${hexHtml(home, 2)}</span>`)}${put(118, 34, mon(faction))}${put(118, 94, cube(YOU))}${put(134, 94, cube(ash))}${put(104, 62, mon(faction), 2, [104, 10], true)}${put(132, 62, mon(faction), 3, [132, 10], true)}`,
-    // What scores: a set of trophies, or sway with the faction that takes the island.
-    `${put(0, 4, op('Island won'))}${v.factions.map((f, i) => put(i * 28, 28, mon(f), 1)).join('')}${put(160, 32, `${op('=')} <b>1 set</b>`, 1)}${put(0, 76, op('Invaders won'))}${put(0, 94, mon(faction, 2), 2)}${[0, 1, 2].map((k) => put(70 + k * 16, 114, cube(YOU), 3)).join('')}${put(126, 109, `${op('=')} <b>3</b>`, 3)}`,
+    // The island won: one of every kind is a set, however many of the rest.
+    `${put(0, 18, emblem(YOU))}${v.factions.map((f, i) => put(40 + i * 26, 20, mon(f), 1)).join('')}${put(188, 16, '<b>1 set</b>', 2)}${put(188, 38, chip('wins'), 3)}
+      ${put(0, 90, emblem(ash))}${[0, 0, 0, 1, 1, 2, 3].map((f, i) => put(40 + i * 20, 92, mon(v.factions[f]), 1)).join('')}${put(188, 94, '<b>0 sets</b>', 2)}`,
+    // The invaders won: sway with the faction that takes the island, minus trophies of it.
+    `${put(0, 0, mon(faction))}${put(34, 6, op('takes the island'))}
+      ${put(0, 42, emblem(YOU))}${[0, 1, 2, 3, 4].map((k) => put(40 + k * 13, 54, cube(YOU), 1)).join('')}${put(122, 50, op('−'), 2)}${put(136, 46, mon(faction), 2)}${put(168, 50, `${op('=')} <b>4</b>`, 3)}${put(206, 50, chip('wins'), 3)}
+      ${put(0, 100, emblem(ash))}${[0, 1, 2, 3, 4, 5].map((k) => put(40 + k * 13, 112, cube(ash), 1)).join('')}${put(122, 108, op('−'), 2)}${[0, 1, 2].map((k) => put(136 + k * 22, 104, mon(faction), 2)).join('')}${put(214, 108, `${op('=')} <b>3</b>`, 3)}`,
   ];
 }
 
 /**
- * The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points. Each
+ * The whole game on one screen, before any rule in detail (designer, 2026-12-20): sway's flow round to points, then how
+ * each ending is won (designer: no screens of their own for winning; this one carries it). Each
  * Next focuses a step: it opens in full under its own moving picture, and the one before condenses to its line.
- * @param {string} faction @param {string} rival @param {number} mark @returns {Step[]}
+ * @returns {Step[]}
  */
-function loopSteps(faction, rival, mark) {
+function chapterLoop() {
+  const mark = opt('threshold');
+  const { faction } = yours();
+  const rival = view().factions.find((f) => f !== faction) ?? faction;
   /** A step: its one line, and the fuller words shown while it's focused. @type {[string, string][]} */
   const steps = [
     ['Cards give you sway.', 'Spend a card for <b>sway</b> with a monster faction: your cubes, in its row.'],
     ['Sway moves monsters.', 'Or play its action, to lure monsters. It costs your sway with them: 1 where they leave, 1 where they land.'],
     ['Monsters fight, and you collect.', 'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
-    ['The survivors are counted.', `Over ${mark} left: the invaders' vote. Otherwise, the island's.`],
+    ['The survivors are counted.', `Over ${mark} left is a vote for the invaders; otherwise, for the island. Most votes after ${rounds()} rounds wins.`],
     ['Night brings more.', 'Where nothing fought, each sway on the board brings 1 monster of that place\'s own faction. Then the next round.'],
+    ['If the island wins: the best hunter.', 'Dead monsters are <b>trophies</b>. One of every kind makes a set. Most sets wins.'],
+    ['If the invaders win: the best backer.', 'The biggest faction takes the island. Most <b>sway</b> with it, minus your trophies of it, wins. So don\'t hunt what you back.'],
   ];
   const html = `<div class="tut-intro tut-steps"><div class="tut-reel" style="--w:${REEL.w}px;--h:${REEL.h}px" aria-hidden="true">${loopScenes(faction, rival, mark).map((x, i) => `<div data-s="${i + 1}">${x}</div>`).join('')}</div>
-    <ol class="tut-loop">${steps.map(([line, full], i) => `<li data-s="${i + 1}"><div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
-    <div class="tut-fold" data-s="6"><p>After round ${rounds()}, <b>trophies</b> score if the island won, <b>sway</b> if the invaders did. Until then, every move is a bet.</p></div></div>`;
-  return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html, stage: { key: 'loop', n } }))];
+    <ol class="tut-loop">${steps.map(([line, full], i) => `<li data-s="${i + 1}"${i > 4 ? ' class="is-end"' : ''}><div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol></div>`;
+  return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6, 7].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html, stage: { key: 'loop', n } }))];
 }
 
 // ---------------------------------------------------------------------------
@@ -591,7 +578,7 @@ function chapterRound() {
 }
 
 /** Every lesson before the learner's own first move, in order (the teaching targets are checked on these). @returns {Step[]} */
-const lessons = () => [...chapterTheme(), ...chapterGoals(), ...chapterPlay(), ...chapterRound()];
+const lessons = () => [...chapterTheme(), ...chapterLoop(), ...chapterPlay(), ...chapterRound()];
 
 /** The lessons as they'd be shown, for the test of the teaching targets. @param {TableHooks} stub @returns {Promise<Show[]>} */
 export async function lessonsShown(stub) {

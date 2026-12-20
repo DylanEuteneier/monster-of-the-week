@@ -106,7 +106,7 @@ test('the lessons before round 1 hold to the teaching targets (design document, 
     assert.ok(/class="(token|cube|sprite|card|tut-mini-card|hex)/.test(s.html) || (s.type === 'modal' && s.scene), `${name}: a picture of real pieces`);
     // A staged box shows one part at a time: count the newest.
     const n = s.type === 'modal' ? s.stage?.n : undefined;
-    const prose = [...s.html.matchAll(n ? new RegExp(`data-s="${n}">(?:(?!data-s=)[\\s\\S])*?<p>([\\s\\S]*?)</p>|<p data-s="${n}">([\\s\\S]*?)</p>`, 'g') : /<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/g)].map((m) => m[1] ?? m[2]).join(' ');
+    const prose = [...s.html.matchAll(n ? new RegExp(`data-s="${n}"[^>]*>(?:(?!data-s=)[\\s\\S])*?<p>([\\s\\S]*?)</p>|<p data-s="${n}">([\\s\\S]*?)</p>`, 'g') : /<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/g)].map((m) => m[1] ?? m[2]).join(' ');
     assert.ok(words(prose) > 0 && words(prose) <= 35, `${name} ${n ?? ''}: ${words(prose)} words`);
     assert.ok(!/\?/.test(prose), `${name}: the tutorial asks no questions`);
   }
