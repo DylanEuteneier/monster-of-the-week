@@ -350,7 +350,7 @@ select, input[type="text"], input[type="number"], input[type="password"], .chat-
 /* Effect tokens (pieces.js effectHtml): a round token with the effect's icon, in a column at the location's side
    (.side-marks, absolute in the hex's pieces box). Rubble sits centred on a scorched location. */
 .side-marks { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; z-index: 1; }
-.effect-token { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); border: 2px solid var(--color-accent); box-shadow: 1px 1px 0 var(--ink); }
+.effect-token { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); border: 2px solid var(--color-accent); box-shadow: 1px 1px 0 var(--ink); color: var(--color-accent); font-weight: 700; line-height: 1; }
 .rubble { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -40%); line-height: 0; pointer-events: none; }
 
 /* Hexes: the hex art, its target-state art over it (CSS picks which shows),

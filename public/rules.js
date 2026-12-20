@@ -47,10 +47,10 @@ export { spec };
  * @property {string} [gateLoss]   The Gate: the end the winner's losses come from first (the Gate's player's choice)
  * @property {boolean} [altar]     Spill Blood on the Altar (⎈ signature, designer 2026-10-18): at this round's fight here, the winner loses as many as the loser
  * @property {string} [terror]     Night Terrors (◐ signature, designer 2026-10-20): this player's mark; at nightfall 1 token here may flee
- * @property {string[]} [cross]    Light of the Cross planted (variant cross=plant, a draft): factions no card moves in here until nightfall
+ * @property {string[]} [cross]    Light of the Cross: factions no card moves in here until nightfall
  * @property {boolean} [crossAt]   the planted cross stands here
  * @property {string[]} [hidden]   factions hiding here from the cross: no card moves them until nightfall
- * @property {string} [study]      Study the Bodies (ↂ signature, designer 2026-10-19): at this round's fight here, this player, if they have first claim, takes 1 from the second claim's pile too
+ * @property {string} [study]      Study the Bodies (ↂ signature, designer 2026-10-19): at this round's fight here, this player, if they take a pile, takes 1 from the other pile too
  */
 
 /**
@@ -90,7 +90,6 @@ export { spec };
  * @property {number} turn         index into seating of the player to act
  * @property {number} passesInRow
  * @property {boolean} opened      the first player has opened with their marked card
- * @property {string | null} [copying]  Steal Their Playbook, theirs: the card taken, to be played now (D30)
  * @property {{ pid: string, card: string, use: string }[]} roundPlays  this round's plays, in order (Steal Their Playbook, unsuited, 2026-10-24)
  * @property {{ player: string, left: string[] } | null} [night]  Night Terrors (◐ signature): nightfall, before the fights; the player's marks still to decide
  * @property {{ invaders: number, island: number }} [votes]  rounds as votes (RV1, variant): the votes cast so far
@@ -110,7 +109,6 @@ export { spec };
  * @property {string[]} [from]
  * @property {string} [to]
  * @property {string[]} [path]
- * @property {Record<string, number>} [split]
  * @property {{ location: string, faction: string, to: string }[]} [moves]
  * @property {string} [payer]      Invite Them In, the Gate, Wake the Dead: the faction whose standing pays
  * @property {string[]} [payers]   Plough Through: who pays each sway, one per exit (in order of first use), then the fight; the unsuited cards' standing picks
@@ -147,7 +145,6 @@ export { spec };
  * @property {{ pid: string, card: string, use: string }[]} roundPlays  this round's plays
  * @property {string | null} first
  * @property {boolean} opened  the first player has opened with their marked card
- * @property {string | null} [copying]  a card taken with Steal Their Playbook, to be played now (D30)
  * @property {string | null} toAct
  * @property {{ invaders: number, island: number }} [votes]  rounds as votes (RV1, variant): the votes cast so far
  * @property {RoundLog[]} log
@@ -165,11 +162,11 @@ export { spec };
  */
 /**
  * The next choice in building a card's target (nextChoice).
- * @typedef {{ kind: 'mode' } | { kind: 'location', key: 'location' | 'to' | 'path' | 'from' | 'losses', options: string[], optional?: boolean, left?: number }
+ * @typedef {{ kind: 'mode' } | { kind: 'location', key: 'location' | 'to' | 'path' | 'from' | 'losses' | 'land', options: string[], optional?: boolean, left?: number }
  *   | { kind: 'group', key: 'group' | 'move', options: { location: string, faction: string }[], optional?: boolean }
  *   | { kind: 'faction', key?: 'faction' | 'to' | 'payer' | 'payers', options: string[], optional?: boolean }
  *   | { kind: 'use', key: 'use' | 'back', options: string[] }
- *   | { kind: 'split', options: string[], left: number } | { kind: 'done' }} Choice
+ *   | { kind: 'done' }} Choice
  */
 
 export class IllegalMoveError extends Error {

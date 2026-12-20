@@ -546,7 +546,7 @@ function picks() {
   const steps = choice.kind === 'mode' ? [] : [choice];
   for (const c of steps) {
     if (!c) continue;
-    if (c.kind === 'location' || c.kind === 'split') out.spots.push(...c.options);
+    if (c.kind === 'location') out.spots.push(...c.options);
     if (c.kind === 'group' && marking(c)) {
       // Locations first (the location spotlight); where more than one faction there could pay, then those groups.
       const at = c.options.filter((o) => o.location === ui.payerAt);
@@ -579,14 +579,14 @@ function piecesAt(loc, lit, board = /** @type {PlayerView} */ (ui.view).board) {
   const cubes = Object.entries(place.sway).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
     .flatMap(([pid, n]) => Array.from({ length: n }, () => cubeHtml(colourOf(pid), 8))).join('');
   // Effects a card left here for the round, each as a token with its icon.
-  const effects = /** @type {(keyof typeof EFFECTS)[]} */ (Object.keys(EFFECTS)).filter((k) => !!(/** @type {Record<string, unknown>} */ (place)[k])).map(effectHtml).join('');
+  const effects = /** @type {(keyof typeof EFFECTS)[]} */ (Object.keys(EFFECTS)).filter((k) => !!(/** @type {Record<string, unknown>} */ (place)[k]) && !(k === 'cross' && place.crossAt)).map(effectHtml).join('');
   // Effect tokens sit in a column at the location's side, apart from the groups and sway (designer, 2026-10-11).
   return `${rows.join('')}<span class="cube-row piece-row">${cubes}</span>${effects ? `<span class="side-marks">${effects}</span>` : ''}`;
 }
 
 /** The faction summaries: one row per faction in play. @param {ReturnType<typeof picks>} lit */
 function factionTable(lit) {
-  const view = shownView();
+  const view = /** @type {PlayerView} */ (ui.view);
   const rows = view.factions.map((f) => {
     const faction = factionById(f);
     const arch = spec.archetypes.find((a) => a.id === faction.archetype);
@@ -639,8 +639,8 @@ function renderBoard() {
   const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, region: string, x: number, y: number }[] } | undefined} */ (art.board);
   const S = 2;
   const lit = picks();
-  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...Object.keys(ui.target.split ?? {}), ...(ui.choosing && ['altar', 'study'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).map((m) => m.location) : [])].filter(Boolean));
-  const shown = shownView().board;
+  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['altar', 'study', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
+  const shown = view.board;
   const tiles = (board?.tiles ?? []).map((t) => {
     const place = shown[t.loc];
     const on = lit.spots.includes(t.loc);
@@ -763,7 +763,7 @@ const chip = (icon, value, tip) => `<span class="chip" title="${esc(tip)}">${ico
 
 /** Your resources, left of the bar: supply, and standing with each faction. */
 function renderMine() {
-  const view = shownView();
+  const view = /** @type {PlayerView} */ (ui.view);
   const me = view.players[view.you];
   const standing = view.factions.filter((f) => (me.standing[f] ?? 0) > 0).sort((a, b) => me.standing[b] - me.standing[a])
     .map((f) => `<span class="side-row">${tokenHtml(f, 1)}<b>${me.standing[f]}</b><span class="side-name">${esc(fname(f))}</span></span>`).join('');
@@ -864,21 +864,17 @@ function renderPlay() {
   ui.wild = null;
   toHand(me.hand.map((c) => {
     const card = cardById(c);
-    // A card taken with Steal Their Playbook is played now: only it (D30).
-    const taken = view.copying ?? null;
-    const canAct = myTurn && !!card.action && (!taken || c === taken);
+    const canAct = myTurn && !!card.action;
     const mode = canAct ? 'act' : '';
-    // Steal Their Playbook says what it would copy now.
+    // Steal Their Playbook says what it could take now.
     const copies = c !== 'playbook' ? undefined
       : me.hand.length === 1 ? '<div class="card-copy small">Your last card: it can only be discarded, for no effect</div>'
       : copyable().length ? `<div class="card-copy small">Can take: <b>${copyable().map((x) => esc(cardById(x).name)).join(', ')}</b></div>` : undefined;
-    const free = myTurn && (!taken || c === taken);
-    const spend = free && (!!card.suit || (view.printed?.[c] ?? 0) > 0);
-    return cardHtml(c, { mode, sway: spend, back: free && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
+    const spend = myTurn && (!!card.suit || (view.printed?.[c] ?? 0) > 0);
+    return cardHtml(c, { mode, sway: spend, back: myTurn && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
   }), false);
   if (myTurn) {
-    if (!view.copying && view.options.passing !== 'off') handAction('pass');
-    if (view.copying) return step('turn', `Play ${esc(cardById(view.copying).name)} now, from your hand: you took it with Steal Their Playbook`);
+    if (view.options.passing !== 'off') handAction('pass');
     // D44: the round's first player opens with any card.
     return step('turn', view.first === view.you && Object.values(view.players).every((p) => p.handSize === me.hand.length) ? 'You go first: pick any card in your hand' : 'Your turn: pick a card in your hand');
   }
@@ -888,10 +884,10 @@ function renderPlay() {
 /** The current view (for helpers that need it). */
 const view0 = () => /** @type {PlayerView} */ (ui.view);
 
-/** The cards Steal Their Playbook may copy (theirs: any card another player played this round, however played). */
+/** The cards Steal Their Playbook may take (D39): any card played this round, by anyone, however played. */
 function copyable() {
   const view = ui.view;
-  return [...new Set((view?.roundPlays ?? []).filter((p) => p.pid !== view?.you && p.card !== 'playbook').map((p) => p.card))];
+  return [...new Set((view?.roundPlays ?? []).filter((p) => p.card !== 'playbook').map((p) => p.card))];
 }
 
 // A suit's locations by name (designer, 2026-10-30: the archetype glyphs are retired), with its article.
@@ -900,7 +896,7 @@ const SUIT_PLACE = /** @type {Record<string, string>} */ ({ nocturnals: 'a Noctu
 /** The Done button says what stopping does (designer, 2026-10-29: so no one presses it too early). @param {string | undefined} action */
 function doneLabel(action) {
   if (action === 'chase') return 'End the chase here';
-  if (action === 'herd') return 'Stop the herd here';
+  if (action === 'herd') return 'Done ringing';
   if (action === 'altar' || action === 'study' || action === 'terror') return 'Done marking';
   if (action === 'burst') return 'Done sending';
   if (action === 'well') return 'Done calling';
@@ -924,7 +920,7 @@ function cardSteps(card, choice) {
   const left = 'left' in choice && choice.left ? choice.left : 0;
   const from = Array.isArray(t.from) ? t.from.filter((x) => x !== 'stop') : [];
   const path = Array.isArray(t.path) ? t.path.filter((x) => x !== 'stop') : [];
-  const key = choice.kind === 'mode' ? 'mode' : choice.kind === 'split' ? 'split' : `${choice.kind}:${'key' in choice ? choice.key ?? '' : ''}`;
+  const key = choice.kind === 'mode' ? 'mode' : `${choice.kind}:${'key' in choice ? choice.key ?? '' : ''}`;
   const where = locMode ? `at ${aSuit} location` : `of ${SF}`;
   if (key === 'mode' && card.suit) return `Choose how to play it: LOC (a group or place at ${aSuit} location) or FAC (${SF}), or its +${view.printed?.[card.id] ?? card.sway} to spend it for sway with ${SF}`;
   switch (card.action) {
@@ -934,15 +930,18 @@ function cardSteps(card, choice) {
       if (key === 'faction:payer') return `Pick whose standing pays the sway at ${L} (one of the two invited factions)`;
       return '';
     case 'gate':
-      if (key === 'faction:payer') return `Pick whose standing pays the Gate's sway: a faction at either end (${SF} isn't there)`;
+      if (key === 'location:location') return locMode ? `Pick the Gate's first end: ${aSuit} location` : `Pick the Gate's first end: a location holding ${SF}`;
+      if (key === 'location:to') return `Pick the other end: any location, as long as no more than two factions are across them`;
+      if (key === 'faction:payer') return `Pick whose standing pays the Gate's sway, 1 at each end: a faction at either end (${SF} isn't there)`;
       return '';
     case 'threat':
       if (choice.kind === 'group') return `Pick the group to fool (${where})`;
       if (key === 'location:to') return `Pick the group they march on: the largest lone group of another faction within two (a tie is your choice)`;
       return '';
     case 'herd':
-      if (choice.kind === 'group') return `Pick the herd (${where}): it follows the bait from neighbour to neighbour`;
-      if (key === 'location:path') return path.length ? `${path.length} step${path.length === 1 ? '' : 's'} laid: pick the next one (it picks up its own kind there, or crashes into a lone rival), or stop the herd here (up to ${left} more)` : `Lay the bait: pick the first neighbour (it picks up its own kind there, or crashes into a lone rival)`;
+      if (key === 'location:location') return locMode ? `Pick where the bell rings: a lone group at ${aSuit} location` : `Pick where the bell rings: another faction's lone group, anywhere`;
+      if (choice.kind === 'faction') return `Pick the faction that answers the bell at ${L}`;
+      if (key === 'location:from') return from.length ? `${from.length} answering: pick another group of ${F} to send 1, or Done ringing` : `Pick a group of ${F} to send 1 token to ${L} (1 sway where it leaves, and 1 at the bell)`;
       return '';
     case 'well':
       if (key === 'location:location') return locMode ? `Pick the centre: ${aSuit} location that is empty or holds one faction` : `Pick the centre: a location next to ${SF} that is empty or holds one faction`;
@@ -950,32 +949,37 @@ function cardSteps(card, choice) {
       if (key === 'location:from') return `${from.length ? `${from.length} pulled from fights: ` : ''}pick a fight next door to pull 1 more of ${F} from (lone groups come anyway), or Done calling`;
       return '';
     case 'burst':
-      if (choice.kind === 'group') return `Pick the group (${where}): it sends 1 token to each of at least two neighbours`;
-      if (key === 'location:from') return from.length < 2 ? `Pick a neighbour to send 1 token to (${from.length} of at least 2)` : `${from.length} sent: pick another neighbour for 1 more, or Done sending (the rest stay)`;
+      if (choice.kind === 'group') return `Pick the group (${where}): it comes apart toward your sway within 2 steps`;
+      if (key === 'location:from') return from.length ? `${from.length === 1 ? 'Stop here and half goes' : `${from.length} picked: the whole group goes, split evenly`}; pick another place you have sway, or Done sending` : `Pick a location within 2 steps where you have sway (at one, half goes; at two or more, the whole group)`;
       return '';
     case 'chase':
       if (choice.kind === 'group') return `Pick the group to chase (${where})`;
       if (key === 'location:path') return path.length ? `${path.length} step${path.length === 1 ? '' : 's'}, 1 token left at each: pick the next, or end the chase here (the rest arrive) · up to ${left} more` : `Pick the first step of the chase: 1 token stays at each location passed`;
       return '';
     case 'rejoin':
-      if (choice.kind === 'group') return `Pick the group (${where}): it scatters to its faction's other groups`;
-      if (key === 'location:from') return `Pick which of its groups gets the next token (each gets one before any gets a second) · ${left} left`;
+      if (choice.kind === 'group') return `Pick the group (${where}): it falls back to its faction's other groups`;
+      if (key === 'location:from') return from.length ? `${from.length} picked: pick another of its groups to join, or Done` : `Pick a group of ${F} for them to join, anywhere on the island (1 sway at each, and 1 where they left)`;
+      if (key === 'location:path') return `They don't split evenly: pick which group gets 1 more · ${left} left`;
       return '';
     case 'plough':
       if (key === 'location:location') return locMode ? `Pick a fight at ${aSuit} location to plough through` : `Pick a fight ${SF} are in to plough through`;
       if (key === 'location:from') return `Pick a neighbour for the next token leaving (each side leaves by half, never two sides to one place) · ${left} left`;
       return '';
-    case 'split':
-      if (choice.kind === 'group') return `Pick the group (${where}): it splits evenly between two neighbours`;
-      if (key === 'split') return `Pick a neighbour for the next token: they split evenly between two · ${left} left`;
+    case 'split': {
+      const fled = (t.moves ?? []).filter((m) => m.to).length;
+      if (key === 'group:group') return `Pick the group to plant the cross on (${where}): its faction flees the cross's reach`;
+      if (choice.kind === 'group') return `${fled} driven out: pick the next group of ${F} to flee`;
+      if (choice.kind === 'location') return `Pick where the group at ${lname(String((t.moves ?? []).at(-1)?.location ?? ''))} flees to: just outside the cross's reach, each group to a place of its own`;
       return '';
+    }
     case 'raise':
       if (key === 'location:location') return locMode ? `Pick ${aSuit} location for the dead to rise at` : `Pick where ${SF} are: the risen join them`;
       if (key === 'location:from') return from.length ? `${from.length} risen: click ${L} again to raise 1 more (1 sway each, up to ${left} more), or Done` : `Click ${L} to raise 1 of the dead (1 sway each); again for each more (up to ${left})`;
       return '';
     case 'control':
       if (key === 'location:location') return locMode ? `Pick a fight at ${aSuit} location` : `Pick a fight ${SF} are in`;
-      if (key === 'location:from') return from.length ? `${from.length} cut down: click ${L} again to spend 1 more of your sway there and cut down 1 more (up to ${left} more), or Done` : `Click ${L} to spend 1 of your sway there and cut down 1 of ${F} (your trophy); again for each more (up to ${left})`;
+      if (choice.kind === 'faction') return 'Pick the faction the machines turn on (never the Sentients)';
+      if (key === 'location:from') { const x = view.me.hand.length; return from.length ? `${from.length} sway spent: click ${L} again to spend 1 more and take up to ${x} more (up to ${left} more sway), or Done` : `Click ${L} to spend 1 of your sway there: it takes up to ${x} of ${F}, 1 for each card in your hand (up to ${left} sway)`; }
       return '';
     case 'showdown':
       if (choice.kind === 'group') return 'Pick a lone group (never a fight) where you have sway';
@@ -1069,27 +1073,22 @@ function renderTargeting(cardId) {
   const favoursX = Math.min(view0().me.hand.length, view0().players[view0().you].supply);
   const favoursN = (ui.target.payers?.length ?? 0) + (Array.isArray(ui.target.from) ? ui.target.from.length : 0);
   const favoursFac = ui.target.payers?.[0] ? fname(String(ui.target.payers[0])) : '';
-  const gateWords = /** @type {Record<string, string>} */ ({ location: 'Pick one end of the Gate', to: 'Pick the other end', losses: 'Pick which end the winner\'s losses come off first (they leave the board)' });
+  const gateWords = /** @type {Record<string, string>} */ ({ losses: 'Pick which end the winner\'s losses come off first (they leave the board)' });
   const words = cardSteps(card, choice) || unsuitedWords(card.action, choice) || (card.action === 'gate' && choice.kind === 'location' && gateWords[choice.key] ? gateWords[choice.key]
-    : choice.kind === 'use' && choice.key === 'back' ? (ui.target.use === 'theirs' ? 'Pick a card another player played this round: it comes into your hand, to play now' : 'Pick a card played earlier this round: it comes into your hand, to play later')
+    : choice.kind === 'use' && choice.key === 'back' ? 'Pick a card played earlier this round: it comes into your hand, to play later, with 2 sway with its suit\'s faction'
     : card.action === 'favours' && choice.kind === 'location' ? (favoursN ? `${favoursN} placed: pick another fight for 1 more sway, up to ${choice.left} more, or Done` : `Pick a fight: 1 of your sway goes there, from your supply (up to ${favoursX} fights, each once)`)
     : card.action === 'favours' && choice.kind === 'faction' ? (favoursN ? `${favoursN} standing with the ${esc(favoursFac)} so far: click them again for 1 more (up to ${favoursX}), or Done` : `Pick one faction: each click gives you 1 standing with it, from your supply (up to ${favoursX})`)
     : card.action === 'favours' && choice.kind === 'use' ? `Choose one: sway at fights, or standing with one faction (X = ${favoursX})`
     : card.action === 'showdown' && choice.kind === 'location' ? `Burn 1 more of your sway there to slay 1 more · up to ${choice.left} more`
-    : card.action === 'burst' && choice.kind === 'location' && choice.key === 'from' ? 'Pick where a token bursts to'
-    : card.action === 'rejoin' && choice.kind === 'location' && choice.key === 'from' ? 'Pick a group to get one more token'
     : (card.action === 'altar' || card.action === 'study') && choice.kind === 'group' && ui.payerAt && choice.options.some((o) => o.location === ui.payerAt) ? `Pick who pays at ${lname(ui.payerAt)}: a faction there`
     : (card.action === 'altar' || card.action === 'study') && choice.kind === 'group' ? 'Pick a location to mark · Skip to finish'
     : (card.action === 'altar' || card.action === 'study') && choice.kind === 'location' ? `Pick an empty ${card.action === 'altar' ? 'Demon' : 'Sci-Fi'} location to mark (the suit's faction pays) · Skip to finish`
-    : card.action === 'control' && choice.kind === 'location' && choice.key === 'from' ? `Spend 1 of your sway there to cut down one more · up to ${choice.left} more`
-    : card.action === 'control' && choice.kind === 'faction' ? 'Pick the faction the machines turn on'
     : card.action === 'raise' && choice.kind === 'location' && choice.key === 'from' ? `Raise one more of the dead · up to ${choice.left} more`
     : card.action === 'plough' && choice.kind === 'faction' && choice.key === 'payers' ? 'Pick who pays the next sway: each exit, then the fight (a faction in the fight, or the Nocturnals)'
     : card.action === 'raise' && choice.kind === 'faction' && choice.key === 'payer' ? 'Pick whose standing pays for the dead (a faction there, or the Undead)'
     : card.action === 'plough' && choice.kind === 'location' && choice.key === 'from' ? `Pick an exit for the next token · ${choice.left} left`
-    : choice.kind === 'split' ? `Send tokens: ${choice.left} left`
     : choice.kind === 'location' && choice.key === 'path' ? `Pick the next step · ${choice.left} left` : WORDS[key] ?? '');
-  const USE_LABELS = /** @type {Record<string, string>} */ ({ standing: 'Standing', sway: 'Sway on the board', tokens: 'Tokens', theirs: "Theirs: take another player's played card", yours: 'Take a played card into your hand' });
+  const USE_LABELS = /** @type {Record<string, string>} */ ({ standing: 'Standing', sway: 'Sway on the board', tokens: 'Tokens', yours: 'Take a played card into your hand' });
   // The unsuited cards' uses say what each gives, with X.
   const useLabel = (/** @type {string} */ u) => (choice.kind === 'use' && choice.key === 'back' ? cardById(u).name : unsuitedUses(card.action, favoursX)[u] ?? USE_LABELS[u] ?? u);
   const arrows = choice.kind === 'use' ? `<span class="bar-actions">${choice.options.map((u) => `<button class="bar-btn" data-action="pick-use" data-use="${esc(u)}">${esc(useLabel(u))}</button>`).join('')}</span>` : '';
@@ -1109,7 +1108,7 @@ function renderTargeting(cardId) {
   }
   // Every prompt says where the next click is (designer, 2026-10-31): on the card, on the island, in the faction rows,
   // or the buttons beside it.
-  const where = choice.kind === 'faction' ? 'in the faction rows' : choice.kind === 'location' || choice.kind === 'group' || choice.kind === 'split' ? 'on the island' : '';
+  const where = choice.kind === 'faction' ? 'in the faction rows' : choice.kind === 'location' || choice.kind === 'group' ? 'on the island' : '';
   const said = choice.kind === 'mode' ? (empty.length === 2 ? 'Nothing to target: play it for no effect with ⊘' : 'Pick a reading on the card: its location or faction row') : none ? 'Nothing to target: play it for no effect with ⊘' : words;
   const st = ui.stepper;
   if (st) {
@@ -1737,12 +1736,9 @@ function hintNext(ht) {
     let l;
     if (c.key === 'path') l = real(ht.path)[real(t.path).length];
     else if (c.key === 'from') l = real(ht.from)[real(t.from).length];
+    else if (c.key === 'land') l = ht.moves?.[(t.moves ?? []).length - 1]?.to;
     else l = /** @type {string | undefined} */ (ht[c.key]);
     return l && c.options.includes(l) ? { kind: 'tile', location: l } : c.optional ? { kind: 'skip' } : null;
-  }
-  if (c.kind === 'split') {
-    const l = c.options.find((x) => (t.split?.[x] ?? 0) < (ht.split?.[x] ?? 0));
-    return l ? { kind: 'tile', location: l } : null;
   }
   if (c.kind === 'group') {
     const g = c.key === 'move' ? ht.moves?.[(t.moves ?? []).length]
@@ -1993,29 +1989,6 @@ function onClick(event) {
   }
 }
 
-/** Cards built one step at a time: each step shows on the board as soon as it is picked (Light of the Cross's split). */
-const STEPWISE = ['split'];
-
-/**
- * The view as the table shows it: the real one, or, while a step-by-step
- * card's target is being built, with the steps picked so far already carried
- * out on the board and in standing. Nothing is sent until the target is finished, so Back still
- * undoes a step.
- * @returns {PlayerView}
- */
-function shownView() {
-  const view = /** @type {PlayerView} */ (ui.view);
-  const card = ui.choosing ? cardById(ui.choosing) : null;
-  const t = finish(ui.target);
-  if (!card || !STEPWISE.includes(card.action ?? '') || !Object.keys(t.split ?? {}).length) return view;
-  try {
-    const { board, players } = previewTarget(view, view.you, card.id, t);
-    return /** @type {PlayerView} */ (/** @type {unknown} */ ({ ...view, board, players: Object.fromEntries(Object.entries(view.players).map(([id, p]) => [id, { ...p, standing: players[id].standing }])) }));
-  } catch {
-    return view;
-  }
-}
-
 /**
  * Outcome preview: hovering a lit choice that would finish the target (or
  * extend a path or a list of sources) shows on each hex what the play would
@@ -2034,7 +2007,7 @@ function onPreview(event) {
   const done = finish(t);
   if (checkTarget(/** @type {any} */ (view), view.you, cardById(ui.choosing), done)) return;
   const after = previewTarget(view, view.you, ui.choosing, done).board;
-  const now = shownView().board;
+  const now = view.board;
   for (const [loc, place] of Object.entries(after)) {
     const was = now[loc];
     const chips = view.factions.map((f) => [f, (place.tokens[f] ?? 0) - (was.tokens[f] ?? 0)]).filter(([, n]) => n)
@@ -2059,7 +2032,7 @@ function applyPick(t, action, el) {
   if (choice?.kind === 'mode') {
     const asLocation = currentChoice({ ...t, mode: 'location' });
     const asFaction = currentChoice({ ...t, mode: 'faction' });
-    const fits = (/** @type {ReturnType<typeof currentChoice>} */ c) => !!c && ((action === 'pick-location' && (c.kind === 'location' || c.kind === 'split') && c.options.includes(loc))
+    const fits = (/** @type {ReturnType<typeof currentChoice>} */ c) => !!c && ((action === 'pick-location' && (c.kind === 'location') && c.options.includes(loc))
       || (action === 'pick-group' && c.kind === 'group' && c.options.some((g) => g.location === loc && g.faction === el.dataset.faction))
       || (action === 'pick-faction' && c.kind === 'faction' && c.options.includes(el.dataset.faction ?? '')));
     t.mode = fits(asLocation) ? 'location' : fits(asFaction) ? 'faction' : t.mode;
@@ -2078,17 +2051,28 @@ function applyPick(t, action, el) {
     ui.payerAt = null;
     if (choice.key === 'move') t.moves = [...(t.moves ?? []), { location: loc, faction: el.dataset.faction ?? '', to: '' }];
     else Object.assign(t, { location: loc, faction: el.dataset.faction });
+    nextToFlee(t);
   } else if (action === 'pick-location' && choice?.kind === 'location') {
     if (choice.key === 'path') t.path = [...(t.path ?? []), loc];
     else if (choice.key === 'from') t.from = [...(t.from ?? []), loc];
+    else if (choice.key === 'land') { t.moves = (t.moves ?? []).map((m, i, all) => (i === all.length - 1 ? { ...m, to: loc } : m)); nextToFlee(t); }
     else t[choice.key] = loc;
-  } else if (action === 'pick-location' && choice?.kind === 'split') t.split = { ...(t.split ?? {}), [loc]: (t.split?.[loc] ?? 0) + 1 };
-  else if (action === 'skip' && choice?.kind === 'location') {
+  } else if (action === 'skip' && choice?.kind === 'location') {
     if (choice.key === 'path') t.path = [...(t.path ?? []), '__stop'];
     else if (choice.key === 'from') t.from = [...(t.from ?? []), '__stop'];
   } else if (action === 'skip' && choice?.kind === 'faction' && choice.key === 'payers') t.payers = [...(t.payers ?? []), '__stop'];
   else if (action === 'skip' && choice?.kind === 'group') t.moves = [...(t.moves ?? []), { location: '__stop', faction: '', to: '__stop' }];
   return true;
+}
+
+/**
+ * Light of the Cross: when only one group can flee next (always so for the group at the cross), it is picked for you,
+ * so the next click is where it goes. @param {import('./rules.js').Target} t
+ */
+function nextToFlee(t) {
+  if (!ui.choosing || cardById(ui.choosing).action !== 'split') return;
+  const c = currentChoice(t);
+  if (c?.kind === 'group' && c.key === 'move' && c.options.length === 1) t.moves = [...(t.moves ?? []), { ...c.options[0], to: '' }];
 }
 
 /** Play the finished target. */
@@ -2102,14 +2086,14 @@ function playTarget() {
 
 /**
  * Whether the rules would take the same pick again right now: a count (a faction paying again, the same location as
- * another `from`, another token to the same place in a split).
+ * another `from`).
  * @param {import('./rules.js').Target} t @param {string} action @param {HTMLElement} el
  */
 function pickAgain(t, action, el) {
   const c = currentChoice(t);
   if (!c || !('options' in c)) return false;
   if (action === 'pick-faction') return c.kind === 'faction' && c.key === 'payers' && c.options.includes(el.dataset.faction ?? '');
-  if (action === 'pick-location') return ((c.kind === 'location' && c.key === 'from') || c.kind === 'split') && c.options.includes(el.dataset.location ?? '');
+  if (action === 'pick-location') return c.kind === 'location' && c.key === 'from' && c.options.includes(el.dataset.location ?? '');
   return false;
 }
 

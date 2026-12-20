@@ -204,22 +204,6 @@ pub struct Options {
     pub passing: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
-    /// Light of the Cross as the designer's new draft (variant cross=plant, 2026-11-08), not the split.
-    pub cross_plant: bool,
-    /// Draw Them Away as the designer's new draft, Go Loud (variant drawAway=loud, 2026-11-08).
-    pub go_loud: bool,
-    /// The Gate with its far end anywhere: only the first end must be Sci-Fi (variant gate=open; the designer's call, 2026-12-19).
-    pub gate_open: bool,
-    /// Cut the Powerlines aimed: you pick the groups joined, 1 sway at each (variant powerlines=pick; the designer's draft, 2026-11-08).
-    pub power_pick: bool,
-    /// Ring the Dinner Bell in Bait the Herd's place: every group of one faction you choose sends 1 to a lone rival (variant bait=bell; a test, 2026-12-19).
-    pub dinner_bell: bool,
-    /// Take Control: each sway spent takes 1 token per card in hand, itself included (variant control=price; the designer's seed, 2026-12-19).
-    pub control_price: bool,
-    /// Study the Bodies pays second claim too: whoever takes a pile also takes 1 from the other (variant study=either; the designer's pick, 2026-12-19).
-    pub study_either: bool,
-    /// Steal Their Playbook also gives 2 standing with the suit of the card taken, none for an unsuited one (variant playbook=suit; the designer's idea, 2026-12-19).
-    pub playbook_suit: bool,
     pub seeding: Seeding,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
@@ -286,14 +270,6 @@ impl Options {
             way_back: get("wayBack") != "off",
             passing: get("passing") != "off",
             card_sway: num("cardSway"),
-            cross_plant: get("cross") == "plant",
-            go_loud: get("drawAway") == "loud",
-            gate_open: get("gate") == "open",
-            power_pick: get("powerlines") == "pick",
-            dinner_bell: get("bait") == "bell",
-            control_price: get("control") == "price",
-            study_either: get("study") == "either",
-            playbook_suit: get("playbook") == "suit",
             seeding: match get("seeding") {
                 "even" => Seeding::Even,
                 "home" => Seeding::Home,
@@ -329,7 +305,7 @@ pub struct Place {
     pub altar: bool,
     pub study: Option<Pid>,
     pub terror: Option<Pid>,
-    /// Light of the Cross, planted (variant cross=plant; the designer's draft, 2026-11-08): the factions (bits by slot)
+    /// Light of the Cross (designer, 2026-11-08): the factions (bits by slot)
     /// no card may move in here until nightfall, this being in a cross's reach.
     pub cross: u8,
     /// The cross itself stands here (until nightfall).
@@ -419,8 +395,6 @@ pub struct GameState {
     pub turn: usize,
     pub passes_in_row: i32,
     pub opened: bool,
-    /// Steal Their Playbook, theirs (D30): the card taken from another player, to be played now as one's own.
-    pub copying: Option<CardIx>,
     /// Rounds as votes (variant roundVotes): rounds closed over the bar (the invaders') and at or under it (the island's).
     pub votes: [i32; 2],
     /// The last round close (not a rule; what the game showed, for the bots' reading of votes to come): its round, the
@@ -530,7 +504,6 @@ pub enum Key {
     From,
     To,
     Path,
-    Split,
     Moves,
     Payer,
     Payers,
@@ -552,7 +525,6 @@ pub struct Target {
     pub from: Option<Ids>,
     pub to: Option<Id>,
     pub path: Option<Ids>,
-    pub split: Option<List<(Id, i32), 6>>,
     pub moves: Option<List<GroupMove, 16>>,
     pub payer: Option<Id>,
     pub payers: Option<Ids>,
@@ -592,10 +564,6 @@ impl Target {
     pub fn set_path(&mut self, v: impl Into<Ids>) {
         self.path = Some(v.into());
         self.touch(Key::Path);
-    }
-    pub fn set_split(&mut self, v: impl Into<List<(Id, i32), 6>>) {
-        self.split = Some(v.into());
-        self.touch(Key::Split);
     }
     pub fn set_moves(&mut self, v: impl Into<List<GroupMove, 16>>) {
         self.moves = Some(v.into());

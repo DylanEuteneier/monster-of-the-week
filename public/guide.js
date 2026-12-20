@@ -48,6 +48,7 @@ export function targetSteps(state, pid, cardId, target) {
       let l;
       if (c.key === 'path') l = real(target.path)[real(t.path).length];
       else if (c.key === 'from') l = real(target.from)[real(t.from).length];
+      else if (c.key === 'land') l = target.moves?.[(t.moves ?? []).length - 1]?.to;
       else l = /** @type {string | undefined} */ (target[c.key]);
       if (!l) {
         if (!c.optional) break;
@@ -56,18 +57,12 @@ export function targetSteps(state, pid, cardId, target) {
         else break;
         continue;
       }
-      const word = { location: 'at', to: 'to', from: 'from', path: 'via', losses: 'losses from' }[c.key] ?? 'at';
+      const word = { location: 'at', to: 'to', from: 'from', path: 'via', land: 'fleeing to', losses: 'losses from' }[c.key] ?? 'at';
       steps.push({ kind: 'location', location: l, label: `${word} ${L(l)}` });
       if (c.key === 'path') t.path = [...(t.path ?? []), l];
       else if (c.key === 'from') t.from = [...(t.from ?? []), l];
+      else if (c.key === 'land') t.moves = (t.moves ?? []).map((m, i, all) => (i === all.length - 1 ? { ...m, to: String(l) } : m));
       else t[c.key] = l;
-      continue;
-    }
-    if (c.kind === 'split') {
-      const l = c.options.find((x) => (t.split?.[x] ?? 0) < (target.split?.[x] ?? 0));
-      if (!l) break;
-      steps.push({ kind: 'location', location: l, label: `1 to ${L(l)}` });
-      t.split = { ...(t.split ?? {}), [l]: (t.split?.[l] ?? 0) + 1 };
       continue;
     }
     if (c.kind === 'group') {

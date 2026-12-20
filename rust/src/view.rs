@@ -43,10 +43,7 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
             }
             format!("the fight at {} scatters to {}{how}", l(t.location), names(&u))
         }
-        Action::Rejoin => {
-            let x = real(&t.from);
-            format!("{} at {} scatter to their own{}{how}", f(t.faction), l(t.location), if x.is_empty() { String::new() } else { format!(", extras to {}", names(&x)) })
-        }
+        Action::Rejoin => format!("{} at {} fall back to their own at {}{how}", f(t.faction), l(t.location), names(&real(&t.from))),
         Action::Chase => {
             let p = real(&t.path);
             let via = if p.len() > 1 { format!(" via {}", names(&p[..p.len() - 1])) } else { String::new() };
@@ -56,12 +53,7 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
             let n = real(&t.from).len();
             format!("{} drawn into {}{}{how}", f(t.faction), l(t.location), if n > 0 { format!(", {n} out of fights next door") } else { String::new() })
         }
-        Action::Herd if t.path.is_none() && t.from.is_some() => format!("the bell rings at {}: {} come from {}{how}", l(t.location), f(t.faction), names(&real(&t.from))),
-        Action::Herd => {
-            let p = real(&t.path);
-            let via = if p.len() > 1 { format!(" via {}", names(&p[..p.len() - 1])) } else { String::new() };
-            format!("{} from {}{via} to {}{how}", f(t.faction), l(t.location), l(p.last().copied()))
-        }
+        Action::Herd => format!("the bell rings at {}: {} come from {}{how}", l(t.location), f(t.faction), names(&real(&t.from))),
         Action::Threat => format!("{} at {} march on {}{how}", f(t.faction), l(t.location), l(t.to)),
         Action::Gate => format!(
             "{} and {} joined{}{}",
@@ -111,17 +103,11 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
                 _ => format!("blood on {}{how}", names(&at)),
             }
         }
-        Action::Split if t.moves.is_some() => format!(
+        Action::Split => format!(
             "the cross at {}: the {} driven out to {}{how}",
             l(t.location),
             f(t.faction),
             t.moves.as_deref().unwrap_or(&[]).iter().map(|m| l(Some(m.to))).collect::<Vec<_>>().join(", ")
-        ),
-        Action::Split => format!(
-            "{} at {} split {}{how}",
-            f(t.faction),
-            l(t.location),
-            t.split.as_deref().unwrap_or(&[]).iter().map(|&(x, n)| format!("{n} to {}", l(Some(x)))).collect::<Vec<_>>().join(", ")
         ),
     }
 }
@@ -158,7 +144,6 @@ pub fn player_view(s: &GameState, pid: Pid) -> Value {
     o.insert("night".into(), v["night"].clone());
     o.insert("first".into(), v["first"].clone());
     o.insert("opened".into(), v["opened"].clone());
-    o.insert("copying".into(), v["copying"].clone());
     if !v["votes"].is_null() {
         o.insert("votes".into(), v["votes"].clone());
     }

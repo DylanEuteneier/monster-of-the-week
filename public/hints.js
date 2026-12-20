@@ -189,7 +189,7 @@ function shortOf(move) {
 function tilesOf(move) {
   if (move.type !== 'play' || !move.target) return [];
   const t = move.target;
-  return [...new Set([t.location, t.to, ...(t.from ?? []), ...(t.path ?? []), ...Object.keys(t.split ?? {}), ...(t.moves ?? []).flatMap((m) => [m.location, m.to])].filter((x) => typeof x === 'string'))];
+  return [...new Set([t.location, t.to, ...(t.from ?? []), ...(t.path ?? []), ...(t.moves ?? []).flatMap((m) => [m.location, m.to])].filter((x) => typeof x === 'string'))];
 }
 
 /**

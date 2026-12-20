@@ -54,7 +54,6 @@ pub enum Kind {
     /// None: no key given (it sets `faction`).
     Faction(Option<FacKey>),
     Use(UseKey),
-    Split,
 }
 
 /// The next choice in building a target (engine Choice).
@@ -145,7 +144,7 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
     let loc = as_loc(t.location);
     let fac = as_fac(t.faction);
     match c.action {
-        Action::Burst if s.options.go_loud => {
+        Action::Burst => {
             // The group, then its landings one at a time (stop after any: at one, half goes).
             let Some(l) = loc else {
                 return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && loud_count(s, gl, gf, 1) >= 1 && can(s, pid, gf, 2) && !loud_spots(s, pid, gl, gf).is_empty()).collect(), None);
@@ -160,21 +159,6 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
                 return Choice::done();
             }
             Choice::locs(LocKey::From, more, Some(n >= 1), None)
-        }
-        Action::Burst => {
-            let Some(l) = loc else {
-                return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && free_of(s, gl, gf) >= 2 && can(s, pid, gf, 3) && burst_spots(s, gl, gf).len() >= 2).collect(), None);
-            };
-            let f = fac.unwrap();
-            if has_stop(&t.from) {
-                return Choice::done();
-            }
-            let n = len_of(&t.from);
-            let more: Vec<Loc> = if (n as i32) < free_of(s, l, f) && can(s, pid, f, n as i64 + 2) { burst_spots(s, l, f).into_iter().filter(|&x| !contains_loc(&t.from, x)).collect() } else { vec![] };
-            if more.is_empty() && n >= 2 {
-                return Choice::done();
-            }
-            Choice::locs(LocKey::From, more, Some(n >= 2), None)
         }
         Action::Control => {
             let hits = |l: Loc| -> Vec<Fac> {
@@ -253,38 +237,29 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             Choice::locs(LocKey::From, opts, None, Some(total - from.len() as i32))
         }
         Action::Rejoin => {
-            let pick = s.options.power_pick;
             let Some(l) = loc else {
-                return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && { let (kin, n, _, _, reached) = power_share(s, gl, gf); !kin.is_empty() && n > 0 && can(s, pid, gf, if pick { 2 } else { reached as i64 + 1 }) }).collect(), None);
+                return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && !kin_of(s, gl, gf).is_empty() && free_of(s, gl, gf) > 0 && can(s, pid, gf, 2)).collect(), None);
             };
-            if pick {
-                // The groups joined, in increasing location (no order offered twice), then the odd tokens' groups.
-                let f = fac.unwrap();
-                let (kin, n, _, _, _) = power_share(s, l, f);
-                let picks: Vec<Loc> = picked(&t.from).iter().filter_map(|x| x.loc()).collect();
-                let cap = (n.min(kin.len() as i32) as i64).min(if s.options.sway_required { standing(s, pid, f) - 1 } else { i64::MAX }) as usize;
-                if !has_stop(&t.from) && picks.len() < cap {
-                    let last = picks.iter().copied().max();
-                    let opts: Vec<Loc> = kin.into_iter().filter(|&x| last.is_none_or(|m| x > m)).collect();
-                    if !opts.is_empty() {
-                        return Choice::locs(LocKey::From, opts, Some(!picks.is_empty()), None);
-                    }
+            // The groups joined, in increasing location (no order offered twice), then the odd tokens' groups.
+            let f = fac.unwrap();
+            let (kin, n) = (kin_of(s, l, f), free_of(s, l, f));
+            let picks: Vec<Loc> = picked(&t.from).iter().filter_map(|x| x.loc()).collect();
+            let cap = (n.min(kin.len() as i32) as i64).min(if s.options.sway_required { standing(s, pid, f) - 1 } else { i64::MAX }) as usize;
+            if !has_stop(&t.from) && picks.len() < cap {
+                let last = picks.iter().copied().max();
+                let opts: Vec<Loc> = kin.into_iter().filter(|&x| last.is_none_or(|m| x > m)).collect();
+                if !opts.is_empty() {
+                    return Choice::locs(LocKey::From, opts, Some(!picks.is_empty()), None);
                 }
-                let odd = n % picks.len().max(1) as i32;
-                let chosen: Vec<Loc> = picked(&t.path).iter().filter_map(|x| x.loc()).collect();
-                if (chosen.len() as i32) < odd {
-                    let last = chosen.iter().copied().max();
-                    let opts: Vec<Loc> = picks.into_iter().filter(|&x| last.is_none_or(|m| x > m)).collect();
-                    return Choice::locs(LocKey::Path, opts, None, Some(odd - chosen.len() as i32));
-                }
-                return Choice::done();
             }
-            let (kin, _, _, extra, _) = power_share(s, l, fac.unwrap());
-            let n = len_of(&t.from) as i32;
-            if n >= extra {
-                return Choice::done();
+            let odd = n % picks.len().max(1) as i32;
+            let chosen: Vec<Loc> = picked(&t.path).iter().filter_map(|x| x.loc()).collect();
+            if (chosen.len() as i32) < odd {
+                let last = chosen.iter().copied().max();
+                let opts: Vec<Loc> = picks.into_iter().filter(|&x| last.is_none_or(|m| x > m)).collect();
+                return Choice::locs(LocKey::Path, opts, None, Some(odd - chosen.len() as i32));
             }
-            Choice::locs(LocKey::From, kin.into_iter().filter(|&x| !contains_loc(&t.from, x)).collect(), None, Some(extra - n))
+            Choice::done()
         }
         Action::Chase => {
             let Some(l) = loc else {
@@ -338,7 +313,7 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             }
             Choice::locs(LocKey::From, more, Some(lone.len() + chosen.len() > 0), None)
         }
-        Action::Herd if s.options.dinner_bell => {
+        Action::Herd => {
             // Where the bell rings, the faction called, then the groups that answer in increasing location (no order offered twice).
             let callable = |bell: Loc| -> Vec<Fac> {
                 let pool: Vec<Fac> = if mode == Mode::Faction { sf.into_iter().collect() } else { (0..5).collect() };
@@ -359,26 +334,6 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             }
             Choice::locs(LocKey::From, more, Some(!picks.is_empty()), None)
         }
-        Action::Herd => {
-            let Some(l) = loc else {
-                return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && can_leave(s, gl, gf) && can(s, pid, gf, 2) && { let (p, c2) = trail_steps(s, gl, gf, &[gl]); p.len() + c2.len() > 0 }).collect(), None);
-            };
-            let f = fac.unwrap();
-            let raw_path = t.path.clone().unwrap_or_default();
-            let mut trail = vec![l];
-            trail.extend(raw_path.iter().filter_map(|x| x.loc()));
-            let at = *trail.last().unwrap();
-            if raw_path.contains(&Id::Stop) || (!raw_path.is_empty() && matches!(lone_at(s, at), Some(x) if x != f)) {
-                return Choice::done();
-            }
-            let (pickups, crashes) = trail_steps(s, at, f, &trail);
-            let options: Vec<Loc> = if can(s, pid, f, raw_path.len() as i64 + 2) { pickups.into_iter().chain(crashes).collect() } else { vec![] };
-            if options.is_empty() && !raw_path.is_empty() {
-                return Choice::done();
-            }
-            let left = (standing(s, pid, f) as i32 - raw_path.len() as i32 - 1).max(0);
-            Choice::locs(LocKey::Path, options, Some(!raw_path.is_empty()), Some(left))
-        }
         Action::Threat => {
             let Some(l) = loc else {
                 return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && can_leave(s, gl, gf) && can(s, pid, gf, 2) && !threats_of(s, gl, gf).is_empty()).collect(), None);
@@ -387,8 +342,8 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
         }
         Action::Gate => {
             let ends: Vec<Loc> = all_locs(s).filter(|&l| gate_end(s, c, t.mode, Some(l))).collect();
-            let far: Vec<Loc> = all_locs(s).filter(|&l| gate_far_end(s, c, t.mode, Some(l))).collect();
-            let payers = |x: Loc, y: Loc| -> Vec<Fac> { gate_payers(s, c, x, y).into_iter().filter(|&f| can(s, pid, f, gate_sway(s) as i64)).collect() };
+            let far: Vec<Loc> = all_locs(s).filter(|&l| gate_far_end(s, Some(l))).collect();
+            let payers = |x: Loc, y: Loc| -> Vec<Fac> { gate_payers(s, c, x, y).into_iter().filter(|&f| can(s, pid, f, GATE_SWAY as i64)).collect() };
             let pairs = |x: Loc| -> Vec<Loc> { far.iter().copied().filter(|&y| y != x && factions_across(s, x, y).len() <= 2 && !payers(x, y).is_empty()).collect() };
             let Some(a) = loc else { return Choice::locs(LocKey::Location, ends.iter().copied().filter(|&x| !pairs(x).is_empty()).collect(), None, None) };
             let Some(b) = as_loc(t.to) else { return Choice::locs(LocKey::To, pairs(a), None, None) };
@@ -422,7 +377,7 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             }
             Choice::done()
         }
-        Action::Split if s.options.cross_plant => {
+        Action::Split => {
             // Plant the cross on a group; then each group driven out, the planted one first and the rest in board order
             // (so no order of the same groups is offered twice): where it lands.
             let Some(l) = loc else {
@@ -444,24 +399,6 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             let last = moves.last().and_then(|m| m.location.loc());
             let next: Vec<(Loc, Fac)> = if moves.is_empty() { vec![(l, f)] } else { groups.into_iter().filter(|&g| g != l && last.is_some_and(|x| x == l || g > x)).map(|g| (g, f)).collect() };
             Choice::groups(GroupKey::Move, next, None)
-        }
-        Action::Split => {
-            let size = |gl: Loc, gf: Fac| free_of(s, gl, gf);
-            let pays = |f: Fac| can(s, pid, f, 2 * s.options.sway_per_move as i64 + 1);
-            let Some(l) = loc else {
-                return Choice::groups(GroupKey::Group, groups().into_iter().filter(|&(gl, gf)| group_ok(gl, gf) && size(gl, gf) >= 2 && reach(s, gl).into_iter().filter(|&x| x != gl && can_enter(s, x, gf)).count() >= 2 && pays(gf)).collect(), None);
-            };
-            let f = fac.unwrap();
-            let n = size(l, f);
-            let split: Vec<(Id, i32)> = t.split.unwrap_or_default().to_vec();
-            let placed_n: i32 = split.iter().map(|x| x.1).sum();
-            let left = n - placed_n;
-            let used: Vec<Id> = split.iter().filter(|x| x.1 > 0).map(|x| x.0).collect();
-            let big = (n + 1).div_euclid(2);
-            let at = |d: Id| split.iter().find(|x| x.0 == d).map(|x| x.1).unwrap_or(0);
-            let full = |d: Id| at(d) + 1 > big || (n % 2 == 1 && at(d) + 1 == big && used.iter().any(|&u| u != d && at(u) == big));
-            let dests: Vec<Loc> = reach(s, l).into_iter().filter(|&x| can_enter(s, x, f) && (used.len() < 2 || used.contains(&Id::Loc(x))) && !full(Id::Loc(x))).collect();
-            if left > 0 { Choice { kind: Kind::Split, options: dests.into_iter().map(Opt::Loc).collect(), optional: None, left: Some(left) } } else { Choice::done() }
         }
         Action::Favours | Action::Stakes | Action::Exit | Action::Switch | Action::Playbook => {
             match t.use_ {
@@ -645,14 +582,7 @@ fn unsuited_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             Choice::locs(LocKey::From, vec![to], Some(n > 0), Some(cap - n))
         }
         Action::Playbook => {
-            if t.use_ == Some(Use::Yours) {
-                return if truthy(t.back) { Choice::done() } else { Choice { kind: Kind::Use(UseKey::Back), options: own_plays(s, pid).into_iter().map(Opt::Card).collect(), optional: None, left: None } };
-            }
-            // Theirs: the card to take (D30); it comes into your hand and you play it next, as your own.
-            match t.back {
-                Some(Id::Card(_)) => Choice::done(),
-                _ => Choice { kind: Kind::Use(UseKey::Back), options: copy_options(s, pid).into_iter().map(Opt::Card).collect(), optional: None, left: None },
-            }
+            if truthy(t.back) { Choice::done() } else { Choice { kind: Kind::Use(UseKey::Back), options: own_plays(s, pid).into_iter().map(Opt::Card).collect(), optional: None, left: None } }
         }
         _ => Choice::done(),
     }
@@ -674,14 +604,6 @@ pub fn choose_step(t: &Target, c: &Choice, o: Opt) -> Target {
             Some(FacKey::Payer) => x.set_payer(Id::Fac(f)),
             _ => x.set_faction(Id::Fac(f)),
         },
-        (Kind::Split, Opt::Loc(l)) => {
-            let mut v = x.split.clone().unwrap_or_default();
-            match v.iter_mut().find(|e| e.0 == Id::Loc(l)) {
-                Some(e) => e.1 += 1,
-                None => v.push((Id::Loc(l), 1)),
-            }
-            x.set_split(v);
-        }
         (Kind::Group(GroupKey::Move), Opt::Group(l, f)) => {
             let mut v = x.moves.clone().unwrap_or_default();
             v.push(GroupMove { location: Id::Loc(l), faction: Id::Fac(f), to: Id::Empty });
@@ -850,32 +772,11 @@ pub fn sample_target(s: &GameState, pid: Pid, ci: CardIx, rng: &mut dyn FnMut() 
 /// sample_target, with answers about this state remembered across calls.
 pub fn sample_target_memo(s: &GameState, pid: Pid, ci: CardIx, rng: &mut dyn FnMut() -> f64, memo: &mut Memo) -> Option<Target> {
     let c = card(ci);
-    let sampled = c.action == Action::Split && !s.options.cross_plant;
-    let groups: Vec<(Loc, Fac)> = if sampled { groups_of(s) } else { vec![] };
     let modes: &[Mode] = if c.suit.is_some() { &[Mode::Location, Mode::Faction] } else { &[Mode::Location] };
     for _ in 0..40 {
         let mode = modes[(rng() * modes.len() as f64).floor() as usize];
-        let mut t: Option<Target> = None;
-        let pick_i = (rng() * groups.len() as f64).floor() as usize; // drawn either way, as the JavaScript does
-        if sampled {
-            if let Some(&(gl, gf)) = groups.get(pick_i) {
-                let n = free_of(s, gl, gf);
-                let dests: Vec<Loc> = reach(s, gl).into_iter().filter(|&d| can_enter(s, d, gf)).collect();
-                if n >= 2 && dests.len() >= 2 {
-                    let a = dests[(rng() * dests.len() as f64).floor() as usize];
-                    let rest: Vec<Loc> = dests.iter().copied().filter(|&d| d != a).collect();
-                    let b = rest[(rng() * rest.len() as f64).floor() as usize];
-                    let na = n.div_euclid(2) + if n % 2 == 1 && rng() < 0.5 { 1 } else { 0 };
-                    let mut x = Target::with_mode(mode);
-                    x.set_location(Id::Loc(gl));
-                    x.set_faction(Id::Fac(gf));
-                    x.set_split(vec![(Id::Loc(a), na), (Id::Loc(b), n - na)]);
-                    t = Some(x);
-                }
-            }
-        } else {
-            t = walk_target(s, pid, ci, mode, rng, memo);
-        }
+        let _ = rng();
+        let t = walk_target(s, pid, ci, mode, rng, memo);
         if let Some(x) = t {
             if memo.legal(s, pid, ci, &x) {
                 return Some(x);

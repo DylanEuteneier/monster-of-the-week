@@ -144,7 +144,6 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
         turn: 0,
         passes_in_row: 0,
         opened: false,
-        copying: None,
         votes: [0, 0],
         last_close: None,
         round_plays: vec![],
@@ -191,19 +190,6 @@ pub fn printed_of(card: CardIx) -> i32 {
 pub fn playbook() -> CardIx {
     static PLAYBOOK: std::sync::OnceLock<CardIx> = std::sync::OnceLock::new();
     *PLAYBOOK.get_or_init(|| spec().card_ix("playbook").expect("playbook"))
-}
-
-/// The cards Steal Their Playbook may copy (theirs; designer, 2026-10-29): any card another player played this round,
-/// however they played it, each once; a Playbook aside.
-pub fn copy_options(s: &GameState, pid: Pid) -> Vec<CardIx> {
-    let pb = playbook();
-    let mut out = Vec::new();
-    for x in &s.round_plays {
-        if x.pid != pid && x.card != pb && !out.contains(&x.card) {
-            out.push(x.card);
-        }
-    }
-    out
 }
 
 /// The cards Steal Their Playbook may take back into your hand (D39): any card played earlier this round, by anyone,

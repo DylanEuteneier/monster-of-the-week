@@ -280,10 +280,10 @@
       "slot": "strike",
       "sway": 2,
       "action": "gate",
-      "text": "Join two locations for the rest of the round: they count as a single location for movement, and fight as one (strength and sway added across both; a true tie scorches both). Never three factions across them. Only 1 sway, at one end: from the Sci-Fi faction if it is at either end, otherwise a faction there. Target: the two ends.",
+      "text": "Join two locations for the rest of the round: they count as a single location for movement, and fight as one (strength and sway added across both; a true tie scorches both). Never three factions across them. 1 sway at each end, both from the Sci-Fi faction if it is at either end, otherwise a faction there. Target: one end; the other is any location.",
       "readings": {
-        "location": "two Sci-Fi locations.",
-        "faction": "two locations holding the Sci-Fi faction."
+        "location": "a Sci-Fi location.",
+        "faction": "a location holding the Sci-Fi faction."
       },
       "round": 21,
       "layout": {
@@ -291,13 +291,13 @@
         "noun": "location",
         "word": "Join",
         "gist": "two locations, for the rest of the round",
-        "target": "the two ends",
+        "target": "one end; the other is any location",
         "facMark": "holding",
         "specifics": [
           "They count as a single location for movement.",
           "They fight as one: strength and sway added across both; a true tie scorches both.",
           "Never three factions across them.",
-          "Only 1 sway, at one end: from the Sci-Fi faction if it is at either end, otherwise a faction there."
+          "1 sway at each end, both from the Sci-Fi faction if it is at either end, otherwise a faction there."
         ],
         "flavour": "There's a rift behind the arcade. Whatever goes in comes out somewhere else.",
         "flavourDraft": true
@@ -331,28 +331,40 @@
     },
     {
       "id": "bait-trail",
-      "name": "Bait the Herd",
+      "name": "Ring the Dinner Bell",
       "suit": "undead",
       "slot": "strike",
       "sway": 2,
       "action": "herd",
-      "text": "Lay a trail of bait: a group follows it from neighbour to neighbour, picking up its own kind at every stop and leaving nothing behind. It stops where you choose, or crashes into a lone group of another faction. Target: the herd.",
+      "text": "Ring the bell at a lone group, and one other faction answers: each of its groups that you pick, anywhere on the island, sends 1 token there. Target: the lone group, then the faction that answers.",
       "readings": {
-        "location": "a group at an Undead location.",
-        "faction": "an Undead group anywhere."
+        "location": "a lone group at an Undead location; you choose who answers.",
+        "faction": "another faction's lone group anywhere; the Undead answer."
       },
       "round": 21,
       "layout": {
-        "verb": "trail",
+        "verb": "gather",
         "noun": "token",
-        "word": "Trail",
-        "gist": "a group, from neighbour to neighbour",
-        "target": "the herd",
+        "word": "Gather",
+        "gist": "ring the bell: 1 token from each group you pick, anywhere",
+        "target": "the lone group, then who answers",
         "specifics": [
-          "It picks up its own kind at every stop and leaves nothing behind.",
-          "It stops where you choose, or crashes into a lone group of another faction."
+          "Each group of that faction that you pick, anywhere on the island, sends 1 token to the bell."
         ],
-        "flavour": "Lay a trail of bait, and the herd follows it."
+        "flavour": "Ring it loud enough, and something always comes to eat.",
+        "parts": [
+          "Bell",
+          "Answers"
+        ],
+        "loc": [
+          "a lone group at an Undead location",
+          "the faction you choose"
+        ],
+        "fac": [
+          "another faction’s lone group anywhere",
+          "the Undead"
+        ],
+        "flavourDraft": true
       }
     },
     {
@@ -396,12 +408,12 @@
     },
     {
       "id": "draw-away",
-      "name": "Draw Them Away",
+      "name": "Go Loud",
       "suit": "undead",
       "slot": "shift",
       "sway": 3,
       "action": "burst",
-      "text": "Distractions are set all round, and one of the dead shambles off to check each. A group sends 1 token to each of at least two neighbours; the rest stay. Target: the group.",
+      "text": "Make noise where your people are, and a group comes apart toward it. Choose locations within 2 steps where you have sway. At two or more, the whole group goes, even from a fight, split evenly among them. At one, half goes. Target: the group.",
       "readings": {
         "location": "a group at an Undead location.",
         "faction": "an Undead group anywhere."
@@ -410,13 +422,14 @@
       "layout": {
         "verb": "spread",
         "noun": "token",
-        "word": "Spread",
-        "gist": "1 token to each of at least two neighbours",
+        "word": "Scatter",
+        "gist": "make noise where your people are: the dead come apart toward it",
         "target": "the group",
         "specifics": [
-          "The rest stay."
+          "Choose locations within 2 steps where you have sway.",
+          "At two or more, the whole group goes, even from a fight, split evenly among them. At one, half goes."
         ],
-        "flavour": "Distractions are set all round, and one of the dead shambles off to check each.",
+        "flavour": "Pots, pans, a car alarm: the dead turn toward every sound at once.",
         "flavourDraft": true
       }
     },
@@ -449,12 +462,12 @@
     },
     {
       "id": "cut-powerlines",
-      "name": "Cut the Powerlines",
+      "name": "Sever the Lines",
       "suit": "sentients",
       "slot": "shift",
       "sway": 3,
       "action": "rejoin",
-      "text": "Cut the powerlines, and the town goes dark. A group scatters to its faction’s other groups anywhere on the island, 1 token at a time: no group gets a second until every group has one. A lone group leaves entirely; from a fight, exactly half. Target: the group.",
+      "text": "The node goes dead, and a group falls back along its lines. It scatters to the faction's other groups that you pick, anywhere on the island: 1 token at a time, none gets a second until each has one. A lone group leaves entirely; from a fight, exactly half. Target: the group.",
       "readings": {
         "location": "any group at a Sentient location.",
         "faction": "a Sentients group anywhere."
@@ -463,11 +476,11 @@
       "layout": {
         "verb": "spread",
         "noun": "token",
-        "word": "Spread",
-        "gist": "a group to its faction’s other groups anywhere, 1 token at a time",
+        "word": "Scatter",
+        "gist": "the node goes dead, they fall back along their lines",
         "target": "the group",
         "specifics": [
-          "No group gets a second until every group has one.",
+          "The group scatters to the faction’s other groups that you pick, anywhere on the island: 1 token at a time, none gets a second until each has one.",
           "A lone group leaves entirely; from a fight, exactly half."
         ],
         "flavour": "Cut the powerlines, and the town goes dark.",
@@ -508,21 +521,24 @@
       "slot": "shift",
       "sway": 3,
       "action": "split",
-      "text": "The cross is raised and the target group falls back from its light, split evenly between two neighbours. A group of 1 can’t be split. Target: the group.",
+      "text": "Plant the cross on a group; its reach is that location and its neighbours. Every group of the target's faction in reach flees to a location just outside it, each to a location of its own, the cross's location first; from a fight, half. A group you can't pay for, or with nowhere to go, hides: it can't move until nightfall. Until nightfall, no card moves that faction into the reach. Target: the group.",
       "readings": {
         "location": "any group at a Demon location.",
         "faction": "a Demon group anywhere."
       },
       "layout": {
-        "verb": "split",
+        "verb": "spread",
         "noun": "token",
-        "word": "Split",
-        "gist": "a group, evenly between two neighbours",
-        "target": "the group",
+        "word": "Scatter",
+        "gist": "plant the cross: they flee its light until nightfall",
+        "target": "the group the cross is planted on",
         "specifics": [
-          "A group of 1 can’t be split."
+          "The cross’s reach is its location and its neighbours.",
+          "Every group of the target’s faction in reach flees to a location just outside it, each to a location of its own, the cross’s location first. From a fight, half.",
+          "A group you can’t pay for, or with nowhere to go, hides: it can’t move until nightfall.",
+          "Until nightfall, no card moves that faction into the reach."
         ],
-        "flavour": "The cross is raised and the target group falls back from its light."
+        "flavour": "The cross is raised, and they shrink from its light."
       }
     },
     {
@@ -571,9 +587,9 @@
       "slot": "signature",
       "sway": 4,
       "action": "control",
-      "text": "Take control of the machines and turn them on the enemy. At the target fight, spend your sway there, 1 for each, to cut down up to the card’s sway of a faction’s tokens there: you take them as trophies, and the sway spent goes back to your supply. Target: the fight, then the faction hit.",
+      "text": "Take control of the machines and turn them on the enemy. At the target fight, spend any of your sway there, at least 1: each takes 1 of a faction's tokens for every card in your hand, this one included, as trophies. The sway spent goes back to your supply. Never the Sentients. Target: the fight, then the faction hit.",
       "readings": {
-        "location": "any fight at a Sentient location; you choose the faction hit.",
+        "location": "any fight at a Sentient location; you choose the faction hit, never the Sentients.",
         "faction": "any fight the Sentients are in; their rival is hit."
       },
       "round": 21,
@@ -581,7 +597,7 @@
         "verb": "slay",
         "noun": "token",
         "word": "Slay",
-        "gist": "up to the card’s sway of a faction’s tokens at a fight, as trophies",
+        "gist": "a faction’s tokens at a fight, as trophies",
         "target": "the fight, then the faction hit",
         "parts": [
           "Fight",
@@ -589,14 +605,14 @@
         ],
         "loc": [
           "any fight at a Sentient location",
-          "the faction you choose"
+          "the faction you choose, never the Sentients"
         ],
         "fac": [
           "any fight the Sentients are in",
           "their rival"
         ],
         "specifics": [
-          "Spend your sway there, 1 for each.",
+          "Spend any of your sway there, at least 1. Each takes 1 token for every card in your hand, this one included.",
           "The sway spent goes back to your supply."
         ],
         "flavour": "Take control of the machines and turn them on the enemy.",
@@ -638,7 +654,7 @@
       "slot": "signature",
       "sway": 4,
       "action": "study",
-      "text": "Sneak in after the fight to study the bodies. Mark up to the card’s sway of locations, 1 sway on each. This round, at a marked location’s fight, if you have first claim there, you also take 1 trophy from the second claim’s pile. Target: the locations marked.",
+      "text": "Sneak in after the fight to study the bodies. Mark up to the card’s sway of locations, 1 sway on each. This round, at a marked location’s fight, if you take a pile of trophies, you also take 1 from the other pile. Target: the locations marked.",
       "readings": {
         "location": "Sci-Fi locations.",
         "faction": "locations holding the Sci-Fi faction."
@@ -652,7 +668,7 @@
         "target": "the locations marked",
         "facMark": "holding",
         "specifics": [
-          "This round, at a marked location’s fight, if you have first claim there, you also take 1 trophy from the second claim’s pile."
+          "This round, at a marked location’s fight, if you take a pile of trophies, you also take 1 from the other pile."
         ],
         "flavour": "Sneak in after the fight to study the bodies.",
         "flavourDraft": true
@@ -881,7 +897,7 @@
         "yours"
       ],
       "round": 22,
-      "text": "Take any card played earlier this round, by anyone, however it was played, from the played cards into your hand, to play later, and you go first next round. It can't be your last card played: as the last card in your hand it is discarded, for no effect.",
+      "text": "Take any card played earlier this round, by anyone, however it was played, from the played cards into your hand, to play later. You also gain 2 sway with the faction of its suit; a card with no suit gives none. You go first next round. It can't be your last card played: as the last card in your hand it is discarded, for no effect.",
       "layout": {
         "verb": "gain",
         "noun": "hand",
@@ -895,6 +911,7 @@
           }
         ],
         "specifics": [
+          "Also gain 2 sway with the faction of that card’s suit; a card with no suit gives none.",
           "You go first next round.",
           "It can’t be your last card played: as the last card in your hand it is discarded, for no effect."
         ],
@@ -1410,150 +1427,6 @@
           "id": "2",
           "label": "+2",
           "description": "Strikes 4, shifts 5."
-        }
-      ]
-    },
-    {
-      "id": "cross",
-      "label": "Light of the Cross",
-      "description": "The designer's new draft of the Demons shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. Plant the cross on a group (principle 14: location reading, any group at a Demon location; faction reading, a Demon group anywhere); its reach is that location and its neighbours. Every group of that faction in reach is driven out to a location of its own just outside the reach, the planted one first (from a fight, half); sway by the common rule, 1 where each group left and 1 where it lands; every group you can pay for and land must go. The rest hide: no card moves them until nightfall. Until nightfall no card moves that faction into the reach.",
-      "default": "split",
-      "choices": [
-        {
-          "id": "split",
-          "label": "Split",
-          "description": "The card as dealt: the target group split evenly between two neighbours."
-        },
-        {
-          "id": "plant",
-          "label": "Plant the cross",
-          "description": "The new draft (H.0)."
-        }
-      ]
-    },
-    {
-      "id": "drawAway",
-      "label": "Draw Them Away",
-      "description": "Go Loud, the designer's new draft of the Undead shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. By principle 14 the target is any group at an Undead location, or an Undead group anywhere. Choose locations within 2 steps of it where you have sway, as many as you choose; sway by the common rule, 1 where it left and 1 at each reached. At two or more the whole group goes, even from a fight, split evenly among them (you place the odd ones); at one, half goes. Each landing gets at least 1 token.",
-      "default": "burst",
-      "choices": [
-        {
-          "id": "burst",
-          "label": "Draw Them Away",
-          "description": "The card as dealt: 1 token to each of at least two neighbours, the rest stay."
-        },
-        {
-          "id": "loud",
-          "label": "Go Loud",
-          "description": "The new draft (H.0)."
-        }
-      ]
-    },
-    {
-      "id": "gate",
-      "label": "The Gate",
-      "description": "The Gate with its far end open (designer, 2026-12-19 and 2026-12-20; design document H.0; a draft, not a decision), off by default while it is measured. Only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location, never three factions across them. Nothing is pulled in. 1 sway at each end, both from the same faction: the Sci-Fi faction if it is at either end, otherwise a faction there.",
-      "default": "join",
-      "choices": [
-        {
-          "id": "join",
-          "label": "Join",
-          "description": "The card as dealt: the join, 1 sway at one end."
-        },
-        {
-          "id": "open",
-          "label": "Join anywhere",
-          "description": "The draft: the far end can be any location (H.0)."
-        }
-      ]
-    },
-    {
-      "id": "powerlines",
-      "label": "Cut the Powerlines",
-      "description": "Cut the Powerlines aimed, the designer's draft (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured: you pick which of the faction's other groups the tokens join (at most as many as leave), spread 1 at a time among them; sway by the common rule.",
-      "default": "spread",
-      "choices": [
-        {
-          "id": "spread",
-          "label": "All its groups",
-          "description": "The card as dealt."
-        },
-        {
-          "id": "pick",
-          "label": "You pick the groups",
-          "description": "The aimed draft (H.0)."
-        }
-      ]
-    },
-    {
-      "id": "bait",
-      "label": "Bait the Herd",
-      "description": "Ring the Dinner Bell in Bait the Herd's place (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: the bell rings at a lone group, and each group of one other faction that you choose, anywhere on the island, sends 1 token there. Location reading: a lone group at an Undead location, any other faction called. Faction reading: another faction's lone group anywhere, the Undead called. Sway by the common rule: 1 where each token leaves and 1 at the bell.",
-      "default": "trail",
-      "choices": [
-        {
-          "id": "trail",
-          "label": "Bait the Herd",
-          "description": "The card as dealt."
-        },
-        {
-          "id": "bell",
-          "label": "Ring the Dinner Bell",
-          "description": "The replacement being measured (H.0)."
-        }
-      ]
-    },
-    {
-      "id": "control",
-      "label": "Take Control",
-      "description": "Take Control priced by the hand, the designer's draft (design document H.0, 2026-12-19; a draft, not a decision), off by default while it is measured: spend any of your sway at the fight, at least 1, and each takes 1 of the faction's tokens for every card in your hand, this one included, as trophies. The same haul costs more sway as the round goes on. It can wipe a group out. The Sentients are never the ones hit, on either reading. Everything else as dealt.",
-      "default": "one",
-      "choices": [
-        {
-          "id": "one",
-          "label": "1 token a sway",
-          "description": "The card as dealt: 1 token for each sway, up to the cards in your hand."
-        },
-        {
-          "id": "price",
-          "label": "Priced by the hand",
-          "description": "The draft (H.0): each sway takes a token per card in hand."
-        }
-      ]
-    },
-    {
-      "id": "study",
-      "label": "Study the Bodies",
-      "description": "Study the Bodies paying first or second claim, the designer's draft (design document H.0, 2026-12-19; a draft, not a decision), off by default while it is measured: at each marked fight, if you take a pile, you also take 1 trophy from the other pile. Everything else as dealt.",
-      "default": "first",
-      "choices": [
-        {
-          "id": "first",
-          "label": "First claim",
-          "description": "The card as dealt: only with first claim, 1 from second claim's pile."
-        },
-        {
-          "id": "either",
-          "label": "First or second claim",
-          "description": "The draft (H.0): whichever pile you take, 1 from the other."
-        }
-      ]
-    },
-    {
-      "id": "playbook",
-      "label": "Steal Their Playbook",
-      "description": "Steal Their Playbook with sway, the designer's draft (design document H.0, 2026-12-19; a draft, not a decision), off by default while it is measured: you also gain 2 sway with the faction of the suit of the card you take; a card with no suit gives none. Everything else as dealt.",
-      "default": "card",
-      "choices": [
-        {
-          "id": "card",
-          "label": "The card only",
-          "description": "The card as dealt."
-        },
-        {
-          "id": "suit",
-          "label": "The card and 2 sway",
-          "description": "The draft (H.0): 2 sway with the taken card's suit."
         }
       ]
     },

@@ -102,9 +102,15 @@ export function markImg(id, scale = 2) {
 /** The effects a card can leave on a location for the round, by the flag it sets (engine Place), with words for a tooltip. */
 export const EFFECTS = /** @type {const} */ ({
   gate: 'The Gate: joined with another location this round; one location for movement, one fight',
+  crossAt: 'The cross stands here: until nightfall, no card moves its faction in here or next door',
+  cross: 'In the cross\'s reach: until nightfall, no card moves its faction in here',
+  hidden: 'A group hides here from the cross: no card moves it until nightfall',
 });
+
+/** Effects with no pixel mark yet, as a plain character. @type {Record<string, string>} */
+const EFFECT_SIGNS = { crossAt: '†', cross: '×', hidden: '…' };
 
 /** A round token showing an effect on a location. @param {keyof typeof EFFECTS} id */
 export function effectHtml(id) {
-  return `<span class="effect-token" title="${EFFECTS[id].replace(/"/g, '&quot;')}">${markImg(id, 2)}</span>`;
+  return `<span class="effect-token" title="${EFFECTS[id].replace(/"/g, '&quot;')}">${markImg(id, 2) || EFFECT_SIGNS[id] || ''}</span>`;
 }

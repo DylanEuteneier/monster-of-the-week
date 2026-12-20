@@ -450,39 +450,9 @@ fn illegal_moves_are_refused_and_leave_the_state_untouched() {
 
 // Cards -----------------------------------------------------------------------
 
-#[test]
-fn light_of_the_cross_splits_a_group_evenly_between_two_adjacent_locations_both_paid() {
-    // Enforces D15, D23 (design document, Appendix A).
-    let s0 = clear(&game(1));
-    let f = of_arch(&s0, "demonic");
-    let loc = first_loc("demonic");
-    let adj = adjacent(&loc);
-    let (p, q) = (adj[0].clone(), adj[1].clone());
-    let r = adj.get(2).cloned();
-    let s = edit(&s0, |x| x["board"][&loc]["tokens"][&f] = json!(5));
-    let base = |split: Value| json!({ "mode": "faction", "location": loc, "faction": f, "split": split });
-    assert_eq!(check(&s, "ann", "light-cross", base(obj(&[(&p, 3), (&q, 2)]))), None);
-    assert!(check(&s, "ann", "light-cross", base(obj(&[(&p, 4), (&q, 1)]))).is_some());
-    if let Some(r) = &r {
-        assert!(check(&s, "ann", "light-cross", base(obj(&[(&p, 2), (&q, 2), (r, 1)]))).is_some());
-    }
-    let c = choice(&s, "ann", "light-cross", base(obj(&[(&p, 3), (&q, 1)])));
-    assert_eq!(c["kind"], "split");
-    assert_eq!(c["options"], json!([q]));
-    let after = preview(&s, "ann", "light-cross", base(obj(&[(&p, 3), (&q, 2)])));
-    assert_eq!(
-        vec![after["board"][&p]["tokens"][&f].clone(), after["board"][&q]["tokens"][&f].clone(), after["board"][&loc]["tokens"].get(&f).cloned().unwrap_or(Value::Null), after["board"][&p]["sway"]["ann"].clone(), after["board"][&q]["sway"]["ann"].clone()],
-        vec![json!(3), json!(2), Value::Null, json!(1), json!(1)]
-    );
-    let poor = edit(&s, |x| x["players"]["ann"]["standing"][&f] = json!(1));
-    assert!(check(&poor, "ann", "light-cross", base(obj(&[(&p, 3), (&q, 2)]))).is_some());
-    let one = edit(&s, |x| x["board"][&loc]["tokens"][&f] = json!(1));
-    assert!(check(&one, "ann", "light-cross", base(obj(&[(&p, 1)]))).is_some());
-}
-
-/// Light of the Cross, planted (variant cross=plant; the designer's draft, design document H.0, 2026-11-08).
+/// Light of the Cross, planted.
 fn cross_board() -> (GameState, String, String, Vec<String>, Vec<String>) {
-    let s0 = clear(&game_opts(1, &[("cross", "plant")]));
+    let s0 = clear(&game(1));
     let f = of_arch(&s0, "demonic");
     let loc = first_loc("demonic");
     let mut zone = vec![loc.clone()];
@@ -495,6 +465,7 @@ fn cross_board() -> (GameState, String, String, Vec<String>, Vec<String>) {
 
 #[test]
 fn the_planted_cross_drives_every_group_it_can_pay_for_out_of_its_reach_each_to_a_place_of_its_own() {
+    // Enforces D15, D23, D52 (design document, Appendix A).
     let (s0, f, loc, zone, ring) = cross_board();
     let n1 = zone[1].clone();
     let rival = of_arch(&s0, "scifi");
@@ -561,10 +532,11 @@ fn groups_the_cross_cannot_pay_for_hide_until_nightfall() {
     assert_eq!((c["kind"].clone(), c["options"].clone()), (json!("group"), json!([{ "location": loc, "faction": f }])));
 }
 
-/// Go Loud (variant drawAway=loud; the designer's draft, design document H.0, 2026-11-08).
+/// Go Loud.
 #[test]
 fn go_loud_splits_a_group_evenly_toward_your_sway_within_two_steps_and_half_at_one() {
-    let s0 = clear(&game_opts(1, &[("drawAway", "loud")]));
+    // Enforces D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let f = of_arch(&s0, "undead");
     let loc = first_loc("undead");
     let a = adjacent(&loc)[0].clone();
@@ -595,17 +567,11 @@ fn go_loud_splits_a_group_evenly_toward_your_sway_within_two_steps_and_half_at_o
     assert_eq!(check(&poor, "ann", "draw-away", t(json!([a]))), None);
 }
 
-#[test]
-fn whole_games_with_go_loud_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("drawAway", "loud")]), seed as u64).phase, Phase::Ended);
-    }
-}
-
-/// The Gate's far end anywhere (variant gate=open; the designer's call, design document H.0, 2026-12-19 and 2026-12-20).
+/// The Gate's far end anywhere.
 #[test]
 fn the_open_gate_joins_a_scifi_end_to_any_location() {
-    let s0 = clear(&game_opts(1, &[("gate", "open")]));
+    // Enforces D36, D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let (fs, r, u) = (of_arch(&s0, "scifi"), of_arch(&s0, "nocturnals"), of_arch(&s0, "undead"));
     let a = first_loc("scifi");
     let far: Vec<String> = locs().into_iter().filter(|l| l.1 != "scifi" && l.0 != a && !adjacent(&a).contains(&l.0)).map(|l| l.0).collect();
@@ -633,16 +599,9 @@ fn the_open_gate_joins_a_scifi_end_to_any_location() {
 }
 
 #[test]
-fn whole_games_with_the_gate_open_at_the_far_end_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("gate", "open")]), seed as u64).phase, Phase::Ended);
-    }
-}
-
-#[test]
 fn whole_games_with_the_planted_cross_end_with_no_cross_left_on_the_board() {
     for seed in 1..4 {
-        let end = play_out(&game_opts(seed, &[("cross", "plant")]), seed as u64);
+        let end = play_out(&game(seed), seed as u64);
         assert_eq!(end.phase, Phase::Ended);
         assert!(end.board.iter().all(|p| p.cross == 0 && !p.cross_at && p.hidden == 0));
     }
@@ -712,16 +671,16 @@ fn the_gate_joins_two_locations_one_location_for_movement_one_fight() {
         x["board"][&a]["tokens"] = obj(&[(&f, 3)]);
         x["board"][&b]["tokens"] = obj(&[(&g, 2)]);
         for x2 in factions(&s0) {
-            x["players"]["ann"]["standing"][&x2] = json!(1);
+            x["players"]["ann"]["standing"][&x2] = json!(2);
         }
     });
     let t = json!({ "mode": "location", "location": a, "to": b, "payer": f, "losses": a });
     assert_eq!(check(&s, "ann", "gate", t.clone()), None);
     let three = edit(&s, |x| x["board"][&b]["tokens"] = obj(&[(&g, 2), (&h, 1)]));
     assert!(check(&three, "ann", "gate", t.clone()).is_some());
-    let poor = edit(&s, |x| x["players"]["ann"]["standing"][&f] = json!(0));
+    let poor = edit(&s, |x| x["players"]["ann"]["standing"][&f] = json!(1));
     assert!(check(&poor, "ann", "gate", t.clone()).is_some());
-    // D36: the faction reading joins two locations holding the Sci-Fi faction; Sci-Fi pays when it is at either end.
+    // D36: the faction reading's first end holds the Sci-Fi faction; Sci-Fi pays when it is at either end.
     let fac = json!({ "mode": "faction", "location": a, "to": b, "payer": f, "losses": a });
     assert!(check(&s, "ann", "gate", fac).is_some());
     let with_sci = edit(&s, |x| x["board"][&b]["tokens"] = obj(&[(&sci, 2)]));
@@ -771,7 +730,7 @@ fn the_gate_a_group_at_both_ends_moves_as_one_and_next_door_reaches_through_it()
         x["board"][&b]["gate"] = json!(a);
         x["board"][&far]["tokens"] = obj(&[(&sen, 1)]);
     });
-    let t = json!({ "mode": "faction", "location": a, "faction": sen, "from": [] });
+    let t = json!({ "mode": "faction", "location": a, "faction": sen, "from": [far] });
     assert_eq!(check(&s, "ann", "cut-powerlines", t.clone()), None);
     let cut = preview(&s, "ann", "cut-powerlines", t);
     assert_eq!(cut["board"][&far]["tokens"][&sen], 6);
@@ -817,53 +776,11 @@ fn spoof_the_signal_marches_on_the_largest_lone_rival_within_two_locations() {
     assert!(check(&poor, "ann", "hack-targeting", t).is_some());
 }
 
-#[test]
-fn bait_the_herd_swells_along_a_trail_and_crashes_into_a_lone_rival() {
-    let s0 = clear(&game(1));
-    let und = of_arch(&s0, "undead");
-    let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != und).collect();
-    let (g, h) = (others[1].clone(), others[2].clone());
-    let (start, stop, scoop) = ("sawmill".to_string(), "lake-house".to_string(), "mine".to_string());
-    let crash = adjacent(&scoop).into_iter().find(|l| *l != start && *l != stop && !adjacent(&start).contains(l) && !adjacent(&stop).contains(l))
-        .unwrap_or_else(|| adjacent(&scoop).into_iter().find(|l| *l != start && *l != stop).unwrap());
-    let s = edit(&s0, |x| {
-        x["board"][&start]["tokens"] = obj(&[(&und, 2)]);
-        x["board"][&stop]["tokens"] = obj(&[(&und, 3)]);
-        x["board"][&scoop]["tokens"] = obj(&[(&und, 1)]);
-        x["board"][&crash]["tokens"] = obj(&[(&h, 2)]);
-        x["players"]["ann"]["standing"][&und] = json!(4);
-    });
-    let t = json!({ "mode": "location", "location": start, "faction": und, "path": [stop, scoop, crash] });
-    assert_eq!(check(&s, "ann", "bait-trail", t.clone()), None);
-    let after = preview(&s, "ann", "bait-trail", t.clone());
-    assert_eq!(after["board"][&crash]["tokens"][&und], 6);
-    assert!(after["board"][&start]["tokens"].get(&und).is_none() && after["board"][&stop]["tokens"].get(&und).is_none());
-    assert_eq!(after["board"][&scoop]["tokens"], json!({}));
-    for l in [&start, &stop, &scoop, &crash] {
-        assert_eq!(after["board"][l]["sway"]["ann"], 1);
-    }
-    let mut short = t.clone();
-    short["path"] = json!([stop]);
-    let moved = preview(&s, "ann", "bait-trail", short);
-    assert_eq!(moved["board"][&stop]["tokens"][&und], 5);
-    assert!(moved["board"][&start]["tokens"].get(&und).is_none());
-    assert_eq!((moved["board"][&start]["sway"]["ann"].clone(), moved["board"][&stop]["sway"]["ann"].clone()), (json!(1), json!(1)));
-    let poor = edit(&s, |x| x["players"]["ann"]["standing"][&und] = json!(3));
-    assert!(check(&poor, "ann", "bait-trail", t.clone()).is_some());
-    let two = edit(&s, |x| x["board"][&scoop]["tokens"] = obj(&[(&und, 2)]));
-    assert_eq!(preview(&two, "ann", "bait-trail", t.clone())["board"][&scoop]["tokens"], json!({}));
-    // Half from a fight (D22): a group in a fight is scooped only up to half of it, rounded down.
-    let fight = edit(&s, |x| x["board"][&scoop]["tokens"] = obj(&[(&und, 1), (&g, 4)]));
-    assert!(check(&fight, "ann", "bait-trail", t.clone()).is_some());
-    let fight = edit(&fight, |x| x["board"][&scoop]["tokens"] = obj(&[(&und, 5), (&g, 4)]));
-    assert_eq!(check(&fight, "ann", "bait-trail", t.clone()), None);
-    assert_eq!(preview(&fight, "ann", "bait-trail", t)["board"][&scoop]["tokens"], obj(&[(&und, 3), (&g, 4)]));
-}
-
-/// Ring the Dinner Bell (variant bait=bell; a test card, design document H.0, 2026-12-19).
+/// Ring the Dinner Bell.
 #[test]
 fn ring_the_dinner_bell_brings_1_from_each_group_chosen_to_a_lone_rival() {
-    let s0 = clear(&game_opts(1, &[("bait", "bell")]));
+    // Enforces D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let und = of_arch(&s0, "undead");
     let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != und).collect();
     let (f, g) = (others[0].clone(), others[1].clone());
@@ -908,13 +825,6 @@ fn ring_the_dinner_bell_brings_1_from_each_group_chosen_to_a_lone_rival() {
     assert_eq!(check(&u, "ann", "bait-trail", tf(&far, &und, &a)), None);
     assert!(check(&u, "ann", "bait-trail", tf(&far, &f, &b)).is_some());
     assert!(check(&u, "ann", "bait-trail", json!({ "mode": "location", "location": far, "faction": f, "from": [b] })).is_some(), "location reading: an Undead location");
-}
-
-#[test]
-fn whole_games_with_ring_the_dinner_bell_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("bait", "bell")]), seed as u64).phase, Phase::Ended);
-    }
 }
 
 #[test]
@@ -965,7 +875,7 @@ fn half_from_a_fight_a_card_moves_at_most_half_a_group() {
     let (f, g) = (fs[0].clone(), fs[1].clone());
     let (from, to) = ("junkyard".to_string(), "graveyard".to_string());
     let s = edit(&s0, |x| { x["board"][&from]["tokens"] = obj(&[(&f, 5), (&g, 2)]); x["board"][&to]["tokens"] = obj(&[(&f, 1)]); });
-    let cut = json!({ "mode": "location", "location": from, "faction": f, "from": [] });
+    let cut = json!({ "mode": "location", "location": from, "faction": f, "from": [to] });
     let after = preview(&s, "ann", "cut-powerlines", cut.clone());
     assert_eq!((after["board"][&to]["tokens"][&f].clone(), after["board"][&from]["tokens"][&f].clone()), (json!(3), json!(3)));
     let s = edit(&s, |x| { x["board"][&from]["tokens"] = obj(&[(&f, 5), (&g, 1)]); x["board"][&to]["tokens"] = obj(&[(&g, 1)]); });
@@ -1046,36 +956,6 @@ fn the_big_chase_sets_off_from_a_fight_too_with_half() {
 }
 
 #[test]
-fn draw_them_away_a_group_bursts_1_token_to_each_chosen_neighbour() {
-    let s0 = clear(&game(1));
-    let dead = of_arch(&s0, "undead");
-    let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != dead).collect();
-    let (f, g) = (others[0].clone(), others[1].clone());
-    let loc = locs().into_iter().find(|l| l.1 == "undead" && adjacent(&l.0).len() >= 3).unwrap().0;
-    let adj = adjacent(&loc);
-    let (a, b, c) = (adj[0].clone(), adj[1].clone(), adj[2].clone());
-    let s = edit(&s0, |x| {
-        x["board"][&loc]["tokens"] = obj(&[(&f, 4)]);
-        x["board"][&c]["tokens"] = obj(&[(&g, 2)]);
-        x["players"]["ann"]["standing"][&f] = json!(4);
-    });
-    let t = json!({ "mode": "location", "location": loc, "faction": f, "from": [a, b, c] });
-    assert_eq!(check(&s, "ann", "draw-away", t.clone()), None);
-    let after = preview(&s, "ann", "draw-away", t.clone());
-    assert_eq!(
-        (after["board"][&loc]["tokens"][&f].clone(), after["board"][&a]["tokens"][&f].clone(), after["board"][&b]["tokens"][&f].clone(), after["board"][&c]["tokens"].clone()),
-        (json!(1), json!(1), json!(1), obj(&[(&g, 2), (&f, 1)]))
-    );
-    for l in [&loc, &a, &b, &c] {
-        assert_eq!(after["board"][l]["sway"]["ann"], 1);
-    }
-    let mut one = t.clone();
-    one["from"] = json!([a]);
-    assert!(check(&s, "ann", "draw-away", one).is_some());
-    assert!(check(&edit(&s, |x| x["players"]["ann"]["standing"][&f] = json!(3)), "ann", "draw-away", t).is_some());
-}
-
-#[test]
 fn the_core_deck_prints_each_cards_own_sway_and_a_signatures_is_the_hand() {
     // Enforces D24 (design document, Appendix A).
     assert_eq!((printed_of(card("invite-in")), printed_of(card("plough"))), (2, 3));
@@ -1085,10 +965,11 @@ fn the_core_deck_prints_each_cards_own_sway_and_a_signatures_is_the_hand() {
     assert_eq!(sway_for(&s, p as Pid, card("night-terrors")), hand.len() as i32 + if hand.contains(&card("night-terrors")) { 0 } else { 1 });
 }
 
-/// Take Control priced by the hand (variant control=price; the designer's draft, design document H.0, 2026-12-19).
+/// Take Control priced by the hand.
 #[test]
 fn take_control_priced_by_the_hand_takes_a_token_per_card_in_hand_for_each_sway() {
-    let s0 = clear(&game_opts(1, &[("control", "price")]));
+    // Enforces D26, D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let sent = of_arch(&s0, "sentients");
     let f = factions(&s0).into_iter().find(|x| *x != sent).unwrap();
     let away = locs().into_iter().find(|l| l.1 != "sentients").unwrap().0;
@@ -1125,56 +1006,8 @@ fn take_control_priced_by_the_hand_takes_a_token_per_card_in_hand_for_each_sway(
     assert!(check(&last, "ann", "take-control", t(5)).is_some(), "only the sway you have there");
 }
 
-#[test]
-fn whole_games_with_take_control_priced_by_the_hand_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("control", "price")]), seed as u64).phase, Phase::Ended);
-    }
-}
-
 fn set_hand(x: &mut Value, who: &str, cards: &[&str]) {
     x["players"][who]["hand"] = json!(cards);
-}
-
-#[test]
-fn take_control_spends_your_sway_at_a_fight_to_cut_down_a_faction_there() {
-    // Enforces D26 (design document, Appendix A).
-    let s0 = clear(&game(1));
-    let sent = of_arch(&s0, "sentients");
-    let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != sent).collect();
-    let (f, g) = (others[0].clone(), others[1].clone());
-    let hub = first_loc("sentients");
-    let away = locs().into_iter().find(|l| l.1 != "sentients").unwrap().0;
-    let s = edit(&s0, |x| {
-        set_hand(x, "ann", &["take-control", "gate", "plough"]);
-        x["board"][&away]["tokens"] = obj(&[(&sent, 2), (&f, 5)]);
-        x["board"][&away]["sway"] = obj(&[("ann", 4), ("bob", 2)]);
-    });
-    let t = json!({ "mode": "faction", "location": away, "faction": f, "from": [away, away, away] });
-    assert_eq!(check(&s, "ann", "take-control", t.clone()), None);
-    let mut four = t.clone();
-    four["from"] = json!([away, away, away, away]);
-    assert!(check(&s, "ann", "take-control", four).is_some());
-    let mut self_hit = t.clone();
-    self_hit["faction"] = json!(sent);
-    assert!(check(&s, "ann", "take-control", self_hit).is_some());
-    let after = preview(&s, "ann", "take-control", t.clone());
-    assert_eq!(after["board"][&away]["tokens"], obj(&[(&sent, 2), (&f, 2)]));
-    assert_eq!(after["players"]["ann"]["trophies"][&f], 3);
-    assert_eq!(after["board"][&away]["sway"]["ann"], 1);
-    assert_eq!(after["players"]["ann"]["supply"].as_i64().unwrap(), v(&s)["players"]["ann"]["supply"].as_i64().unwrap() + 3);
-    let s2 = edit(&s, |x| x["board"][&away]["tokens"] = obj(&[(&sent, 2), (&f, 2)]));
-    let mut two = t;
-    two["from"] = json!([away, away]);
-    assert_eq!(check(&s2, "ann", "take-control", two), None);
-    let s3 = edit(&s2, |x| x["board"][&hub]["tokens"] = obj(&[(&f, 3), (&g, 3)]));
-    let loc = json!({ "mode": "location", "location": hub, "faction": g, "from": [hub] });
-    assert!(check(&s3, "ann", "take-control", loc.clone()).is_some());
-    let s4 = edit(&s3, |x| x["board"][&hub]["sway"] = obj(&[("ann", 1)]));
-    assert_eq!(check(&s4, "ann", "take-control", loc.clone()), None);
-    let mut elsewhere = loc;
-    elsewhere["location"] = json!(away);
-    assert!(check(&s4, "ann", "take-control", elsewhere).is_some());
 }
 
 #[test]
@@ -1224,10 +1057,11 @@ fn spill_blood_on_the_altar_marks_and_the_winner_loses_as_many_as_the_loser() {
 }
 
 
-/// Cut the Powerlines aimed (variant powerlines=pick; the designer's draft, design document H.0, 2026-11-08).
+/// Cut the Powerlines aimed.
 #[test]
-fn cut_the_powerlines_aimed_scatters_to_the_groups_you_pick_by_the_common_sway_rule() {
-    let s0 = clear(&game_opts(1, &[("powerlines", "pick")]));
+fn sever_the_lines_scatters_to_the_groups_you_pick_by_the_common_sway_rule() {
+    // Enforces D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let fs = of_arch(&s0, "sentients");
     let home = locs().into_iter().find(|l| l.1 == "sentients").unwrap().0;
     let others: Vec<String> = locs().into_iter().map(|l| l.0).filter(|l| l != &home).collect();
@@ -1250,13 +1084,6 @@ fn cut_the_powerlines_aimed_scatters_to_the_groups_you_pick_by_the_common_sway_r
         vec![&json!(4), &json!(3), &json!(1), &json!(1), &json!(1), &json!(0)]
     );
     assert_eq!(bd[&home]["sway"]["ann"], json!(1), "and 1 where it left");
-}
-
-#[test]
-fn whole_games_with_cut_the_powerlines_aimed_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("powerlines", "pick")]), seed as u64).phase, Phase::Ended);
-    }
 }
 
 #[test]
@@ -1332,10 +1159,11 @@ fn steal_their_playbook_takes_a_play_back_into_your_hand() {
     assert!(!bv["roundPlays"].as_array().unwrap().iter().any(|x| x["card"] == "gate"));
 }
 
-/// Steal Their Playbook with sway (variant playbook=suit; the designer's draft, design document H.0, 2026-12-19).
+/// Steal Their Playbook with sway.
 #[test]
 fn steal_their_playbook_also_gives_2_sway_with_the_taken_cards_suit() {
-    let d = draft_all(&game_opts(1, &[("playbook", "suit")]));
+    // Enforces D52 (design document, Appendix A).
+    let d = draft_all(&game(1));
     let who = d.seating[d.turn].clone();
     let other = d.seating[(d.turn + 1) % d.n()].clone();
     let s = edit(&clear(&d), |x| {
@@ -1355,13 +1183,6 @@ fn steal_their_playbook_also_gives_2_sway_with_the_taken_cards_suit() {
     assert_eq!((plain["standing"].clone(), plain["supply"].clone()), (before["standing"].clone(), before["supply"].clone()), "no suit, no sway");
     let poor = edit(&s, |x| x["players"][&who]["supply"] = json!(1));
     assert_eq!(me(&take(&poor, "gate"))["supply"], 0, "only the sway left in the supply");
-}
-
-#[test]
-fn whole_games_with_steal_their_playbook_giving_sway_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("playbook", "suit")]), seed as u64).phase, Phase::Ended);
-    }
 }
 
 #[test]
@@ -1428,45 +1249,11 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     assert_ne!(calm.phase, Phase::Night);
 }
 
-#[test]
-fn study_the_bodies_first_claim_also_takes_1_from_the_second_claims_pile() {
-    // Enforces D26 (design document, Appendix A).
-    let s0 = clear(&game(1));
-    let sci = of_arch(&s0, "scifi");
-    let f = factions(&s0).into_iter().find(|x| *x != sci).unwrap();
-    let loc = locs().into_iter().find(|l| l.1 != arch_of_faction(&f) && l.1 != "scifi").unwrap().0;
-    let s = edit(&s0, |x| {
-        x["board"][&loc]["tokens"] = obj(&[(&sci, 6), (&f, 4)]);
-        x["board"][&loc]["sway"] = obj(&[("ann", 2), ("cat", 2)]);
-        x["players"]["ann"]["standing"][&sci] = json!(2);
-        set_hand(x, "ann", &["study-bodies", "gate"]);
-    });
-    let t = json!({ "mode": "faction", "moves": [{ "location": loc, "faction": sci, "to": "" }] });
-    assert_eq!(check(&s, "ann", "study-bodies", t.clone()), None);
-    let p = preview(&s, "ann", "study-bodies", t);
-    let after = edit(&s, |x| { x["board"] = p["board"].clone(); x["players"] = p["players"].clone(); });
-    assert_eq!(v(&after)["board"][&loc]["study"], "ann");
-    let fought = fight(&after, &loc);
-    assert_eq!((fought["players"]["ann"]["trophies"][&f].clone(), fought["players"]["ann"]["trophies"][&sci].clone(), fought["players"]["cat"]["trophies"][&sci].clone()), (json!(4), json!(1), json!(1)));
-    let bob = edit(&after, |x| x["board"][&loc]["sway"]["bob"] = json!(5));
-    let lost = fight(&bob, &loc);
-    assert_eq!((lost["players"]["bob"]["trophies"][&f].clone(), lost["players"]["ann"]["trophies"][&sci].clone()), (json!(4), json!(2)));
-    let home = locs().into_iter().find(|l| l.0 == loc).unwrap().1;
-    let av = v(&after);
-    let pq: Vec<&str> = ["bob", "cat", "dan", "eve"].into_iter().filter(|x| {
-        let g = av["players"][*x]["group"].as_str().unwrap();
-        spec().archetypes[spec().slayer_groups.iter().find(|s| s.id == g).unwrap().archetype].id != home
-    }).collect();
-    let (p1, q1) = (pq[0], pq[1]);
-    let tie = edit(&after, |x| x["board"][&loc]["sway"] = obj(&[("ann", 3), (p1, 2), (q1, 2)]));
-    let tied = fight(&tie, &loc);
-    assert_eq!((tied["players"]["ann"]["trophies"][&f].clone(), tied["players"]["ann"]["trophies"][&sci].clone(), tied["players"][p1]["trophies"][&sci].clone()), (json!(4), json!(0), json!(0)));
-}
-
-/// Study the Bodies paying first or second claim (variant study=either; the designer's draft, design document H.0, 2026-12-19).
+/// Study the Bodies paying first or second claim.
 #[test]
 fn study_the_bodies_either_claim_also_takes_1_from_the_other_pile() {
-    let s0 = clear(&game_opts(1, &[("study", "either")]));
+    // Enforces D26, D52 (design document, Appendix A).
+    let s0 = clear(&game(1));
     let sci = of_arch(&s0, "scifi");
     let f = factions(&s0).into_iter().find(|x| *x != sci).unwrap();
     let loc = locs().into_iter().find(|l| l.1 != arch_of_faction(&f) && l.1 != "scifi").unwrap().0;
@@ -1483,13 +1270,6 @@ fn study_the_bodies_either_claim_also_takes_1_from_the_other_pile() {
     assert_eq!((got(&second, "ann"), got(&second, "cat")), ((1, 2), (3, 0)));
     let third = fight(&marked(&[("ann", 1), ("bob", 2), ("cat", 3)]), &loc);
     assert_eq!((got(&third, "ann"), got(&third, "bob"), got(&third, "cat")), ((0, 0), (0, 2), (4, 0)), "no pile, nothing extra");
-}
-
-#[test]
-fn whole_games_with_study_the_bodies_paying_either_claim_play_to_the_end() {
-    for seed in 1..3 {
-        assert_eq!(play_out(&game_opts(seed, &[("study", "either")]), seed as u64).phase, Phase::Ended);
-    }
 }
 
 #[test]
@@ -1616,55 +1396,18 @@ fn plough_through_every_side_leaves_by_half_rounded_up_through_its_own_exits() {
 }
 
 #[test]
-fn cut_the_powerlines_a_group_rejoins_its_kin_1_at_a_time() {
-    let s0 = clear(&game(1));
-    let sent = of_arch(&s0, "sentients");
-    let g = factions(&s0).into_iter().find(|x| *x != sent).unwrap();
-    let ls: Vec<String> = locs().into_iter().map(|l| l.0).collect();
-    let (loc, a, b, c) = (ls[0].clone(), ls[1].clone(), ls[2].clone(), ls[3].clone());
-    let s = edit(&s0, |x| {
-        x["board"][&loc]["tokens"] = obj(&[(&sent, 5)]);
-        x["board"][&a]["tokens"] = obj(&[(&sent, 1)]);
-        x["board"][&b]["tokens"] = obj(&[(&sent, 2), (&g, 2)]);
-        x["board"][&c]["tokens"] = obj(&[(&sent, 1)]);
-        x["players"]["ann"]["standing"][&sent] = json!(4);
-    });
-    let t = json!({ "mode": "faction", "location": loc, "faction": sent, "from": [a, c] });
-    assert_eq!(check(&s, "ann", "cut-powerlines", t.clone()), None);
-    let after = preview(&s, "ann", "cut-powerlines", t.clone());
-    let at = |p: &Value, l: &str| p["board"][l]["tokens"].get(&sent).cloned().unwrap_or(json!(0));
-    assert_eq!(vec![at(&after, &loc), at(&after, &a), at(&after, &b), at(&after, &c)], vec![json!(0), json!(3), json!(3), json!(3)]);
-    for l in [&loc, &a, &b, &c] {
-        assert_eq!(after["board"][l]["sway"]["ann"], 1);
-    }
-    let mut t1 = t.clone();
-    t1["from"] = json!([a]);
-    assert!(check(&s, "ann", "cut-powerlines", t1).is_some());
-    let mut t2 = t.clone();
-    t2["from"] = json!([a, a]);
-    assert!(check(&s, "ann", "cut-powerlines", t2).is_some());
-    assert!(check(&edit(&s, |x| x["players"]["ann"]["standing"][&sent] = json!(3)), "ann", "cut-powerlines", t.clone()).is_some());
-    let fought = edit(&s, |x| x["board"][&loc]["tokens"] = obj(&[(&sent, 5), (&g, 1)]));
-    let mut tf = t.clone();
-    tf["from"] = json!([b, c]);
-    assert_eq!(check(&fought, "ann", "cut-powerlines", tf.clone()), None);
-    let half = preview(&fought, "ann", "cut-powerlines", tf);
-    assert_eq!(vec![at(&half, &loc), at(&half, &a), at(&half, &b), at(&half, &c)], vec![json!(3), json!(1), json!(3), json!(2)]);
-    let alone = edit(&fought, |x| for l in [&a, &b, &c] { x["board"][l]["tokens"] = json!({}); });
-    let mut t0 = t;
-    t0["from"] = json!([]);
-    assert!(check(&alone, "ann", "cut-powerlines", t0).is_some());
-}
-
-#[test]
 fn preview_runs_a_move_with_the_game_options_sway_at_the_destination() {
     let s0 = clear(&game(1));
-    let f = of_arch(&s0, "demonic");
-    let loc = first_loc("demonic");
-    let adj = adjacent(&loc);
-    let s = edit(&s0, |x| { x["board"][&loc]["tokens"][&f] = json!(3); x["players"]["ann"]["standing"][&f] = json!(2); });
-    let after = preview(&s, "ann", "light-cross", json!({ "mode": "faction", "location": loc, "faction": f, "split": obj(&[(&adj[0], 2), (&adj[1], 1)]) }));
-    assert_eq!(after["board"][&adj[0]]["sway"]["ann"], 1);
+    let f = of_arch(&s0, "sentients");
+    let loc = first_loc("sentients");
+    let to = adjacent(&loc)[0].clone();
+    let s = edit(&s0, |x| {
+        x["board"][&loc]["tokens"][&f] = json!(3);
+        x["board"][&to]["tokens"][&f] = json!(1);
+        x["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let after = preview(&s, "ann", "cut-powerlines", json!({ "mode": "faction", "location": loc, "faction": f, "from": [to] }));
+    assert_eq!(after["board"][&to]["sway"]["ann"], 1);
 }
 
 #[test]
@@ -1683,14 +1426,14 @@ fn ic1_a_card_is_played_only_if_its_sway_can_be_paid() {
     let adj = adjacent(&from);
     let (p, q) = (adj[0].clone(), adj[1].clone());
     let s = edit(&s0, |x| { x["board"][&from]["tokens"] = obj(&[(&dem, 5)]); x["players"]["ann"]["standing"][&dem] = json!(1); });
-    assert!(check(&s, "ann", "light-cross", json!({ "mode": "faction", "location": from, "faction": dem, "split": obj(&[(&p, 2), (&q, 3)]) })).unwrap().contains("both"));
+    assert!(check(&s, "ann", "light-cross", json!({ "mode": "faction", "location": from, "faction": dem, "moves": [{ "location": from, "faction": dem, "to": p }] })).is_some());
     let sen = of_arch(&s0, "sentients");
     let s = edit(&s, |x| {
         x["board"][&from]["tokens"] = obj(&[(&sen, 5)]);
         x["board"][&q]["tokens"] = obj(&[(&sen, 1)]);
         x["players"]["ann"]["standing"][&sen] = json!(0);
     });
-    let cut = json!({ "mode": "faction", "location": from, "faction": sen, "from": [] });
+    let cut = json!({ "mode": "faction", "location": from, "faction": sen, "from": [q] });
     assert!(check(&s, "ann", "cut-powerlines", cut).is_some());
 }
 
@@ -1739,11 +1482,9 @@ fn steal_their_playbook_takes_any_card_played_this_round_and_cant_be_the_last_ca
     assert_eq!(c["kind"], "use");
     let opts: Vec<String> = c["options"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
     assert_eq!(opts, vec!["gate".to_string(), "showdown".to_string(), "invite-in".to_string()]);
-    assert!(check(&s, &who, "playbook", json!({ "use": "theirs", "back": "invite-in" })).is_some(), "theirs is no longer a use");
     let took = apply(&s, &who, json!({ "type": "play", "card": "playbook", "use": "action", "target": { "use": "yours", "back": "invite-in" } }));
     let tv = v(&took);
     assert!(tv["players"][&who]["hand"].as_array().unwrap().contains(&json!("invite-in")));
-    assert_eq!(tv["copying"], Value::Null, "not played now");
     assert_ne!(took.seating[took.turn], who, "the turn moves on");
     assert!(!tv["roundPlays"].as_array().unwrap().iter().any(|x| x["card"] == "invite-in"), "taken from the played cards");
     // As the last card in hand it can't be played, only discarded for no effect.

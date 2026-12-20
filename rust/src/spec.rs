@@ -64,7 +64,6 @@ pub enum Use {
     Sway,
     Standing,
     Tokens,
-    Theirs,
     Yours,
 }
 
@@ -74,7 +73,6 @@ impl Use {
             "sway" => Use::Sway,
             "standing" => Use::Standing,
             "tokens" => Use::Tokens,
-            "theirs" => Use::Theirs,
             "yours" => Use::Yours,
             _ => return None,
         })
@@ -84,7 +82,6 @@ impl Use {
             Use::Sway => "sway",
             Use::Standing => "standing",
             Use::Tokens => "tokens",
-            Use::Theirs => "theirs",
             Use::Yours => "yours",
         }
     }

@@ -149,17 +149,12 @@ pub fn gate_end(s: &GameState, c: &Card, mode: Option<Mode>, loc: Option<Loc>) -
     let holds = || factions_at(s, loc).contains(&suit_faction(c).expect("suited"));
     !p.scorched && p.gate.is_none() && if mode == Some(Mode::Faction) { holds() } else { is_suit_loc(c, loc) }
 }
-/// The Gate's other end: as the first, or any location not scorched or joined already under gate=open.
-pub fn gate_far_end(s: &GameState, c: &Card, mode: Option<Mode>, loc: Option<Loc>) -> bool {
-    if !s.options.gate_open {
-        return gate_end(s, c, mode, loc);
-    }
+/// The Gate's other end: any location not scorched or joined already (designer, 2026-12-19).
+pub fn gate_far_end(s: &GameState, loc: Option<Loc>) -> bool {
     matches!(loc, Some(l) if !s.board[l as usize].scorched && s.board[l as usize].gate.is_none())
 }
-/// The Gate's sway: 1 at one end as dealt; 1 at each end, from the same payer, under gate=open (designer, 2026-12-20).
-pub fn gate_sway(s: &GameState) -> i32 {
-    if s.options.gate_open { 2 } else { 1 }
-}
+/// The Gate's sway: 1 at each end, from the same payer (designer, 2026-12-20).
+pub const GATE_SWAY: i32 = 2;
 /// Who may pay The Gate's sway (designer, 2026-10-30; D36): the Sci-Fi faction when it is at either end (always,
 /// on the faction reading); otherwise your choice of a faction at the ends; Sci-Fi if both ends are empty.
 pub fn gate_payers(s: &GameState, c: &Card, a: Loc, b: Loc) -> Vec<Fac> {
@@ -178,7 +173,7 @@ pub fn factions_across(s: &GameState, a: Loc, b: Loc) -> Facs {
     v
 }
 
-/// The neighbours a group of `f` at `loc` can send a token to (Draw Them Away, Cover Every Exit, nightfall).
+/// The neighbours a group of `f` at `loc` can send a token to (Cover Every Exit, nightfall).
 pub fn burst_spots(s: &GameState, loc: Loc, f: Fac) -> Vec<Loc> {
     reach(s, loc).into_iter().filter(|&l| !s.board[l as usize].scorched && can_enter(s, l, f)).collect()
 }
@@ -195,20 +190,17 @@ pub fn control_room(s: &GameState, pid: Pid, c: &Card, ci: CardIx, t: &Target) -
         return 0;
     }
     // Priced by the hand, the machines are never turned on the Sentients (designer, 2026-12-19).
-    let bad = if t.mode == Some(Mode::Location) { !is_suit_loc(c, loc) || (s.options.control_price && f == sent) } else { !here.contains(&sent) || f == sent };
+    let bad = if t.mode == Some(Mode::Location) { !is_suit_loc(c, loc) || f == sent } else { !here.contains(&sent) || f == sent };
     if bad {
         return 0;
     }
     let (x, there, n) = (sway_for(s, pid, ci), my_sway(s, pid, loc), tokens_of(s, loc, f));
-    if s.options.control_price {
-        // Each sway takes x tokens; no more sway than the group needs.
-        return there.min((n + x - 1).div_euclid(x.max(1)));
-    }
-    x.min(there).min(n)
+    // Each sway takes x tokens; no more sway than the group needs.
+    there.min((n + x - 1).div_euclid(x.max(1)))
 }
-/// Take Control: how many tokens `spent` sway takes: 1 each, or 1 per card in hand each under control=price.
+/// Take Control: how many tokens `spent` sway takes: 1 for each card in hand, each.
 fn control_haul(s: &GameState, pid: Pid, ci: CardIx, loc: Loc, f: Fac, spent: i32) -> i32 {
-    if s.options.control_price { (spent * sway_for(s, pid, ci)).min(tokens_of(s, loc, f)) } else { spent }
+    (spent * sway_for(s, pid, ci)).min(tokens_of(s, loc, f))
 }
 
 /// Wake the Dead: (max, payers) at `loc`; `payer` None: the best of them.
@@ -297,7 +289,7 @@ pub fn plough_fits(s: &GameState, pid: Pid, c: &Card, loc: Loc, from: &[Id]) -> 
     matching(0, &need, &sides, &mut busy)
 }
 
-/// Cut the Powerlines: the faction's other groups a group at `loc` can rejoin (a Gate's ends listed once).
+/// Sever the Lines: the faction's other groups a group at `loc` can rejoin (a Gate's ends listed once).
 // PERF: N+1: every location runs can_enter (factions_at) and gate checks; a per-state index of where each faction is
 // would answer this in one pass.
 pub fn kin_of(s: &GameState, loc: Loc, f: Fac) -> Vec<Loc> {
@@ -313,15 +305,6 @@ pub fn kin_of(s: &GameState, loc: Loc, f: Fac) -> Vec<Loc> {
         })
         .collect()
 }
-/// Cut the Powerlines: (kin, n, each, extra, reached).
-pub fn power_share(s: &GameState, loc: Loc, f: Fac) -> (Vec<Loc>, i32, i32, i32, i32) {
-    let kin = kin_of(s, loc, f);
-    let n = free_of(s, loc, f);
-    let k = kin.len() as i32;
-    let (each, extra) = if k > 0 { (n.div_euclid(k), n.rem_euclid(k)) } else { (0, 0) };
-    (kin, n, each, extra, n.min(k))
-}
-
 /// The Big Chase: where a chased group may go next from `at`.
 pub fn chase_steps(s: &GameState, at: Loc, f: Fac, chase: &[Loc]) -> Vec<Loc> {
     adj(s, at).into_iter().filter(|&l| !chase.iter().any(|&x| { let (e, k) = ends_of(s, x); e[..k].contains(&l) }) && !s.board[l as usize].scorched && can_enter(s, l, f)).collect()
@@ -336,14 +319,6 @@ pub fn well_sources(s: &GameState, centre: Loc, f: Fac) -> (Vec<Loc>, Vec<Loc>) 
 }
 pub fn well_share(s: &GameState, l: Loc, f: Fac) -> i32 {
     tokens_of(s, l, f).div_euclid(2)
-}
-
-/// Bait the Herd: (pick-ups, crashes) from `at`.
-pub fn trail_steps(s: &GameState, at: Loc, f: Fac, trail: &[Loc]) -> (Vec<Loc>, Vec<Loc>) {
-    let open: Vec<Loc> = adj(s, at).into_iter().filter(|&l| !trail.iter().any(|&x| { let (e, k) = ends_of(s, x); e[..k].contains(&l) }) && !s.board[l as usize].scorched).collect();
-    let pickups = open.iter().copied().filter(|&l| lone_at(s, l) == Some(f) || (count_at(s, l) >= 2 && tokens_of(s, l, f) > 0 && free_of(s, l, f) > 0)).collect();
-    let crashes = open.iter().copied().filter(|&l| matches!(lone_at(s, l), Some(x) if x != f)).collect();
-    (pickups, crashes)
 }
 
 /// Ring the Dinner Bell: whether the bell can ring at `bell` for faction `f` (a lone group of another faction).
@@ -461,7 +436,7 @@ pub fn return_room(s: &GameState, pid: Pid, ci: CardIx) -> (Vec<Loc>, i32, Optio
 }
 
 // ---------------------------------------------------------------------------
-// Go Loud (variant drawAway=loud; the designer's draft, 2026-11-08, design document H.0)
+// Go Loud (designer, 2026-11-08; D52)
 // ---------------------------------------------------------------------------
 
 /// Where Go Loud's group can land: locations within 2 steps of it (neighbour to neighbour, a Gate's ends as one)
@@ -531,7 +506,7 @@ fn loud_act(s: &mut GameState, pid: Pid, c: &Card, t: &Target, who: &str) {
 }
 
 // ---------------------------------------------------------------------------
-// Light of the Cross, planted (variant cross=plant; the designer's draft, 2026-11-08, design document H.0)
+// Light of the Cross (designer, 2026-11-08; D52)
 // ---------------------------------------------------------------------------
 
 /// The cross planted at `loc`: its reach (the location and its neighbours) and the ring just outside it.
@@ -721,7 +696,6 @@ fn scratch_base(s: &GameState) -> GameState {
         passes_in_row: s.passes_in_row,
         opened: s.opened,
         next_first: s.next_first,
-        copying: s.copying,
         votes: s.votes,
         last_close: s.last_close,
         round_plays: Vec::new(),
@@ -745,29 +719,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
     let loc_mode = t.mode == Some(Mode::Location);
     let sf = suit_faction(c);
     match c.action {
-        Action::Burst if s.options.go_loud => loud_check(s, pid, c, t),
-        Action::Burst => {
-            if !reading(t) {
-                return e("Choose a location target or a faction target.");
-            }
-            let ok = match (as_loc(t.location), as_fac(t.faction)) {
-                (Some(loc), Some(f)) => can_leave(s, loc, f) && (if loc_mode { is_suit_loc(c, loc) } else { Some(f) == sf }),
-                _ => false,
-            };
-            if !ok {
-                return e(if loc_mode { "Choose a group at an Undead location." } else { "Choose an Undead group." });
-            }
-            let (loc, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
-            let to = picked(&t.from);
-            let spots = burst_spots(s, loc, f);
-            if to.len() < 2 || !all_distinct(&to) || to.iter().any(|&l| !matches!(l, Id::Loc(x) if spots.contains(&x))) {
-                return e("It bursts to at least two neighbouring locations it can enter, 1 token each.");
-            }
-            if to.len() as i32 > free_of(s, loc, f) {
-                return e("One token to each: not more locations than tokens free to leave (from a fight, half).");
-            }
-            if req && standing(s, pid, f) < to.len() as i32 + 1 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
-        }
+        Action::Burst => loud_check(s, pid, c, t),
         Action::Control => {
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
@@ -777,7 +729,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e(if loc_mode { "Choose a fight at a Sentient location where you have sway, then the faction hit." } else { "Choose a fight the Sentients are in where you have sway, then their rival." });
             }
             let n = count_eq(&t.from, t.location) as i32;
-            if n >= 1 && n <= max { None } else if s.options.control_price { Some(format!("Spend 1 to {max} of your sway there: each takes 1 token for every card in your hand, this one included.")) } else { Some(format!("Turn 1 to {max} tokens into trophies: 1 of your sway there for each, up to the card's sway.")) }
+            if n >= 1 && n <= max { None } else { Some(format!("Spend 1 to {max} of your sway there: each takes 1 token for every card in your hand, this one included.")) }
         }
         Action::Raise => {
             if !reading(t) {
@@ -842,29 +794,22 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e(if loc_mode { "Choose a group at a Sentient location." } else { "Choose a Sentients group." });
             }
             let (loc, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
-            let (kin, n, _each, extra, reached) = power_share(s, loc, f);
+            let (kin, n) = (kin_of(s, loc, f), free_of(s, loc, f));
             if kin.is_empty() || n <= 0 {
                 return e("It needs another group of its faction to rejoin, and tokens free to leave.");
             }
-            if s.options.power_pick {
-                // You pick the groups joined (at most as many as tokens leave); the spread is even among them, and you
-                // pick which get the odd tokens (designer, 2026-11-08).
-                let picks = picked(&t.from);
-                let k = picks.len() as i32;
-                if k < 1 || k > n || !all_distinct(&picks) || picks.iter().any(|&l| !matches!(l, Id::Loc(x) if kin.contains(&x))) {
-                    return Some(format!("Pick 1 to {} of its other groups to join.", n.min(kin.len() as i32)));
-                }
-                let odd = picked(&t.path);
-                if odd.len() as i32 != n % k || !all_distinct(&odd) || odd.iter().any(|l| !picks.contains(l)) {
-                    return Some(format!("Choose {} of the groups you picked to get one more token each.", n % k));
-                }
-                return if req && standing(s, pid, f) < k + 1 { e("You need the sway to pay where it leaves and at every group joined (all or nothing).") } else { None };
+            // You pick the groups joined (at most as many as tokens leave); the spread is even among them, and you
+            // pick which get the odd tokens (designer, 2026-11-08).
+            let picks = picked(&t.from);
+            let k = picks.len() as i32;
+            if k < 1 || k > n || !all_distinct(&picks) || picks.iter().any(|&l| !matches!(l, Id::Loc(x) if kin.contains(&x))) {
+                return Some(format!("Pick 1 to {} of its other groups to join.", n.min(kin.len() as i32)));
             }
-            let to = picked(&t.from);
-            if to.len() as i32 != extra || !all_distinct(&to) || to.iter().any(|&l| !matches!(l, Id::Loc(x) if kin.contains(&x))) {
-                return Some(format!("Choose {extra} of its other groups to get one more token each (1 at a time round them all)."));
+            let odd = picked(&t.path);
+            if odd.len() as i32 != n % k || !all_distinct(&odd) || odd.iter().any(|l| !picks.contains(l)) {
+                return Some(format!("Choose {} of the groups you picked to get one more token each.", n % k));
             }
-            if req && standing(s, pid, f) < reached + 1 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < k + 1 { e("You need the sway to pay where it leaves and at every group joined (all or nothing).") } else { None }
         }
         Action::Chase => {
             if !reading(t) {
@@ -924,36 +869,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             }
             if req && standing(s, pid, f) < origins as i32 + 1 { e("You need the sway to pay at every location pulled from and at the centre (all or nothing).") } else { None }
         }
-        Action::Herd if s.options.dinner_bell => bell_check(s, pid, c, t),
-        Action::Herd => {
-            if !reading(t) {
-                return e("Choose a location target or a faction target.");
-            }
-            let ok = match (as_loc(t.location), as_fac(t.faction)) {
-                (Some(loc), Some(f)) => can_leave(s, loc, f) && (if loc_mode { is_suit_loc(c, loc) } else { Some(f) == sf }),
-                _ => false,
-            };
-            if !ok {
-                return e(if loc_mode { "Choose a group at an Undead location (from a fight, half of it)." } else { "Choose an Undead group (from a fight, half of it)." });
-            }
-            let (start, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
-            let path = picked(&t.path);
-            if path.is_empty() {
-                return e("Lay the trail: at least one stop, or a group to crash into.");
-            }
-            let mut trail = vec![start];
-            for (i, &l) in path.iter().enumerate() {
-                let (pickups, crashes) = trail_steps(s, *trail.last().unwrap(), f, &trail);
-                let x = l.loc();
-                let pick = matches!(x, Some(x) if pickups.contains(&x));
-                let crash = matches!(x, Some(x) if crashes.contains(&x));
-                if !pick && !(i == path.len() - 1 && crash) {
-                    return e(if i < path.len() - 1 { "Each stop must hold its own kind: a lone group, or its kind in a fight that some can leave." } else { "The trail ends at a stop, or crashing into a lone group of another faction." });
-                }
-                trail.push(x.unwrap());
-            }
-            if req && standing(s, pid, f) < path.len() as i32 + 1 { e("You need the sway to pay at every location on the trail (all or nothing).") } else { None }
-        }
+        Action::Herd => bell_check(s, pid, c, t),
         Action::Threat => {
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
@@ -976,8 +892,8 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e("Choose a location target or a faction target.");
             }
             let (a, b) = (as_loc(t.location), as_loc(t.to));
-            if !gate_end(s, c, t.mode, a) || !gate_far_end(s, c, t.mode, b) || a == b {
-                return e(if s.options.gate_open { if t.mode == Some(Mode::Faction) { "Start at a location holding the Sci-Fi faction, then join it to any other." } else { "Start at a Sci-Fi location, then join it to any other." } } else if t.mode == Some(Mode::Faction) { "Join two locations holding the Sci-Fi faction." } else { "Join two Sci-Fi locations." });
+            if !gate_end(s, c, t.mode, a) || !gate_far_end(s, b) || a == b {
+                return e(if t.mode == Some(Mode::Faction) { "Start at a location holding the Sci-Fi faction, then join it to any other." } else { "Start at a Sci-Fi location, then join it to any other." });
             }
             let (a, b) = (a.unwrap(), b.unwrap());
             let across = factions_across(s, a, b);
@@ -988,7 +904,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if !matches!(payer, Some(p) if gate_payers(s, c, a, b).contains(&p)) {
                 return e("The Sci-Fi faction pays if it is at either end; otherwise a faction at the ends, your choice.");
             }
-            if req && standing(s, pid, payer.unwrap()) < gate_sway(s) {
+            if req && standing(s, pid, payer.unwrap()) < GATE_SWAY {
                 return e("You need the sway to pay (all or nothing).");
             }
             if !(t.losses == Some(Id::Loc(a)) || t.losses == Some(Id::Loc(b))) {
@@ -1027,33 +943,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             }
             None
         }
-        Action::Split if s.options.cross_plant => cross_check(s, pid, c, t),
-        Action::Split => {
-            if let Some(m) = group_target(s, c, t) {
-                return e(m);
-            }
-            let (loc, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
-            let split = t.split.clone().unwrap_or_default();
-            let dests: Vec<(Id, i32)> = split.iter().copied().filter(|&(_, n)| n > 0).collect();
-            let n = free_of(s, loc, f);
-            if n < 2 {
-                return e("A group of 1 can't be split.");
-            }
-            let near = reach(s, loc);
-            if dests.len() != 2 || dests.iter().any(|&(d, _)| !matches!(d, Id::Loc(x) if near.contains(&x) && can_enter(s, x, f))) {
-                return e("Split between two adjacent locations that can take the group.");
-            }
-            let mut sizes: Vec<i32> = dests.iter().map(|d| d.1).collect();
-            sizes.sort();
-            if sizes[0] != n.div_euclid(2) || sizes[1] != (n + 1).div_euclid(2) {
-                return e("Split the group evenly.");
-            }
-            let cost = s.options.sway_per_move;
-            if req && cost > 0 && standing(s, pid, f) < 2 * cost + 1 {
-                return e("You need the sway to pay where it leaves and at both locations.");
-            }
-            None
-        }
+        Action::Split => cross_check(s, pid, c, t),
         Action::Favours => {
             let x = hand_x(s, pid, ci).min(s.players[pid as usize].supply);
             match t.use_ {
@@ -1183,14 +1073,10 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             }
         }
         // Only the card's own uses (D39: one, back into your hand; theirs is kept in the engine, unused).
-        Action::Playbook if t.use_.is_some_and(|u| !c.uses.contains(&u)) => e("Pick a card played earlier this round."),
-        Action::Playbook => match t.use_ {
-            Some(Use::Yours) => if matches!(t.back, Some(Id::Card(b)) if own_plays(s, pid).contains(&b)) { None } else { e("Pick a card played earlier this round.") },
-            Some(Use::Theirs) => match t.back {
-                Some(Id::Card(copied)) if copy_options(s, pid).contains(&copied) => None,
-                _ => e("Pick a card another player played this round, to take."),
-            },
-            _ => e("Pick a use: theirs, or yours."),
+        // D39: one use, a card played earlier this round, back into your hand.
+        Action::Playbook => match (t.use_, t.back) {
+            (Some(Use::Yours), Some(Id::Card(b))) if own_plays(s, pid).contains(&b) => None,
+            _ => e("Pick a card played earlier this round."),
         },
         Action::Altar | Action::Study | Action::Terror => {
             if !reading(t) {
@@ -1238,18 +1124,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
     let seating = s.seating.clone();
     let who: &str = &seating[me];
     match c.action {
-        Action::Burst if s.options.go_loud => loud_act(s, pid, c, t, who),
-        Action::Burst => {
-            let (f, loc) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
-            let to = picked(&t.from);
-            let mut n = 0;
-            for &l in &to {
-                n += mv(s, pid, f, loc, l.loc().unwrap(), 1, &mut placed, false);
-            }
-            place_one(s, pid, f, loc);
-            let fnm = fname(s, f);
-            log_line(s, |_| { let names = to.iter().map(|l| lname(l.loc().unwrap())).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter{}.", c.name, lname(loc), if n > 0 { format!(" to {names}") } else { String::new() }) });
-        }
+        Action::Burst => loud_act(s, pid, c, t, who),
         Action::Control => {
             let (loc, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
             let spent = count_eq(&t.from, t.location) as i32;
@@ -1309,29 +1184,17 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
         }
         Action::Rejoin => {
             let (f, loc) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
-            if s.options.power_pick {
-                let n = free_of(s, loc, f);
-                let picks: Vec<Loc> = picked(&t.from).iter().filter_map(|l| l.loc()).collect();
-                let odd = picked(&t.path);
-                let each = n / picks.len() as i32;
-                for &l in &picks {
-                    let k = each + if odd.contains(&Id::Loc(l)) { 1 } else { 0 };
-                    mv(s, pid, f, loc, l, k, &mut placed, true);
-                }
-                place_one(s, pid, f, loc);
-                let fnm = fname(s, f);
-                log_line(s, |_| { let names = picks.iter().map(|&x| lname(x)).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter to their own at {names}.", c.name, lname(loc)) });
-                return;
-            }
-            let (kin, _n, each, _extra, _r) = power_share(s, loc, f);
-            let extra = picked(&t.from);
-            let went: Vec<(Loc, i32)> = kin.iter().map(|&l| (l, each + if extra.contains(&Id::Loc(l)) { 1 } else { 0 })).filter(|x| x.1 > 0).collect();
-            for &(l, k) in &went {
+            let n = free_of(s, loc, f);
+            let picks: Vec<Loc> = picked(&t.from).iter().filter_map(|l| l.loc()).collect();
+            let odd = picked(&t.path);
+            let each = n / picks.len() as i32;
+            for &l in &picks {
+                let k = each + if odd.contains(&Id::Loc(l)) { 1 } else { 0 };
                 mv(s, pid, f, loc, l, k, &mut placed, true);
             }
             place_one(s, pid, f, loc);
             let fnm = fname(s, f);
-            log_line(s, |_| { let names = went.iter().map(|x| lname(x.0)).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter to their own at {names}.", c.name, lname(loc)) });
+            log_line(s, |_| { let names = picks.iter().map(|&x| lname(x)).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter to their own at {names}.", c.name, lname(loc)) });
         }
         Action::Chase => {
             let (f, start) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
@@ -1374,29 +1237,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let fnm = fname(s, f);
             log_line(s, |_| format!("{who}: {}: {n} {fnm} are drawn into {}.", c.name, lname(centre)));
         }
-        Action::Herd if s.options.dinner_bell => bell_act(s, pid, t, who),
-        Action::Herd => {
-            let (f, start) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
-            let path: Vec<Loc> = picked(&t.path).iter().map(|l| l.loc().unwrap()).collect();
-            let end = *path.last().unwrap();
-            let crashes = !factions_at(s, end).contains(&f);
-            let mut n = free_of(s, start, f);
-            take_tokens(s, start, f, n);
-            place_one(s, pid, f, start);
-            let stops: &[Loc] = if crashes { &path[..path.len() - 1] } else { &path[..] };
-            for &l in stops {
-                let k = if count_at(s, l) >= 2 { free_of(s, l, f) } else { tokens_of(s, l, f) };
-                take_tokens(s, l, f, k);
-                n += k;
-                place_one(s, pid, f, l);
-            }
-            add_tokens(s, end, f, n);
-            if crashes {
-                place_one(s, pid, f, end);
-            }
-            let fnm = fname(s, f);
-            log_line(s, |_| format!("{who}: {}: {n} {fnm} follow the trail {} {}.", c.name, if crashes { "and crash into" } else { "to" }, lname(end)));
-        }
+        Action::Herd => bell_act(s, pid, t, who),
         Action::Threat => {
             let (f, from, to) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap(), as_loc(t.to).unwrap());
             placed.push((to, f));
@@ -1417,9 +1258,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             s.board[b as usize].gate_loss = as_loc(t.losses);
             if let Some(p) = as_fac(t.payer) {
                 place_one(s, pid, p, a);
-                if s.options.gate_open {
-                    place_one(s, pid, p, b);
-                }
+                place_one(s, pid, p, b);
             }
             log_line(s, |_| format!("{who}: {} joins {} and {} for the rest of the round.", c.name, lname(a), lname(b)));
         }
@@ -1442,16 +1281,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             }
             log_line(s, |s| { let names = guests.iter().map(|g| fname(s, g.faction.fac().unwrap())).collect::<Vec<_>>().join(" and "); format!("{who}: {}: {names} come into {}.", c.name, lname(to)) });
         }
-        Action::Split if s.options.cross_plant => cross_act(s, pid, c, t, who),
-        Action::Split => {
-            let (f, from) = (as_fac(t.faction).unwrap(), as_loc(t.location).unwrap());
-            for &(to, n) in t.split.as_deref().unwrap_or(&[]) {
-                mv(s, pid, f, from, to.loc().unwrap(), n, &mut placed, false);
-            }
-            place_one(s, pid, f, from);
-            let fnm = fname(s, f);
-            log_line(s, |_| format!("{who}: {} turns {fnm} away from {}.", c.name, lname(from)));
-        }
+        Action::Split => cross_act(s, pid, c, t, who),
         Action::Favours => {
             if t.use_ == Some(Use::Sway) {
                 let at = picked(&t.from);
@@ -1600,7 +1430,7 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 }
                 s.players[me].hand.push(back);
                 log_line(s, |_| format!("{who}: {}: takes {} into their hand.", c.name, card(back).name));
-                if let (true, Some(f)) = (s.options.playbook_suit, card(back).suit) {
+                if let Some(f) = card(back).suit {
                     let f = f as Fac;
                     let gain = 2.min(s.players[me].supply);
                     s.players[me].supply -= gain;
@@ -1608,14 +1438,6 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                     let fnm = fname(s, f);
                     log_line(s, |_| format!("{who} gains {gain} sway with {fnm}."));
                 }
-            } else if let Some(Id::Card(copied)) = t.back {
-                // Theirs (D30): the card comes from another player's plays into your hand, to be played now as your own.
-                if let Some(i) = s.round_plays.iter().rposition(|x| x.pid != pid && x.card == copied) {
-                    s.round_plays.remove(i);
-                }
-                s.players[me].hand.push(copied);
-                s.copying = Some(copied);
-                log_line(s, |_| format!("{who}: {}: takes {} from the cards played this round, to play as their own.", c.name, card(copied).name));
             }
         }
         Action::Altar | Action::Terror | Action::Study => {

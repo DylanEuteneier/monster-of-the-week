@@ -36,7 +36,6 @@ pub fn target_to_value(factions: &F5, t: &Target) -> Value {
             Key::From => ("from", t.from.as_ref().map(|v| ids(factions, v))),
             Key::To => ("to", t.to.map(|x| Value::from(x.str(factions)))),
             Key::Path => ("path", t.path.as_ref().map(|v| ids(factions, v))),
-            Key::Split => ("split", t.split.as_ref().map(|v| Value::Object(v.iter().map(|(l, n)| (l.str(factions).to_string(), Value::from(*n))).collect()))),
             Key::Moves => ("moves", t.moves.as_ref().map(|v| Value::Array(v.iter().map(|g| json!({ "location": g.location.str(factions), "faction": g.faction.str(factions), "to": g.to.str(factions) })).collect()))),
             Key::Payer => ("payer", t.payer.map(|x| Value::from(x.str(factions)))),
             Key::Payers => ("payers", t.payers.as_ref().map(|v| ids(factions, v))),
@@ -64,7 +63,6 @@ pub fn target_key(t: &Target) -> String {
             Key::From => write!(out, "F{};", t.from.as_deref().unwrap_or(&[]).iter().map(id).collect::<Vec<_>>().join(",")),
             Key::To => write!(out, "t{:?};", t.to),
             Key::Path => write!(out, "P{};", t.path.as_deref().unwrap_or(&[]).iter().map(id).collect::<Vec<_>>().join(",")),
-            Key::Split => write!(out, "S{:?};", t.split),
             Key::Moves => write!(out, "M{:?};", t.moves),
             Key::Payer => write!(out, "y{:?};", t.payer),
             Key::Payers => write!(out, "Y{};", t.payers.as_deref().unwrap_or(&[]).iter().map(id).collect::<Vec<_>>().join(",")),
@@ -98,7 +96,6 @@ pub fn target_from_value(factions: &F5, v: &Value) -> Option<Target> {
             "from" => t.set_from(ids_of(factions, v)?),
             "to" => t.set_to(id_of(factions, v)?),
             "path" => t.set_path(ids_of(factions, v)?),
-            "split" => t.set_split(v.as_object()?.iter().map(|(l, n)| Some((Id::parse(l, factions)?, n.as_i64()? as i32))).collect::<Option<Vec<_>>>()?),
             "moves" => t.set_moves(v.as_array()?.iter().map(|g| Some(GroupMove { location: id_of(factions, &g["location"])?, faction: id_of(factions, &g["faction"])?, to: id_of(factions, &g["to"]).unwrap_or(Id::Empty) })).collect::<Option<Vec<_>>>()?),
             "payer" => t.set_payer(id_of(factions, v)?),
             "payers" => t.set_payers(ids_of(factions, v)?),
@@ -294,7 +291,6 @@ pub fn state_to_value(s: &GameState) -> Value {
     o.insert("passesInRow".into(), Value::from(s.passes_in_row));
     o.insert("opened".into(), Value::from(s.opened));
     o.insert("nextFirst".into(), s.next_first.map(|p| Value::from(s.seating[p as usize].as_str())).unwrap_or(Value::Null));
-    o.insert("copying".into(), s.copying.map(|c| Value::from(spec().cards[c as usize].id.as_str())).unwrap_or(Value::Null));
     if s.options.round_votes {
         o.insert("votes".into(), serde_json::json!({ "invaders": s.votes[0], "island": s.votes[1] }));
     }
@@ -407,7 +403,6 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
         turn: v["turn"].as_u64().unwrap_or(0) as usize,
         passes_in_row: v["passesInRow"].as_i64().unwrap_or(0) as i32,
         opened: v["opened"].as_bool().unwrap_or(false),
-        copying: card(&v["copying"]),
         votes: [v["votes"]["invaders"].as_i64().unwrap_or(0) as i32, v["votes"]["island"].as_i64().unwrap_or(0) as i32],
         last_close: v["lastClose"].as_array().filter(|a| a.len() == 4).map(|a| std::array::from_fn(|i| a[i].as_i64().unwrap_or(0) as i32)),
         round_plays,
@@ -427,7 +422,6 @@ pub fn choice_to_value(factions: &F5, c: &Choice) -> Value {
     let (kind, key): (&str, Option<&str>) = match c.kind {
         Kind::Mode => ("mode", None),
         Kind::Done => ("done", None),
-        Kind::Split => ("split", None),
         Kind::Location(k) => ("location", Some(match k { LocKey::Location => "location", LocKey::To => "to", LocKey::Path => "path", LocKey::From => "from", LocKey::Losses => "losses", LocKey::Land => "land" })),
         Kind::Group(k) => ("group", Some(match k { GroupKey::Group => "group", GroupKey::Move => "move" })),
         Kind::Faction(k) => ("faction", k.map(|k| match k { FacKey::Faction => "faction", FacKey::To => "to", FacKey::Payer => "payer", FacKey::Payers => "payers" })),
@@ -492,7 +486,6 @@ pub fn game_of(s: &GameState) -> Value {
     }).collect());
     let mut lean = json!({
         "phase": v["phase"], "round": v["round"], "rngState": v["rngState"], "seating": v["seating"], "factions": v["factions"], "supply": v["supply"],
-        "pass": v["pass"], "first": v["first"], "turn": v["turn"], "passesInRow": v["passesInRow"], "opened": v["opened"], "nextFirst": v["nextFirst"], "copying": v["copying"],
         // "growing": growth was removed (2026-11-07); null keeps the recorded hashes.
         "board": board, "players": players, "growing": Value::Null, "night": v["night"], "roundPlays": v["roundPlays"], "result": v["result"], "log": v["log"],
     });

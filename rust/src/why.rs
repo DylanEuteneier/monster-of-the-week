@@ -33,17 +33,17 @@ fn suit_place(ci: CardIx) -> &'static str {
 /// What a card needs of the board for its first pick, in words (the engine's own candidate filter decides it).
 fn board_words(a: Action) -> Option<&'static str> {
     Some(match a {
-        Action::Burst => "A group of 2 or more that can leave, with 2 or more places to scatter to",
-        Action::Rejoin => "A group with its own kind nearby to rejoin",
+        Action::Burst => "A group that can leave, with your sway within 2 steps of it",
+        Action::Rejoin => "A group with other groups of its faction to fall back to",
         Action::Chase => "A group that can leave, with somewhere to chase it",
-        Action::Herd => "A group that can leave, with a trail to follow",
-        Action::Split => "A group of 2 or more with 2 places next door it can enter",
+        Action::Herd => "A lone group, with another faction's group to answer the bell",
+        Action::Split => "A group that can leave, with somewhere just outside the cross's reach to flee to",
         Action::Showdown => "A lone group (no fight) where you have sway",
         Action::Control => "A fight where the machines can cut a faction down",
         Action::Raise => "A location with dead to raise",
         Action::Plough => "A fight whose sides can be ploughed out of it",
         Action::Well => "A location that can draw groups in",
-        Action::Gate => "An end that can be joined to another",
+        Action::Gate => "A first end that can be joined to another location",
         Action::Invite => "A location that can take a group in",
         Action::Altar | Action::Study | Action::Terror => "A location to mark",
         _ => return None,
