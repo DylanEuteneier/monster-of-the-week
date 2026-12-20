@@ -53,7 +53,7 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **Card text is already a heavy load.** Prefer a global rule to more card text (GR5, 2026-10-29).
 - **Watch the complexity of the cards as a whole.** Don't pile up edge cases in the rules to make a card stronger. Look to the core shared rules first, before changing cards again (2026-12-19).
 - **A strike helps its player gather sway** at the location where it concentrates a fight (2026-12-19).
-- **Moving a faction costs 1 sway with that faction, placed at the location it left,** more or less always: it's the requirement for making the move (2026-12-20). A card that concentrates monsters should also place sway at the fight, as long as that doesn't prove to restrict play (2026-12-20).
+- **Moving a faction costs 1 sway with that faction, placed at the location it left,** more or less always: it's the requirement for making the move (2026-12-20). It also places 1 where they land, for strikes and shifts alike (2026-12-20).
 - **Sway placement keeps feeding quiet places.** The growth that sway brings to quiet locations is liked, and an empty board is bad (2026-12-20).
 
 ## Tuning

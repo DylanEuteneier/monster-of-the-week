@@ -1416,7 +1416,7 @@
     {
       "id": "cross",
       "label": "Light of the Cross",
-      "description": "The designer's new draft of the Demons shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. Plant the cross on a group (principle 14: location reading, any group at a Demon location; faction reading, a Demon group anywhere); its reach is that location and its neighbours. Every group of that faction in reach is driven out to a location of its own just outside the reach, the planted one first (from a fight, half); 1 sway a group, from standing with the faction, where it left or where it lands; every group you can pay for and land must go. The rest hide: no card moves them until nightfall. Until nightfall no card moves that faction into the reach.",
+      "description": "The designer's new draft of the Demons shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. Plant the cross on a group (principle 14: location reading, any group at a Demon location; faction reading, a Demon group anywhere); its reach is that location and its neighbours. Every group of that faction in reach is driven out to a location of its own just outside the reach, the planted one first (from a fight, half); sway by the common rule, 1 where each group left and 1 where it lands; every group you can pay for and land must go. The rest hide: no card moves them until nightfall. Until nightfall no card moves that faction into the reach.",
       "default": "split",
       "choices": [
         {
@@ -1434,7 +1434,7 @@
     {
       "id": "drawAway",
       "label": "Draw Them Away",
-      "description": "Go Loud, the designer's new draft of the Undead shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. By principle 14 the target is any group at an Undead location, or an Undead group anywhere. Choose locations within 2 steps of it where you have sway, as many as you choose, and place 1 more sway at each (from standing with the faction moved). At two or more the whole group goes, even from a fight, split evenly among them (you place the odd ones); at one, half goes. Each landing gets at least 1 token.",
+      "description": "Go Loud, the designer's new draft of the Undead shift (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. By principle 14 the target is any group at an Undead location, or an Undead group anywhere. Choose locations within 2 steps of it where you have sway, as many as you choose; sway by the common rule, 1 where it left and 1 at each reached. At two or more the whole group goes, even from a fight, split evenly among them (you place the odd ones); at one, half goes. Each landing gets at least 1 token.",
       "default": "burst",
       "choices": [
         {
@@ -1493,7 +1493,7 @@
     {
       "id": "powerlines",
       "label": "Cut the Powerlines",
-      "description": "Cut the Powerlines aimed, the designer's draft (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured: you pick which of the faction's other groups the tokens join (at most as many as leave), spread 1 at a time among them; 1 sway at each group joined, none where the group left.",
+      "description": "Cut the Powerlines aimed, the designer's draft (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured: you pick which of the faction's other groups the tokens join (at most as many as leave), spread 1 at a time among them; sway by the common rule.",
       "default": "spread",
       "choices": [
         {
@@ -1509,32 +1509,9 @@
       ]
     },
     {
-      "id": "landing",
-      "label": "Where a move's sway goes",
-      "description": "A shared rule under test (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: a card that moves groups places 1 sway for each group that moves, where it lands, and none where it left. A strike's sway piles up at the fight it makes; a shift's spreads out. Each group's sway is paid from standing with its own faction. Marks, bids, The Gate and bringing a faction back are unchanged.",
-      "default": "both",
-      "choices": [
-        {
-          "id": "both",
-          "label": "Where they leave and reach",
-          "description": "1 sway at each location tokens leave or reach (D23 rule 4)."
-        },
-        {
-          "id": "land",
-          "label": "Where each group lands",
-          "description": "The rule under test (H.0)."
-        },
-        {
-          "id": "common",
-          "label": "Where they leave and reach, the new drafts too",
-          "description": "Ring the Dinner Bell, Cut the Powerlines aimed, Go Loud and Plant the cross lose their exceptions and follow the common rule: 1 sway at each location tokens leave or reach (H.0, 2026-12-20)."
-        }
-      ]
-    },
-    {
       "id": "bait",
       "label": "Bait the Herd",
-      "description": "Ring the Dinner Bell in Bait the Herd's place (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: the bell rings at a lone group, and each group of one other faction that you choose, anywhere on the island, sends 1 token there. Location reading: a lone group at an Undead location, any other faction called. Faction reading: another faction's lone group anywhere, the Undead called. 1 sway where each token leaves, from standing with the faction called; none at the bell.",
+      "description": "Ring the Dinner Bell in Bait the Herd's place (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: the bell rings at a lone group, and each group of one other faction that you choose, anywhere on the island, sends 1 token there. Location reading: a lone group at an Undead location, any other faction called. Faction reading: another faction's lone group anywhere, the Undead called. Sway by the common rule: 1 where each token leaves and 1 at the bell.",
       "default": "trail",
       "choices": [
         {

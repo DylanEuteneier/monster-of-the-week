@@ -277,11 +277,6 @@ pub fn mv(s: &mut GameState, pid: Pid, f: Fac, from: Loc, to: Loc, count: i32, p
     n
 }
 
-/// The sway a move places where a group leaves: 1, or none when sway lands with the groups (`landing=land`).
-pub fn leave_sway(s: &GameState) -> i32 {
-    if s.options.sway_lands { 0 } else { 1 }
-}
-
 /// Place 1 of the player's sway at a location, from standing with a faction (if they have it).
 pub fn place_one(s: &mut GameState, pid: Pid, f: Fac, loc: Loc) {
     if s.players[pid as usize].standing[f as usize] <= 0 {
