@@ -2829,6 +2829,13 @@ The page a player sees. It is one script with no framework and no build step.
 - **Who is thinking (designer, 2026-10-28):** the bar says whom the table waits on and what for, with animated dots: a bot "is picking a card", "choosing a play", "choosing where it grows" or "deciding at nightfall"; people are waited for; a move being sent says so.
 - **The region is lit (designer):** while targeting a card that acts on a whole region (Lock Down the Town, Reroute the Power Grid, Reprogram the Traffic Lights' location reading, Open the Pit) or on the neighbouring regions (Draw a Summoning Circle), hovering a candidate location lights every location the card will touch, in the hexes' hover art. Regions stay in the rules as geography that cards refer to (D19); the tutorial says briefly what a region is next to a location.
 
+#### Where the next click is
+
+- **Every click shows its next step (designer, 2026-12-20):** picking a card must never look as if nothing happened. On the card, the rows to choose from turn gold and breathe while the rest of it steps back; on the island and in the faction rows, what can be clicked breathes in light and everything else darkens. Only the light changes.
+- **Brought into view:** when the next targets are off the screen, a desktop scrolls to them (on a laptop the island starts below the fold). A phone never scrolls by itself; the prompt carries a button ("On the island", "In the faction rows") that goes there.
+- **One playable reading is picked for you:** if only one of a suited card's two readings has a target, clicking the card chooses it and lights the board at once. With neither, the no-effect button is the one lit.
+- **The prompt** wraps to two lines rather than being cut off, and blinks when the step changes.
+
 #### The presence gauge and the trophy tab
 
 - **Presence as a gauge (designer):** total presence is a bar at the top of the island, labelled as the monsters on the island, with the threshold marked; the bar turns red when presence is past the mark. It replaces the line of text above the factions. The table and the tutorial speak of presence as monster tokens on the board (designer).

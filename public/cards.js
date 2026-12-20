@@ -135,7 +135,7 @@ function laidOut(c, o, k) {
   };
   const markOf = (/** @type {string} */ m) => NOUNS[m]?.svg ?? '';
   const target = c.suit
-    ? `<div class="lay-target"><div class="lay-label">Target: ${esc(l.target)}</div>${reading('location')}${reading('faction')}</div>`
+    ? `<div class="lay-target"><div class="lay-label">${o.next ? 'Pick one · ' : ''}Target: ${esc(l.target)}</div>${reading('location')}${reading('faction')}</div>`
     : l.uses
       ? `<div class="lay-target"><div class="lay-label">${l.uses.length > 1 ? 'Choose one' : 'Target'}</div>${l.uses.map((/** @type {any} */ u) => {
         // While a use is being picked, each one you can pay for is a button; one you can't is struck through.

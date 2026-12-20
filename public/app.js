@@ -102,6 +102,8 @@ const ui = {
   /** the target before each pick, so Back undoes one step at a time */
   /** @type {import('./rules.js').Target[]} */
   undo: [],
+  /** The step leadOn last brought into view. */
+  ledTo: '',
   /** A count being chosen (a pick the rules take again at once): the target before it, what was picked, how many, the most.
    * @type {{ before: import('./rules.js').Target, action: string, location: string, faction: string, n: number, max: number } | null} */
   stepper: null,
@@ -505,7 +507,7 @@ function currentChoice(t = ui.target) {
 /**
  * What can be clicked on the board and the faction table right now: places,
  * groups (a faction at a location) and factions. While a suit card's reading
- * is still open, both readings' candidates show at once and the click decides.
+ * is still open nothing here lights: the next click is on the card.
  */
 /** A marking card's group step (Spill Blood on the Altar, Study the Bodies): the location is the target, the group only says who pays. @param {ReturnType<typeof currentChoice>} c */
 const marking = (c) => !!c && c.kind === 'group' && c.key === 'move' && !!ui.choosing && ['altar', 'study'].includes(String(cardById(ui.choosing).action));
@@ -618,6 +620,37 @@ function presenceGauge(total, threshold, rounds, votes) {
       <span class="gauge-value"><b>${total}</b></span>
     </div>
     ${note}`;
+}
+
+/**
+ * Where the next click is, brought into view (2026-12-20): when a step's targets change and some are off the screen,
+ * a desktop scrolls to them; a phone never scrolls by itself (designer, 2026-10-31), so its prompt's button does it.
+ * The prompt blinks once, so a click always shows something happening.
+ * @param {boolean} [asked]  the button was pressed
+ */
+function leadOn(asked = false) {
+  const view = ui.view;
+  const mine = !!view && ((view.phase === 'play' && view.toAct === view.you && !!(ui.choosing || ui.returning)) || (view.phase === 'night' && view.night?.player === view.you));
+  const lit = mine ? picks() : { spots: [], groups: [], factions: [] };
+  const key = mine ? JSON.stringify([ui.choosing, ui.returning?.card, ui.target, lit]) : '';
+  const fresh = key !== ui.ledTo;
+  ui.ledTo = key;
+  $('board').classList.toggle('is-picking', !!(lit.spots.length || lit.groups.length || lit.factions.length));
+  $('factions').classList.toggle('is-picking', !!lit.factions.length);
+  if (!key || (!fresh && !asked)) return;
+  for (const t of document.querySelectorAll('#phase .bar-text')) { t.classList.remove('is-fresh'); void /** @type {HTMLElement} */ (t).offsetWidth; t.classList.add('is-fresh'); }
+  if (!asked && globalThis.matchMedia?.('(max-width: 600px), (hover: none) and (pointer: coarse)').matches) return;
+  const els = [...document.querySelectorAll(lit.factions.length ? '#factions .faction-row.is-candidate' : '#board .board-tile:has(.is-candidate)')];
+  if (!els.length) return;
+  const boxes = els.map((x) => x.getBoundingClientRect());
+  const top = Math.min(...boxes.map((b) => b.top)), bottom = Math.max(...boxes.map((b) => b.bottom));
+  // The room between the top of the window and the resting hand.
+  const bar = $('dock').getBoundingClientRect();
+  const floor = getComputedStyle($('dock')).position === 'fixed' ? bar.top - 90 : globalThis.innerHeight;
+  if (!asked && top >= 60 && bottom <= floor) return;
+  const room = floor - 60;
+  const by = bottom - top <= room ? (top + bottom) / 2 - (60 + room / 2) : top - 60;
+  globalThis.scrollBy({ top: by, behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function renderBoard() {
@@ -1044,6 +1077,12 @@ function unsuitedSteps(action, choice) {
   return n ? `${n} moved to ${to}: click it again for 1 more (up to ${left} more), or Done` : `Click ${to} to move 1 of your sway there; again for each more (up to ${left})`;
 }
 
+/** The readings of a suited card that have something to target now. @param {string} id */
+function playable(id) {
+  const view = view0();
+  return /** @type {('location' | 'faction')[]} */ (['location', 'faction']).filter((mode) => { const c = nextChoice(/** @type {any} */ (view), view.you, id, { mode }); return c.kind === 'done' || ('options' in c && c.options.length > 0); });
+}
+
 /** Building a card's target: the bar names the step in a few words. @param {string} cardId */
 function renderTargeting(cardId) {
   const choice = /** @type {NonNullable<ReturnType<typeof currentChoice>>} */ (currentChoice());
@@ -1081,8 +1120,7 @@ function renderTargeting(cardId) {
   // A step with no candidates: say so, and point at playing it for no effect.
   const none = 'options' in choice && choice.options.length === 0 && !('optional' in choice && choice.optional);
   const view = /** @type {PlayerView} */ (ui.view);
-  const hasOptions = (/** @type {'location' | 'faction'} */ mode) => { const c = nextChoice(/** @type {any} */ (view), view.you, cardId, { mode }); return c.kind === 'done' || ('options' in c && c.options.length > 0); };
-  const empty = card.suit && card.action ? /** @type {('location' | 'faction')[]} */ (['location', 'faction']).filter((m) => !hasOptions(m)) : [];
+  const empty = card.suit && card.action ? /** @type {('location' | 'faction')[]} */ (['location', 'faction']).filter((m) => !playable(cardId).includes(m)) : [];
 
   // Steal Their Playbook as the last card in hand (designer, 2026-10-29): it can only be discarded.
   if (cardId === 'playbook' && view.me.hand.length === 1) {
@@ -1093,8 +1131,8 @@ function renderTargeting(cardId) {
   }
   // Every prompt says where the next click is (designer, 2026-10-31): on the card, on the island, in the faction rows,
   // or the buttons beside it.
-  const where = choice.kind === 'faction' ? 'in the faction rows' : choice.kind === 'location' || choice.kind === 'group' ? 'on the island' : '';
-  const said = choice.kind === 'mode' ? (empty.length === 2 ? 'Nothing to target: play it for no effect with ⊘' : 'Pick a reading on the card: its location or faction row') : none ? 'Nothing to target: play it for no effect with ⊘' : words;
+  const where = choice.kind === 'faction' ? 'In the faction rows' : choice.kind === 'location' || choice.kind === 'group' ? 'On the island' : '';
+  const said = choice.kind === 'mode' ? (empty.length === 2 ? 'Nothing to target: play it for no effect with ⊘' : 'Pick how to play it: one of the gold rows on the card') : none ? 'Nothing to target: play it for no effect with ⊘' : words;
   const st = ui.stepper;
   if (st) {
     // A count: how many, then Confirm.
@@ -1104,14 +1142,15 @@ function renderTargeting(cardId) {
     handAction('step-confirm', { label: 'Confirm', primary: true });
     handAction('step-cancel', { label: 'Cancel', tip: 'Undo this pick' });
   } else {
-    step('turn', `${esc(said)}${where && !none && !/island|faction rows/.test(said) ? ` <span class="bar-where">${where}</span>` : ''}`, arrows);
+    step('turn', esc(said), `${where && !none ? `<button class="bar-btn bar-where" data-action="show-targets" title="Show me where">${where}</button>` : ''}${arrows}`);
     if ((choice.kind === 'location' || choice.kind === 'group' || choice.kind === 'faction') && 'optional' in choice && choice.optional) handAction('skip', { label: doneLabel(card.action) });
-    handAction('target-none', { tip: 'Play it for no effect' });
+    const dead = none || empty.length === 2;
+    handAction('target-none', { primary: dead, tip: 'Play it for no effect' });
     handAction('back', { tip: ui.undo.length ? 'Undo the last pick' : 'Put the card down' });
   }
   // A reading with nothing to target says what it needs, on the card.
   const why = Object.fromEntries(empty.map((m) => [m, readingConditions(/** @type {any} */ (view), view.you, cardId, m)]).filter(([, c]) => c));
-  toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty, why } : { dim: true })), false);
+  toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit && empty.length < 2, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty, why } : { dim: true })), false);
 }
 
 function renderNight() {
@@ -1247,6 +1286,7 @@ function render() {
   const focus = hintFocus();
   const fk = focus ? `${focus.card}|${JSON.stringify(focus.target)}` : '';
   if (fk !== hintFocusAsked) { hintFocusAsked = fk; requestHint(); }
+  leadOn();
 }
 
 // ---------------------------------------------------------------------------
@@ -1828,6 +1868,7 @@ function onClick(event) {
   const view = ui.view;
   const card = target.dataset.card ?? '';
   if (action === 'ask-hint') return requestHint(true);
+  if (action === 'show-targets') return leadOn(true);
   if (action === 'results') { renderEndSummary(); $('end-overlay').hidden = false; return; }
   if (action === 'pick') return sendMove({ type: 'pick', keep: ui.keep.slice() });
   if (action === 'sway') {
@@ -2156,6 +2197,11 @@ function onCardClick(event) {
     if (currentChoice()?.kind === 'done') {
       ui.choosing = null;
       return sendMove({ type: 'play', card: id, use: 'action', target: {} });
+    }
+    // Only one of its two readings can be played: that one is picked for you, so the click lights the board at once.
+    if (currentChoice()?.kind === 'mode') {
+      const open = playable(id);
+      if (open.length === 1) ui.target = { mode: open[0] };
     }
     return render();
   }

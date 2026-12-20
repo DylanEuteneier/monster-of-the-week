@@ -679,9 +679,9 @@ button.card-opt:hover { background: #f6cca1; }
 .dock.is-turn { border-top-color: var(--color-accent); background: color-mix(in oklab, var(--color-panel-2), var(--color-accent) 12%); }
 .bar-mine { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 /* The options repeated under the hand: phones only. */
-.bar-below { display: none; }
-.bar-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; overflow: hidden; }
-.bar-text { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bar-step.bar-below { display: none; }
+.bar-step { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; overflow: hidden; }
+.bar-text { font-size: 13px; line-height: 1.25; max-height: 2.5em; overflow: hidden; min-width: 0; }
 /* The bar's status: who, as a static label, then what as a live chip (deciding: dots; then the move itself). */
 .bar-who { color: var(--color-muted); }
 .bar-chip { display: inline-block; padding: 1px 8px; border: 2px solid var(--color-border); background: var(--color-panel-2); color: var(--color-text); }
@@ -718,8 +718,21 @@ button.card-opt:hover { background: #f6cca1; }
 .why-title { font-weight: 600; }
 .why-close { position: absolute; top: 2px; right: 4px; border: 0; background: none; font-size: 16px; cursor: pointer; color: inherit; }
 .dock.is-turn .bar-text { color: var(--color-accent); }
-/* Where the next click is, after a prompt: a small tag (on the island, in the faction rows). */
-.bar-where { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+/* Where the next click is, after a prompt: a button that brings it into view. */
+.bar-where { flex: none; white-space: nowrap; }
+.bar-text.is-fresh { animation: tell 500ms ease-out; }
+@keyframes tell { from { color: var(--color-text); text-shadow: 0 0 8px var(--color-accent); } }
+/* The next click, unmissable (2026-12-20): what can be clicked breathes in light, and the rest of its board, table or
+   card steps back. Only the light changes: no borders move, and nothing draws outside the art. */
+@keyframes beckon { from { filter: brightness(1); } to { filter: brightness(1.14); } }
+#board.is-picking .board-tile:not(:has(.is-candidate)):not(:has(.hex.is-hovered)) { filter: brightness(0.5) saturate(0.7); }
+#board.is-picking .hex.is-candidate, #board.is-picking .token.is-candidate, #factions.is-picking .faction-row.is-candidate, .bar-btn.is-primary { animation: beckon 700ms ease-in-out infinite alternate; }
+@keyframes beckon-card { from { filter: brightness(0.94); } to { filter: brightness(1.1); } }
+.hand .lay-row.is-next:not(.is-empty), .hand .card-opt.is-next:not(.is-empty) { animation: beckon-card 700ms ease-in-out infinite alternate; }
+#board.is-picking .board-tile, #factions .faction-row { transition: filter 200ms ease; }
+#factions.is-picking .faction-row:not(.is-candidate):not(.faction-head) { filter: brightness(0.6) saturate(0.7); }
+.card-needs-reading .lay-top, .card-needs-reading .lay-specifics, .card-needs-reading .lay-flavour { opacity: 0.35; }
+@media (prefers-reduced-motion: reduce) { #board .is-candidate, #factions .is-candidate, .hand .is-next, .bar-btn.is-primary, .bar-text.is-fresh { animation: none !important; } }
 .bar-actions { display: flex; gap: 6px; flex: none; }
 .bar-btn { padding: 3px 10px; font-size: 12px; cursor: pointer; background: var(--color-cell); color: var(--color-text); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 .bar-btn:hover:not(:disabled) { border-color: var(--color-accent); }
@@ -901,7 +914,7 @@ button.card-opt:hover { background: #f6cca1; }
 .gauge-value { font-family: var(--font-display); font-size: 16px; min-width: 2ch; }
 .gauge-value b { font-weight: 400; }
 .gauge-note { margin-bottom: var(--space-2); }
-.gauge-votes { color: var(--ink); white-space: nowrap; }
+.gauge-votes { color: var(--color-text); white-space: nowrap; }
 
 /* ---------------------------------------------------------------------------
    Moving pieces (motion.js, catalogue 2 and 4): every token and cube that
@@ -1158,12 +1171,12 @@ button.card-opt:hover { background: #f6cca1; }
   /* The bar: a section with the step on its own line. */
   .dock { position: static; height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
     border: var(--border); border-left: 0; border-right: 0; }
-  .bar-step { flex: 1 1 100%; justify-content: flex-start; overflow: visible; min-width: 0; max-width: 100%; }
+  .bar-step { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; overflow: visible; min-width: 0; max-width: 100%; }
   /* Many options: the buttons wrap to their own row and scroll sideways there, one line, never off the screen. */
   .bar-step .bar-actions { min-width: 0; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; padding: 0 2px 4px 0; scrollbar-width: thin; }
   .bar-step .bar-actions:empty { display: none; }
   .bar-step .bar-btn { flex: none; white-space: nowrap; }
-  .bar-text { white-space: normal; }
+  .bar-text { max-height: none; }
 
   /* The hand: every card in full, in a grid. */
   .hand { position: static; height: auto; padding: var(--space-3); background: var(--color-panel); pointer-events: auto; }
@@ -1254,7 +1267,7 @@ button.lay-row:hover, .lay-card button.card-opt:hover { background: #f6cca1; }
 button.lay-row { width: 100%; padding: 0; text-align: left; font: inherit; color: inherit; }
 .lay-row.is-on { background: var(--color-accent); outline: 2px solid var(--ink); outline-offset: 1px; }
 .lay-row.is-off { opacity: 0.45; }
-.lay-row.is-next { background: #fff2c2; }
+.lay-row.is-next { background: var(--color-accent); }
 .lay-row.is-empty { opacity: 0.5; text-decoration: line-through; }
 /* The hint's way to play a card: its reading or use row, or its sway button, ringed in the hint's cyan. */
 .lay-row.is-suggested, .lay-row.is-hint-next { outline: var(--line) solid var(--color-link); outline-offset: 1px; box-shadow: 0 0 0 4px rgb(61 195 216 / 0.35); }

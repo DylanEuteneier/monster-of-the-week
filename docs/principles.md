@@ -87,3 +87,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - The tutorial is clean and concise, uses as many visual aids and real game assets as it can, and holds to teaching targets drawn from research on teaching board games and teaching in general (2026-12-20; the targets are in the design document, F.18). What's cut from the front is fleshed out in the first round (2026-12-20).
 - **No questions in the tutorial:** it shows and tells, and never quizzes the learner (2026-12-20). The loop's focused step has its own moving visual aid, swapped for the next step's when moving on (2026-12-20).
 - Winning is taught inside the five-step loop screen, not on screens of its own before it; refine that screen rather than add others (2026-12-20).
+- After every click on a card, the next step is obvious: what to click next is strongly highlighted and on screen, so a click never looks as if it had no effect (2026-12-20).
