@@ -396,7 +396,7 @@ fn bell_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> {
     if from.is_empty() || !all_distinct(&from) || from.iter().any(|&l| !matches!(l, Id::Loc(x) if open.contains(&x))) {
         return e("Choose which of its groups answer, each once (from a fight, only one with 2 or more tokens).");
     }
-    if s.options.sway_required && standing(s, pid, f) < from.len() as i32 { e("You need the sway for every group that answers: 1 where each token leaves (all or nothing).") } else { None }
+    if s.options.sway_required && standing(s, pid, f) < from.len() as i32 + s.options.sway_common as i32 { e("You need the sway for every group that answers (all or nothing).") } else { None }
 }
 
 fn bell_act(s: &mut GameState, pid: Pid, t: &Target, who: &str) {
@@ -412,6 +412,9 @@ fn bell_act(s: &mut GameState, pid: Pid, t: &Target, who: &str) {
             let at = if s.options.sway_lands { bell } else { l };
             place_one(s, pid, f, at);
         }
+    }
+    if n > 0 && s.options.sway_common {
+        place_one(s, pid, f, bell);
     }
     let fnm = fname(s, f);
     log_line(s, |_| format!("{who}: Ring the Dinner Bell: {n} {fnm} shamble in to {} (from {}).", lname(bell), from.iter().map(|&l| lname(l)).collect::<Vec<_>>().join(", ")));
@@ -591,6 +594,9 @@ fn loud_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> {
     if n < to.len() as i32 || n <= 0 {
         return Some("Each location gets at least 1 token: not more locations than tokens going (at one, half the group).".into());
     }
+    if s.options.sway_common && s.options.sway_required && standing(s, pid, f) < to.len() as i32 + 1 {
+        return Some("You need the sway to pay where it leaves and at every location reached (all or nothing).".into());
+    }
     None
 }
 
@@ -605,6 +611,9 @@ fn loud_act(s: &mut GameState, pid: Pid, c: &Card, t: &Target, who: &str) {
     for (i, l) in to.iter().enumerate() {
         let count = each + if (i as i32) < extra { 1 } else { 0 };
         went += mv(s, pid, f, loc, l.loc().unwrap(), count, &mut placed, true);
+    }
+    if went > 0 && s.options.sway_common {
+        place_one(s, pid, f, loc);
     }
     let fnm = fname(s, f);
     log_line(s, |_| format!("{who}: {}: the {fnm} at {} come apart toward the noise ({went} to {}).", c.name, lname(loc), to.iter().map(|l| lname(l.loc().unwrap())).collect::<Vec<_>>().join(", ")));
@@ -650,7 +659,7 @@ pub fn cross_need(s: &GameState, pid: Pid, loc: Loc, f: Fac) -> usize {
         return 0;
     }
     let open = ring.iter().filter(|&&l| can_enter(s, l, f)).count();
-    let cost = s.options.sway_per_move.max(1);
+    let cost = s.options.sway_per_move.max(1) + s.options.sway_common as i32;
     let budget = if s.options.sway_required { (standing(s, pid, f) / cost).max(0) as usize } else { usize::MAX };
     groups.len().min(open).min(budget)
 }
@@ -699,8 +708,10 @@ fn cross_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> 
     if moves.len() != need {
         return Some(format!("Every group you can pay for and land must go: {need}."));
     }
-    let at_ok = |m: &GroupMove, p: Id| p == m.to || (p == m.location && !s.options.sway_lands);
-    if (pays.len() != moves.len() && !(s.options.sway_lands && pays.is_empty())) || moves.iter().zip(pays).any(|(m, &p)| !at_ok(m, p)) {
+    // A shared rule under test says where the sway goes, so there's nothing to pick.
+    let fixed = s.options.sway_lands || s.options.sway_common;
+    let at_ok = |m: &GroupMove, p: Id| p == m.to || (p == m.location && !fixed);
+    if (pays.len() != moves.len() && !(fixed && pays.is_empty())) || moves.iter().zip(pays).any(|(m, &p)| !at_ok(m, p)) {
         return e("Pay 1 for each group, where it left or where it lands.");
     }
     None
@@ -730,6 +741,9 @@ fn cross_act(s: &mut GameState, pid: Pid, c: &Card, t: &Target, who: &str) {
         if k > 0 {
             s.players[pid as usize].standing[f as usize] -= k;
             s.board[at as usize].sway.add(pid, k);
+        }
+        if s.options.sway_common {
+            place_one(s, pid, f, a);
         }
     }
     for &z in &zone {
@@ -944,7 +958,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 if odd.len() as i32 != n % k || !all_distinct(&odd) || odd.iter().any(|l| !picks.contains(l)) {
                     return Some(format!("Choose {} of the groups you picked to get one more token each.", n % k));
                 }
-                return if req && standing(s, pid, f) < k { e("You need the sway for every group joined: 1 on each (all or nothing).") } else { None };
+                return if req && standing(s, pid, f) < k + s.options.sway_common as i32 { e("You need the sway for every group joined: 1 on each (all or nothing).") } else { None };
             }
             let to = picked(&t.from);
             if to.len() as i32 != extra || !all_distinct(&to) || to.iter().any(|&l| !matches!(l, Id::Loc(x) if kin.contains(&x))) {
@@ -1417,6 +1431,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 for &l in &picks {
                     let k = each + if odd.contains(&Id::Loc(l)) { 1 } else { 0 };
                     mv(s, pid, f, loc, l, k, &mut placed, true);
+                }
+                if s.options.sway_common {
+                    place_one(s, pid, f, loc);
                 }
                 let fnm = fname(s, f);
                 log_line(s, |_| { let names = picks.iter().map(|&x| lname(x)).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter to their own at {names}.", c.name, lname(loc)) });

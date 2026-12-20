@@ -220,6 +220,8 @@ pub struct Options {
     pub dinner_bell: bool,
     /// Sway lands with the groups (the designer's shared rule under test): 1 for each group moved, where it lands, none where it left.
     pub sway_lands: bool,
+    /// The four redesigned movement cards follow the common rule too (D23 rule 4): 1 sway at each location left or reached.
+    pub sway_common: bool,
     /// Take Control: each sway spent takes 1 token per card in hand, itself included (variant control=price; the designer's seed, 2026-12-19).
     pub control_price: bool,
     /// Study the Bodies pays second claim too: whoever takes a pile also takes 1 from the other (variant study=either; the designer's pick, 2026-12-19).
@@ -300,6 +302,7 @@ impl Options {
             power_pick: get("powerlines") == "pick",
             dinner_bell: get("bait") == "bell",
             sway_lands: get("landing") == "land",
+            sway_common: get("landing") == "common",
             control_price: get("control") == "price",
             study_either: get("study") == "either",
             playbook_suit: get("playbook") == "suit",

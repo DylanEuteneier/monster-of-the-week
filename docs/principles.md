@@ -53,6 +53,7 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **Card text is already a heavy load.** Prefer a global rule to more card text (GR5, 2026-10-29).
 - **Watch the complexity of the cards as a whole.** Don't pile up edge cases in the rules to make a card stronger. Look to the core shared rules first, before changing cards again (2026-12-19).
 - **A strike helps its player gather sway** at the location where it concentrates a fight (2026-12-19).
+- **An empty board is bad** (2026-12-20).
 
 ## Tuning
 

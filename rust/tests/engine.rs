@@ -953,8 +953,10 @@ fn whole_games_with_ring_the_dinner_bell_play_to_the_end() {
 
 /// Two other factions, a location of the archetype with three neighbours, and those neighbours.
 fn landing_table(arch: &str, extra: &[(&str, &str)]) -> (GameState, String, String, String, Vec<String>) {
-    let mut opts = vec![("landing", "land")];
-    opts.extend_from_slice(extra);
+    let mut opts = extra.to_vec();
+    if !extra.iter().any(|o| o.0 == "landing") {
+        opts.push(("landing", "land"));
+    }
     let s = clear(&game_opts(1, &opts));
     let own = of_arch(&s, arch);
     let others: Vec<String> = factions(&s).into_iter().filter(|x| *x != own).collect();
@@ -1116,11 +1118,77 @@ fn sway_landing_with_the_groups_a_shift_spreads_it_and_leaves_none_behind() {
 }
 
 #[test]
+fn the_redesigned_movement_cards_on_the_common_rule_pay_where_groups_leave_and_where_they_land() {
+    let at_sway = |after: &Value, l: &str| after["board"][l]["sway"]["ann"].as_i64().unwrap_or(0);
+    let table = |arch: &str, card: (&str, &str)| landing_table(arch, &[("landing", "common"), card]);
+    let sway = |s: &GameState, f: &str, n: i64| edit(s, |v| v["players"]["ann"]["standing"][f] = json!(n));
+
+    // Ring the Dinner Bell: two groups answer, so 1 where each left and 1 at the bell.
+    let (s0, f, g, at, near) = table("undead", ("bait", "bell"));
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&g, 2)]);
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 1)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&f, 2)]);
+        v["players"]["ann"]["standing"][&f] = json!(3);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "from": [near[0], near[1]] });
+    assert_eq!(check(&s, "ann", "bait-trail", t.clone()), None);
+    assert!(check(&sway(&s, &f, 2), "ann", "bait-trail", t.clone()).is_some(), "all or nothing");
+    let after = preview(&s, "ann", "bait-trail", t);
+    assert_eq!((at_sway(&after, &at), at_sway(&after, &near[0]), at_sway(&after, &near[1]), sway_on(&after)), (1, 1, 1, 3));
+
+    // Cut the Powerlines, aimed: 1 where it left, 1 at each group joined.
+    let (s0, f, _, at, near) = table("sentients", ("powerlines", "pick"));
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 2)]);
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 1)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&f, 1)]);
+        v["players"]["ann"]["standing"][&f] = json!(3);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "from": [near[0], near[1]], "path": [] });
+    assert_eq!(check(&s, "ann", "cut-powerlines", t.clone()), None);
+    assert!(check(&sway(&s, &f, 2), "ann", "cut-powerlines", t.clone()).is_some());
+    let after = preview(&s, "ann", "cut-powerlines", t);
+    assert_eq!((at_sway(&after, &at), at_sway(&after, &near[0]), at_sway(&after, &near[1]), sway_on(&after)), (1, 1, 1, 3));
+
+    // Go Loud: 1 where it left, 1 more at each place it reaches (where you already had 1).
+    let (s0, f, _, at, near) = table("undead", ("drawAway", "loud"));
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 2)]);
+        v["board"][&near[0]]["sway"]["ann"] = json!(1);
+        v["board"][&near[1]]["sway"]["ann"] = json!(1);
+        v["players"]["ann"]["standing"][&f] = json!(3);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "from": [near[0], near[1]] });
+    assert_eq!(check(&s, "ann", "draw-away", t.clone()), None);
+    assert!(check(&sway(&s, &f, 2), "ann", "draw-away", t.clone()).is_some());
+    let after = preview(&s, "ann", "draw-away", t);
+    assert_eq!((at_sway(&after, &at), at_sway(&after, &near[0]), at_sway(&after, &near[1]), sway_on(&after)), (1, 2, 2, 5));
+
+    // Plant the cross: each group driven out costs 2, 1 at each end, and nobody picks an end.
+    let (s0, f, _, at, _) = table("demonic", ("cross", "plant"));
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 2)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let ask = json!({ "mode": "location", "location": at, "faction": f, "moves": [{ "location": at, "faction": f, "to": "" }] });
+    let land = choice(&s, "ann", "light-cross", ask)["options"][0].as_str().unwrap().to_string();
+    let t = json!({ "mode": "location", "location": at, "faction": f, "moves": [{ "location": at, "faction": f, "to": land }] });
+    assert_eq!(choice(&s, "ann", "light-cross", t.clone())["kind"], "done");
+    assert_eq!(check(&s, "ann", "light-cross", t.clone()), None);
+    assert!(check(&sway(&s, &f, 1), "ann", "light-cross", t.clone()).is_some());
+    let after = preview(&s, "ann", "light-cross", t);
+    assert_eq!((at_sway(&after, &at), at_sway(&after, &land), sway_on(&after)), (1, 1, 2));
+}
+
+#[test]
 fn whole_games_with_sway_landing_with_the_groups_play_to_the_end() {
     let drafts = [("landing", "land"), ("cross", "plant"), ("drawAway", "loud"), ("gate", "open"), ("powerlines", "pick"), ("bait", "bell"), ("control", "price"), ("study", "either"), ("playbook", "suit")];
     for seed in 1..4 {
         assert_eq!(play_out(&game_opts(seed, &[("landing", "land")]), seed as u64).phase, Phase::Ended);
         assert_eq!(play_out(&game_opts(seed, &drafts), seed as u64).phase, Phase::Ended);
+        let common: Vec<(&str, &str)> = [("landing", "common")].into_iter().chain(drafts[1..].iter().copied()).collect();
+        assert_eq!(play_out(&game_opts(seed, &common), seed as u64).phase, Phase::Ended);
     }
 }
 

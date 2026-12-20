@@ -1523,6 +1523,11 @@
           "id": "land",
           "label": "Where each group lands",
           "description": "The rule under test (H.0)."
+        },
+        {
+          "id": "common",
+          "label": "Where they leave and reach, the new drafts too",
+          "description": "Ring the Dinner Bell, Cut the Powerlines aimed, Go Loud and Plant the cross lose their exceptions and follow the common rule: 1 sway at each location tokens leave or reach (H.0, 2026-12-20)."
         }
       ]
     },
