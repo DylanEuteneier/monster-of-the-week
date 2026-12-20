@@ -1086,7 +1086,12 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-reel > * { grid-area: 1 / 1; position: relative; width: var(--w); height: var(--h); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s linear 260ms; }
 .tut-steps[data-stage="1"] .tut-reel > [data-s="1"], .tut-steps[data-stage="2"] .tut-reel > [data-s="2"], .tut-steps[data-stage="3"] .tut-reel > [data-s="3"], .tut-steps[data-stage="4"] .tut-reel > [data-s="4"], .tut-steps[data-stage="5"] .tut-reel > [data-s="5"], .tut-steps[data-stage="6"] .tut-reel > [data-s="6"], .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] { opacity: 1; visibility: visible; transition: opacity 260ms ease 120ms, visibility 0s; }
 .tut-p { position: absolute; white-space: nowrap; line-height: 1.2; }
-.tut-reel-card { display: block; zoom: 0.4; white-space: normal; }
+.tut-reel > :nth-child(n+3) { top: 11px; }
+.tut-reel-card { display: block; zoom: 0.36; white-space: normal; }
+/* The faction's row and your places in it: the sway a card brings lands here, and is paid onto the board from here. */
+.tut-reel-row { display: flex; align-items: center; gap: 6px; width: var(--w); height: 34px; padding: 0 4px; background: var(--color-panel-2); border: var(--border); font-size: 12px; }
+.tut-reel-row .tut-op { font-size: 10px; }
+.tut-reel-slot { display: block; width: 17px; height: 17px; background: var(--color-cell); border: 1px solid var(--color-muted); }
 .tut-reel-card .card { position: relative; width: var(--card-w); }
 .tut-reel-gauge .tut-gauge { width: var(--w); height: 14px; }
 .tut-reel-night { display: block; filter: brightness(0.6) saturate(0.8); }

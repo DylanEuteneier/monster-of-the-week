@@ -88,3 +88,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - **No questions in the tutorial:** it shows and tells, and never quizzes the learner (2026-12-20). The loop's focused step has its own moving visual aid, swapped for the next step's when moving on (2026-12-20).
 - Winning is taught inside the five-step loop screen, not on screens of its own before it; refine that screen rather than add others (2026-12-20).
 - After every click on a card, the next step is obvious: what to click next is strongly highlighted and on screen, so a click never looks as if it had no effect (2026-12-20).
+- Teaching sway shows where it comes from and where it goes: card to faction row, faction row to the board (2026-12-20).

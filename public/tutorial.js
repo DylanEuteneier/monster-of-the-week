@@ -432,7 +432,7 @@ function chapterTheme() {
 // ---------------------------------------------------------------------------
 
 /** The loop's little stage, in px (app.css, .tut-reel). */
-const REEL = { w: 264, h: 150 };
+const REEL = { w: 264, h: 172 };
 /**
  * A piece on the loop's stage, drawn where it ends up; `from` is where it flies in from (stage px), in beat 1, 2 or 3
  * of the cycle. With no `from` it fades in on its beat; with no beat it's there all along.
@@ -453,14 +453,20 @@ function loopScenes(faction, rival, mark) {
   const home = homeOf(faction), away = homeOf(rival);
   const card = deckOf().find((id) => cardById(id).suit === factionById(faction).archetype) ?? deckOf()[0];
   const mon = (/** @type {string} */ f, scale = 1) => tokenHtml(f, scale);
-  const cube = (/** @type {string} */ pid) => cubeHtml(colour(pid), 10);
+  const cube = (/** @type {string} */ pid) => cubeHtml(colour(pid), 11);
+  // Your sway with the faction: its row, with a place for each cube, the same in the first two pictures so the sway that
+  // comes in is seen going out (designer, 2026-12-20: where it comes from and goes to).
+  const slot = (/** @type {number} */ k) => /** @type {[number, number]} */ ([174 + k * 20, 11]);
+  const row = put(0, 0, `<span class="tut-reel-row">${mon(faction)}<b>${F(faction)}</b>${op('your sway')}</span>`) + [0, 1, 2, 3].map((k) => put(slot(k)[0] - 3, slot(k)[1] - 3, '<span class="tut-reel-slot"></span>')).join('');
   const left = [7, 6, 5, 4, 2];
   const crowd = v.factions.flatMap((f, i) => Array.from({ length: left[i] }, () => f));
   return [
-    // A card is spent: its sway flies to the faction.
-    `${put(8, 4, `<span class="tut-reel-card">${cardHtml(card, { view: v })}</span>`)}${put(176, 28, mon(faction, 2))}${[0, 1].map((k) => put(188 + k * 16, 98, cube(YOU), k + 1, [44, 70])).join('')}`,
-    // Two monsters cross; 1 sway stays where they left, 1 where they land.
-    `${put(10, 12, hexHtml(away, 2))}${put(146, 12, hexHtml(home, 2))}${[0, 1].map((k) => put(172 + k * 28, 50, mon(faction), 1, [36 + k * 28, 50])).join('')}${put(58, 84, cube(YOU), 2, [126, 4], true)}${put(194, 84, cube(YOU), 2, [126, 4], true)}`,
+    // A card is spent: its sway flies off it into your places in the faction's row.
+    `${row}${[0, 1].map((k) => put(...slot(k), cube(YOU))).join('')}${put(8, 44, `<span class="tut-reel-card">${cardHtml(card, { view: v })}</span>`)}${[2, 3].map((k) => put(...slot(k), cube(YOU), k - 1, [64, 60])).join('')}
+      ${put(104, 62, `<b>+2</b> ${op('sway ↑')}`, 1)}${put(104, 86, op('into their row'), 1)}`,
+    // Two monsters cross, and it's paid from that same row: 1 of your sway goes where they left, 1 where they land.
+    `${row}${[0, 1].map((k) => put(...slot(k), cube(YOU))).join('')}${put(10, 42, hexHtml(away, 2))}${put(146, 42, hexHtml(home, 2))}${[0, 1].map((k) => put(172 + k * 28, 80, mon(faction), 1, [36 + k * 28, 80])).join('')}
+      ${put(58, 114, cube(YOU), 2, slot(2))}${put(194, 114, cube(YOU), 3, slot(3))}`,
     // A fight: the bigger pile to the most sway, the smaller to the second.
     `${put(0, 12, hexHtml(home, 2))}${[0, 1].map((k) => put(26 + k * 28, 34, mon(faction))).join('')}${[0, 1].map((k) => put(34 + k * 12, 92, cube(YOU))).join('')}${put(62, 92, cube(ash))}
       ${put(42, 48, CLASH, 1)}${put(122, 18, emblem(YOU))}${put(122, 86, emblem(ash))}${[0, 1].map((k) => put(180 + k * 28, 24, mon(rival), 2, [26 + k * 28, 62])).join('')}${put(180, 92, mon(faction), 3, [54, 8])}`,
@@ -490,8 +496,8 @@ function chapterLoop() {
   const rival = view().factions.find((f) => f !== faction) ?? faction;
   /** A step: its one line, and the fuller words shown while it's focused. @type {[string, string][]} */
   const steps = [
-    ['Cards give you sway.', 'Spend a card for <b>sway</b> with a monster faction: your cubes, in its row.'],
-    ['Sway moves monsters.', 'Or play its action, to lure monsters. It costs your sway with them: 1 where they leave, 1 where they land.'],
+    ['Cards give you sway.', 'Spend a card, and its <b>sway</b> goes into a monster faction\'s row: your cubes, saved up with them.'],
+    ['Sway moves monsters.', 'Or play its action, to lure monsters. You pay from their row: 1 sway goes where they left, 1 where they land.'],
     ['Monsters fight, and you collect.', 'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
     ['The survivors are counted.', `Over ${mark} left is a vote for the invaders; otherwise, for the island. Most votes after ${rounds()} rounds wins.`],
     ['Night brings more.', 'Where nothing fought, each sway on the board brings 1 monster of that place\'s own faction. Then the next round.'],
