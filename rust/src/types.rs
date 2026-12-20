@@ -210,8 +210,6 @@ pub struct Options {
     pub go_loud: bool,
     /// The Gate with its far end anywhere: only the first end must be Sci-Fi (variant gate=open; the designer's call, 2026-12-19).
     pub gate_open: bool,
-    /// Spill Blood with a bigger stake, at least 2 sway per mark (variant altar=stake; the designer's draft, 2026-11-08).
-    pub altar_stake: bool,
     /// Cut the Powerlines aimed: you pick the groups joined, 1 sway at each (variant powerlines=pick; the designer's draft, 2026-11-08).
     pub power_pick: bool,
     /// Ring the Dinner Bell in Bait the Herd's place: every group of one faction you choose sends 1 to a lone rival (variant bait=bell; a test, 2026-12-19).
@@ -291,7 +289,6 @@ impl Options {
             cross_plant: get("cross") == "plant",
             go_loud: get("drawAway") == "loud",
             gate_open: get("gate") == "open",
-            altar_stake: get("altar") == "stake",
             power_pick: get("powerlines") == "pick",
             dinner_bell: get("bait") == "bell",
             control_price: get("control") == "price",

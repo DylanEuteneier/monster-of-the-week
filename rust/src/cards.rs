@@ -128,20 +128,6 @@ pub fn altar_marks(s: &GameState, c: &Card, mode: Mode) -> (Vec<(Loc, Fac)>, Vec
     (held, empty)
 }
 
-/// Spill Blood staked mixes the readings mark by mark (designer, 2026-11-08): any mark either reading allows.
-pub fn altar_marks_for(s: &GameState, c: &Card, mode: Mode) -> (Vec<(Loc, Fac)>, Vec<Loc>) {
-    if !(c.action == Action::Altar && s.options.altar_stake) {
-        return altar_marks(s, c, mode);
-    }
-    let (mut held, empty) = altar_marks(s, c, Mode::Location);
-    for m in altar_marks(s, c, Mode::Faction).0 {
-        if !held.contains(&m) {
-            held.push(m);
-        }
-    }
-    (held, empty)
-}
-
 /// The marks a target names: the held locations with their payers, then the empty ones (the suit's faction pays).
 pub fn altar_chosen(c: &Card, t: &Target) -> Vec<(Id, Id)> {
     let sf = Id::Fac(suit_faction(c).expect("suited"));
@@ -1210,21 +1196,12 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
             }
-            let (held, empty) = altar_marks_for(s, c, t.mode.unwrap());
+            let (held, empty) = altar_marks(s, c, t.mode.unwrap());
             let marks = altar_chosen(c, t);
             if marks.is_empty() {
                 return e("Mark at least one location.");
             }
-            let stake = c.action == Action::Altar && s.options.altar_stake;
-            if stake {
-                // At least 2 sway on each mark, a target entry per sway, one payer per mark (variant altar=stake).
-                for &(l, f) in &marks {
-                    let at: Vec<&(Id, Id)> = marks.iter().filter(|m| m.0 == l).collect();
-                    if at.len() < 2 || at.len() > 3 || at.iter().any(|m| m.1 != f) {
-                        return e("Spend 2 or 3 sway on each mark, from one faction there.");
-                    }
-                }
-            } else if distinct(&marks.iter().map(|m| m.0).collect::<Vec<_>>()).len() != marks.len() {
+            if distinct(&marks.iter().map(|m| m.0).collect::<Vec<_>>()).len() != marks.len() {
                 return e("Each location takes one mark.");
             }
             let from = t.from.as_deref().unwrap_or(&[]);
@@ -1237,7 +1214,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 };
             }
             if marks.len() as i32 > sway_for(s, pid, ci) {
-                return e(if stake { "Spend no more than the card's sway on marks." } else { "Mark no more locations than the card's sway: 1 sway on each." });
+                return e("Mark no more locations than the card's sway: 1 sway on each.");
             }
             let owed = tally(&marks.iter().map(|m| m.1).collect::<Vec<_>>());
             if req && owed.iter().any(|&(f, n)| standing(s, pid, f.fac().unwrap()) < n) { e("You need the standing for every mark: 1 sway on each (all or nothing).") } else { None }
