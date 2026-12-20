@@ -1065,6 +1065,9 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-modal h2, .tut-tip h3 { transition: opacity 120ms ease; }
 .tut-modal h2.is-swapping, .tut-tip h3.is-swapping { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .tut-part.is-entering, .tut-grow.is-entering { animation: none; } .tut-textbox, .tut-text { transition: none; } }
+.tut-loop { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); counter-reset: loop; }
+.tut-loop li { display: grid; grid-template-columns: 18px 190px minmax(0, 1fr); align-items: center; gap: var(--space-2); counter-increment: loop; }
+.tut-loop li::before { content: counter(loop); font-family: var(--font-display); color: var(--color-accent); }
 .tut-phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .tut-phases > div { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--color-panel-2); border: var(--border); }
 .tut-phases b { font-family: var(--font-display); font-weight: 400; color: var(--color-accent); text-transform: uppercase; }
@@ -1163,6 +1166,8 @@ button.card-opt:hover { background: #f6cca1; }
   .tut-tip:not(.is-caption) { left: var(--space-2); right: var(--space-2); top: auto; bottom: var(--space-2); width: auto; max-height: 45vh; }
   .tut-card { display: none; }
   .tut-cols, .tut-phases { grid-template-columns: 1fr; }
+  .tut-loop li { grid-template-columns: 14px minmax(0, 1fr); gap: 2px var(--space-2); }
+  .tut-loop li > span { grid-column: 2; }
   /* The tutorial's pictures fit the phone, the words under them in view: the cast and the locations shrink, each row keeps to a line or two. */
   .tut-wrap { padding: var(--space-2); }
   .tut-modal { padding: var(--space-3); max-height: calc(100dvh - 16px); }

@@ -5,7 +5,7 @@
  *
  * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20:
  * the rest makes no sense without them): the story; 1. how to win, in two
- * pictures; 2. the sway economy, from factions to the board to trophies;
+ * pictures, and the whole loop in one; 2. the sway economy, from factions to the board to trophies;
  * then the two endings up close; 3. the game's structure; 4. a round played
  * out, phase by phase.
  *
@@ -569,6 +569,7 @@ function chapterGoals() {
   const v = view();
   const { faction } = yours();
   const mark = opt('threshold');
+  const rival = v.factions.find((f) => f !== faction) ?? faction;
   return [
     chapter('2 · How to win'),
     modal('First: who gets the island?', `
@@ -582,6 +583,16 @@ function chapterGoals() {
         <div><h3>If the invaders win</h3>${eq(cubes(YOU, 3), op('→'), tokenHtml(faction, 1))}<p>The best <b>backer</b> wins. The faction with the most monsters takes the island: most sway with it, minus your trophies of it.</p></div>
       </div>
       <p>So every round you weigh the two: hunt every kind, or pick a monster and help it win. Everything else in the game serves one or the other.</p>`),
+    // The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points.
+    modal('The whole game in five steps', `
+      <ol class="tut-loop">
+        <li>${eq(chip('card'), op('→'), cubes(YOU, 2), op('→'), tokenHtml(faction, 1))}<span>Cards give you <b>sway</b> with a monster faction.</span></li>
+        <li>${eq(cubes(YOU, 1), op('→'), tokens(faction, 2), op('→'), chip('location'))}<span>Spend sway to move its monsters. That sway lands on the board with them.</span></li>
+        <li>${eq(tokens(faction, 2), op('vs'), tokens(rival, 1), op('→'), chip('trophies'))}<span>Rival monsters that meet <b>fight</b>. The most sway there takes the most dead.</span></li>
+        <li>${eq(op('still standing'), op('→'), miniGauge(mark + 8, mark), op('→'), chip('vote'))}<span>Count the monsters left: the round's vote.</span></li>
+        <li>${eq(chip('nightfall'), cubes(YOU, 1), op('→'), tokens(faction, 1))}<span>Where it stayed quiet, sway on the board breeds <b>more monsters</b>. Then a new round.</span></li>
+      </ol>
+      <p>At the end, <b>trophies</b> score if the island wins, <b>sway with the winning faction</b> if the invaders do.</p>`),
   ];
 }
 
@@ -674,7 +685,6 @@ function chapterStory() {
     sceneStep('The smaller pile', q13, q14, `<p>The ${lost} ${F(F0)} the winners lost: the smaller pile, to ${who(ash)}, second.</p>`, [`hextok:${E}:${F0}`, `hexsway:${E}`, `player:${ash}`]),
     sceneStep('After the fight', q14, q15, `<p>Only first claim's sway leaves: half of yours, rounded down, joins your sway with the winners, the ${F(F0)}; the rest comes home. ${who(ash)}'s stays for the next fight.</p>`, [`hexsway:${E}`, `row:${F0}`, `player:${YOU}`]),
     sceneStep('Meanwhile, a tie', q15, q16, `${eq('2 vs 2', op('→'), 'both wiped out')}<p>At ${L(W)} the ${F(G)} and the ${F(H)} are level, on ground neither calls home. Both groups are wiped out, nobody collects, sway goes home, and ${L(W)} is gone for good. (On one side's own ground, that side would win.)</p>`, [`hex:${W}`, `player:${ash}`], W),
-    sceneStep('The loop', q16, q16, `${eq(chip('an offering'), op('→'), chip('a gambit'), op('→'), chip('a fight'), op('→'), chip('trophies'))}<p>Cards become sway, sway becomes bids, bids become trophies.</p>`),
   ];
 }
 
