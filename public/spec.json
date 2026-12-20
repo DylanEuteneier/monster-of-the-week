@@ -1452,7 +1452,7 @@
     {
       "id": "gate",
       "label": "The Gate",
-      "description": "The Gate reworked with magnetism, the designer's draft (design document H.0, 2026-11-08; a draft, not a decision), off by default while it is measured. The join stays; each end may be a Sci-Fi location or a location holding the Sci-Fi faction, in any mix (never three factions across them). It places 1 sway at each end (both needed to play it for its action), from the Sci-Fi faction if it is at either end, otherwise a faction there. Then each end pulls in 1 token from its own neighbours for each sway on it (every player's), as many as can come: free, at most half of a group from a fight, never a third faction across the ends.",
+      "description": "The Gate with its far end open (designer, 2026-12-19 and 2026-12-20; design document H.0; a draft, not a decision), off by default while it is measured. Only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location, never three factions across them. Nothing is pulled in. 1 sway at one end, as dealt.",
       "default": "join",
       "choices": [
         {
@@ -1461,14 +1461,9 @@
           "description": "The card as dealt: the join, 1 sway at one end."
         },
         {
-          "id": "pull",
-          "label": "Join and pull",
-          "description": "The reworked draft (H.0)."
-        },
-        {
           "id": "open",
-          "label": "Join anywhere and pull",
-          "description": "As Join and pull, but only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location (designer, 2026-12-19; H.0)."
+          "label": "Join anywhere",
+          "description": "The draft: the far end can be any location (H.0)."
         }
       ]
     },

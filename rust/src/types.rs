@@ -208,9 +208,7 @@ pub struct Options {
     pub cross_plant: bool,
     /// Draw Them Away as the designer's new draft, Go Loud (variant drawAway=loud, 2026-11-08).
     pub go_loud: bool,
-    /// The Gate reworked with its pull (variant gate=pull; the designer's draft, 2026-11-08).
-    pub gate_pull: bool,
-    /// The pulling Gate with its far end anywhere: only the first end must be Sci-Fi (variant gate=open; the designer's call, 2026-12-19).
+    /// The Gate with its far end anywhere: only the first end must be Sci-Fi (variant gate=open; the designer's call, 2026-12-19).
     pub gate_open: bool,
     /// Spill Blood with a bigger stake, at least 2 sway per mark (variant altar=stake; the designer's draft, 2026-11-08).
     pub altar_stake: bool,
@@ -292,7 +290,6 @@ impl Options {
             card_sway: num("cardSway"),
             cross_plant: get("cross") == "plant",
             go_loud: get("drawAway") == "loud",
-            gate_pull: matches!(get("gate"), "pull" | "open"),
             gate_open: get("gate") == "open",
             altar_stake: get("altar") == "stake",
             power_pick: get("powerlines") == "pick",
