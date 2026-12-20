@@ -9,6 +9,7 @@ import { playerView, createGame, clone, validate } from '../public/rules.js';
 import { newTable, copyTable, nextActor, autoMove, play, botPicks, YOU } from '../public/tutorial-game.js';
 import { suggest } from '../public/hints.js';
 import { planFlights } from '../public/motion.js';
+import { lessonsShown } from '../public/tutorial.js';
 
 /** Play the tutorial's game to the end, as its watch mode does. */
 function playThrough() {
@@ -92,4 +93,26 @@ test('a hint (the bot\'s own choice) is always a legal move', () => {
     assert.ok(validate(t.state, { playerId: YOU, move: hint.move }).ok, JSON.stringify(hint.move));
     return hint.move;
   });
+});
+
+test('the lessons before round 1 hold to the teaching targets (design document, F.18)', async () => {
+  const stub = /** @type {any} */ ({ present: () => Promise.resolve(), render() {}, hand() {}, choose() {}, hints() {}, toast() {}, ui: {} });
+  const shown = await lessonsShown(stub);
+  const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+  assert.ok(shown.length <= 20, `${shown.length} screens before the learner's first real move`);
+  const asks = shown.map((s) => (s.type === 'modal' ? s.ask : undefined));
+  assert.ok(asks.findIndex(Boolean) < 4, 'something to answer by the fourth screen');
+  assert.ok(asks.filter(Boolean).length >= 7, 'the two endings, the vote, the play, the fight, the spoils and nightfall are each tried');
+  for (const ask of asks) if (ask) assert.equal(ask.answers.filter((a) => a.right).length, 1, ask.text);
+  for (const s of shown) {
+    if (s.type === 'wait') continue;
+    const name = s.title || `${s.type === 'modal' ? s.stage?.key : ''}`;
+    assert.ok(/class="(token|cube|sprite|card|tut-mini-card|hex)/.test(s.html) || (s.type === 'modal' && s.scene), `${name}: a picture of real pieces`);
+    // A staged box shows one part at a time: count the newest. A question's reasons come after it's answered.
+    const n = s.type === 'modal' ? s.stage?.n : undefined;
+    const prose = [...s.html.matchAll(n ? new RegExp(`data-s="${n}">(?:(?!data-s=)[\\s\\S])*?<p>([\\s\\S]*?)</p>|<p data-s="${n}">([\\s\\S]*?)</p>`, 'g') : /<(?:p|li)\b[^>]*>([\s\S]*?)<\/(?:p|li)>/g)].map((m) => m[1] ?? m[2]).join(' ');
+    const ask = s.type === 'modal' ? s.ask : undefined;
+    assert.ok(words(prose) > 0 && words(prose) + words(ask?.text ?? '') <= 35, `${name} ${n ?? ''}: ${words(prose) + words(ask?.text ?? '')} words`);
+    for (const a of ask?.answers ?? []) assert.ok(words(a.say) <= 25, `${name}, "${a.label}": ${words(a.say)} words`);
+  }
 });

@@ -3,15 +3,16 @@
  * The tutorial (/tutorial): a guided walkthrough of the first draft's rules
  * (Appendix G) on a real game held in this tab, with three bots.
  *
- * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20:
- * the rest makes no sense without them): the story; 1. how to win, in two
- * pictures, and the whole loop in one; 2. the sway economy, from factions to the board to trophies;
- * then the two endings up close; 3. the game's structure; 4. a round played
- * out, phase by phase.
+ * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20):
+ * the story; how to win; the whole loop in five steps; the core rules, each
+ * tried on a small table; then a real round. It keeps to the teaching targets
+ * in the design document (F.18; test/tutorial.test.js checks them): few words,
+ * real pieces on every screen, a question for each core rule, and exceptions
+ * told when they first happen (the fine print lists them all).
  *
- * Three ways of showing (designer's brief; the split is Claude's judgement):
- * - modals with forward / back, for ideas that live off the board (the two
- *   endings, scoring, the economy's flow, the round's shape);
+ * Ways of showing:
+ * - modals, with questions answered by a button or on the scene's own pieces
+ *   (an answer plays out, right or wrong; nobody has to answer to go on);
  * - a spotlight (everything but the subject dimmed, scrolled into view) with
  *   a tooltip narrating it, for pointing at the table;
  * - moves played out, animated like any game (motion.js): the first time
@@ -29,7 +30,7 @@
  * Prototype tooling: it teaches the rules as the engine plays them and adds
  * none. Every number is read from the game's options.
  */
-import { spec, factionById, locationById, cardById, describeTarget, playerView, resolveFight, clone, listTargets, previewTarget, deckOf, printedOf, controllerOf, nightfallDue, fightsDue } from './rules.js';
+import { spec, factionById, locationById, cardById, describeTarget, playerView, resolveFight, clone, deckOf, printedOf, fightsDue } from './rules.js';
 import { newTable, copyTable, autoMove, nextActor, play, botPicks, check, YOU, BOTS, endsPlay, beforeFights } from './tutorial-game.js';
 import { suggest } from './hints.js';
 import { tokenHtml, cubeHtml, hexHtml, SEAT_COLOURS } from './pieces.js';
@@ -45,10 +46,13 @@ import art from './assets/sprites.json' with { type: 'json' };
 
 /**
  * What a step shows. A step that shows nothing runs and the next one follows.
- * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, buttons?: { label: string, primary?: boolean, run: () => void }[] }
+ * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, ask?: Ask, buttons?: { label: string, primary?: boolean, run: () => void }[] }
  *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean }
  *   | { type: 'wait' }} Show
  * @typedef {() => (Show | null | Promise<Show | null>)} Step
+ * A question: its answers as buttons, and on the scene when an answer names a part (`part`, a data-k key). An answer
+ * says why, and plays the scene on to `to`.
+ * @typedef {{ text: string, answers: { label: string, say: string, right?: boolean, part?: string, to?: Scene }[], at?: Scene }} Ask
  */
 
 const BOT_IDS = BOTS.map(([id]) => id);
@@ -348,36 +352,17 @@ function playScene(slot, a, b, fight = '', focus = /** @type {string[]} */ ([]))
 const sceneStep = (title, from, to, html, focus = [], fight = '') => () => ({ type: 'modal', title, html, scene: { from, to, focus, fight } });
 
 
-// ---------------------------------------------------------------------------
-// 1. How to win
-// ---------------------------------------------------------------------------
-
-/**
- * A demonstration: a made-up moment on a copy of the game, shown with the
- * real pieces flying as they would in play. The game itself is untouched;
- * `restore` puts the real table back. Each step shows its own "before"
- * first, so Back replays it cleanly.
- * @param {() => GameState} from @param {() => GameState} to @param {() => Show} show @returns {Step}
- */
-const demo = (from, to, show) => () => present(from(), { instant: true }).then(() => lead(show(), () => present(to())));
-/** Back to the real game after a demonstration. @type {Step} */
-const restore = () => present(R.table.state, { instant: true }).then(() => null);
-
-// Visual words: equations built from the real pieces, and the mechanic /
-// strategy frame for the core ideas (designer, 2026-10-10: fewer words, more
-// pictures; frame each core mechanic by how it works and why it matters).
+// Visual words: equations built from the real pieces (designer, 2026-10-10: fewer
+// words, more pictures).
 /** @param {...string} parts */
 const eq = (...parts) => `<div class="tut-eq">${parts.join('')}</div>`;
 const op = (/** @type {string} */ s) => `<span class="tut-op">${s}</span>`;
 const chip = (/** @type {string} */ s) => `<span class="tut-chip">${s}</span>`;
-const frame = (/** @type {string} */ mechanic, /** @type {string} */ strategy) => `<dl class="tut-frame"><dt>Mechanic</dt><dd>${mechanic}</dd><dt>Strategy</dt><dd>${strategy}</dd></dl>`;
 const more = (/** @type {string} */ label, /** @type {string} */ html) => `<details class="tut-more"><summary>${label}</summary>${html}</details>`;
 /** How a fight's losses are counted, in pieces: the loser's whole group, then half that (rounded up) of the winners. @param {string} win @param {number} w @param {string} lose @param {number} l */
 const fightMath = (win, w, lose, l) => `${eq(tokens(win, w), op('vs'), tokens(lose, l), op('→'), 'the bigger group wins')}${eq('the loser loses all', op('='), tokens(lose, l))}${eq(`the winner loses half that, rounded up`, op('='), tokens(win, Math.ceil(l / 2)))}${more('More examples', '<p>5 vs 2: the 2 die, the winners lose 1. 6 vs 5: the 5 die, the winners lose 3. 2 vs 1: the 1 dies, the winners lose 1.</p>')}`;
 /** A small gauge like the island's: a count against the mark. @param {number} n @param {number} mark */
 const miniGauge = (n, mark) => { const top = Math.max(n, mark * 2); return `<span class="tut-gauge${n > mark ? ' is-over' : ''}" style="--now:${(100 * n) / top}%;--mark:${(100 * mark) / top}%"><span class="tut-gauge-fill"></span><span class="tut-gauge-mark"></span></span>`; };
-/** One of a faction ("Werewolves" → "Werewolf"). @param {string} name */
-const one = (name) => (/ves$/.test(name) ? name.replace(/ves$/, 'f') : name.replace(/s$/, ''));
 /** A callback to a rule taught earlier: one line, never the whole lesson again. @param {string} html */
 const recall = (html) => `<p class="tut-recall">↩ ${html}</p>`;
 /** One count per faction as tokens, the lowest picked out. @param {string[]} factions @param {number[]} counts */
@@ -413,120 +398,8 @@ function factionItem(f, first, _i = 0, brawl = false, cls = '') {
   return item;
 }
 
-/**
- * How the game ends, told on copies of the real board (designer, 2026-10-10:
- * the endings need explaining properly). Fights shrink presence, nightfall adds
- * to it; then each ending with its score, and what each makes worthless.
- * @returns {Step[]}
- */
-function endingSteps() {
-  const t = opt('threshold');
-  const s0 = R.table.state;
-  const v = playerView(s0, YOU);
-  const { faction } = yours();
-  const fi = v.factions.indexOf(faction);
-  const total = (/** @type {GameState} */ s) => Object.values(s.board).reduce((n, p) => n + Object.values(p.tokens).reduce((a, b) => a + b, 0), 0);
-  const groups = (/** @type {GameState} */ s) => Object.keys(s.board).flatMap((loc) => Object.entries(s.board[loc].tokens).filter(([, n]) => n > 0).map(([f, n]) => ({ loc, f, n })));
-  /** Take n of f's tokens off loc: to your trophies, or back to its supply. @param {GameState} s @param {string} loc @param {string} f @param {number} n @param {boolean} toYou */
-  const kill = (s, loc, f, n, toYou) => { const k = Math.min(n, s.board[loc].tokens[f] ?? 0); s.board[loc].tokens[f] -= k; if (toYou) s.players[YOU].trophies[f] += k; else s.supply[f] += k; };
-  /** Your trophies set to these counts (from or to the factions' supplies). @param {GameState} s @param {number[]} counts */
-  const trophiesTo = (s, counts) => s.factions.forEach((f, i) => { const d = (counts[i] ?? 0) - s.players[YOU].trophies[f]; s.players[YOU].trophies[f] += d; s.supply[f] -= d; });
-  // Who backs whom: you and your own faction, as in the opening; a rival for comparison.
-  const backer = YOU;
-  const backs = faction;
-  const rival = s0.seating.find((pid) => pid !== YOU) ?? YOU;
-
-  // A: two fights. The two biggest groups lose 3 each; you take one pile.
-  const A = clone(s0);
-  const [g1, g2] = groups(s0).sort((x, y) => y.n - x.n);
-  kill(A, g1.loc, g1.f, 3, true);
-  kill(A, g2.loc, g2.f, 3, false);
-  // B: nightfall, by the engine's own rule (the two fights' locations gain nothing).
-  const B = clone(A);
-  const ownFaction = (/** @type {string} */ loc) => B.factions.find((f) => factionById(f).archetype === locationById(loc).archetype) ?? '';
-  for (const [loc, n] of Object.entries(nightfallDue(A, [g1.loc, g2.loc]))) { const f = ownFaction(loc); B.board[loc].tokens[f] = (B.board[loc].tokens[f] ?? 0) + n; B.supply[f] -= n; }
-  const grew = Object.keys(B.board).filter((l) => B.factions.some((f) => B.board[l].tokens[f] > (A.board[l].tokens[f] ?? 0)));
-  // C, D: the island wins; your trophies lopsided, then even.
-  const lopsided = v.factions.map((f, i) => (i === (fi + 1) % 5 ? 0 : [4, 3, 3, 2, 3][i]));
-  const even = v.factions.map((_, i) => (i === fi ? 3 : 2));
-  const missing = v.factions[(fi + 1) % 5];
-  const C = clone(B);
-  while (total(C) > t - 3) { const g = groups(C).sort((x, y) => y.n - x.n)[0]; kill(C, g.loc, g.f, 1, false); }
-  trophiesTo(C, lopsided);
-  const D = clone(C);
-  trophiesTo(D, even);
-  // E: the invaders win: the backed faction swells across its locations.
-  const E = clone(D);
-  trophiesTo(E, v.factions.map((f) => (f === backs ? 0 : 1)));
-  const homes = groups(E).filter((g) => g.f === backs).map((g) => g.loc);
-  const spots = homes.length ? homes : Object.keys(E.board).filter((l) => !Object.values(E.board[l].tokens).some((n) => n > 0)).slice(0, 2);
-  for (let k = 0; total(E) <= t + 7 && E.supply[backs] > 0; k++) { E.board[spots[k % spots.length]].tokens[backs] = (E.board[spots[k % spots.length]].tokens[backs] ?? 0) + 1; E.supply[backs] -= 1; }
-  // F: you have built sway with it; the rival hasn't.
-  const F_ = clone(E);
-  const bp = F_.players[backer];
-  const want = 8;
-  bp.supply -= want - bp.standing[backs];
-  bp.standing[backs] = want;
-  /** Every faction's monsters on the board, most first, the biggest marked. @param {GameState} st */
-  const presenceList = (st) => {
-    const counts = st.factions.map((f) => ({ f, n: Object.values(st.board).reduce((k, p) => k + (p.tokens[f] ?? 0), 0) })).sort((x, y) => y.n - x.n);
-    return `<ul class="tut-presence">${counts.map(({ f, n }, i) => `<li class="${i === 0 ? 'is-top' : ''}">${tokenHtml(f, 1)}<span>${F(f)}</span><b>${n}</b>${i === 0 ? '<span class="tut-chip">takes the island</span>' : '<span></span>'}</li>`).join('')}</ul>`;
-  };
-  const yourScore = bp.standing[backs] - bp.trophies[backs];
-  const theirScore = F_.players[rival].standing[backs] - F_.players[rival].trophies[backs];
-
-  return [
-    spot(SEL.presence, 'Count the monsters', `${eq(...v.factions.map((f) => tokenHtml(f, 1)), op('on the island now'), op('='), `<b>${total(s0)}</b>`)}<p>Every round ends in a vote. After its fights, count the monster tokens left on the board:</p>${eq(miniGauge(t + 8, t), `more than <b>${t}</b>`, op('→'), 'a vote for the <b>invaders</b>')}${eq(miniGauge(t - 6, t), `<b>${t}</b> or fewer`, op('→'), 'a vote for the <b>island</b>')}<p>After round ${rounds()} (no nightfall follows it), the side with more votes wins. Invaders: <b>invader sway</b> decides the winner. Island: <b>complete trophy sets</b> do.</p>`),
-    demo(() => s0, () => A, () => ({ type: 'spot', target: [SEL.hex(g1.loc), SEL.hex(g2.loc), SEL.presence, SEL.trophyTab], title: 'Fights kill monsters',
-      html: `${eq(chip('fight'), op('→'), tokens(g1.f, 3), op('→'), 'trophies', op('·'), `<b>${total(A)}</b> monsters left`)}${recall('The fight: the dead leave the board, and the top bids take them as trophies.')}` })),
-    demo(() => A, () => B, () => ({ type: 'spot', target: [...grew.map(SEL.hex), SEL.presence], title: 'Nightfall brings more',
-      html: `${eq(chip('nightfall'), op('→'), 'quiet locations', op('→'), '+1 per sway', op('·'), `<b>${total(B)}</b> monsters`)}${recall('Nightfall: where there was no fight, each sway on a location brings 1 of its own faction.')}` })),
-    demo(() => B, () => C, () => ({ type: 'spot', target: [SEL.presence, SEL.trophyTab], title: 'The island wins the votes: complete sets decide',
-      html: `${eq(miniGauge(total(C), t), `<b>${total(C)}</b>`, op(`${t} or fewer`))}<p>The slayers did their job. Whoever holds the most <b>complete sets</b> of trophies wins: count your fewest colour.</p>${trophyRow(v.factions, lopsided)}${eq('no', tokenHtml(missing, 1), op('='), 'no complete set', op('='), '<b>0</b>')}<p class="small muted">Sway counts for nothing.</p>` })),
-    demo(() => C, () => D, () => ({ type: 'spot', target: [SEL.trophyTab], title: 'Hunt every kind',
-      html: `${trophyRow(v.factions, even)}${eq('2 of every colour', op('='), '2 complete sets', op('='), '<b>2</b>')}${more('Ties', 'Compare the next-fewest colour, then the next.')}` })),
-    demo(() => D, () => E, () => ({ type: 'spot', target: [...homes.map(SEL.hex), SEL.presence, SEL.faction(backs)], title: 'The invaders win the votes: the biggest faction decides',
-      html: `${eq(miniGauge(total(E), t), `<b>${total(E)}</b>`, op(`more than ${t}`))}${presenceList(E)}<p>The faction with the most monsters on the board takes the island: the <b>${F(backs)}</b>. The winner is whoever they're most swayed by.</p>${more('Ties', 'Factions tied on tokens: the one controlling more locations wins; still tied, they win together and scores add up.')}` })),
-    demo(() => E, () => F_, () => ({ type: 'spot', target: [SEL.faction(backs), SEL.trophyTab], title: 'Its backers score',
-      html: `${eq(cubes(YOU, want), op('−'), '0', op('='), `<b>${yourScore}</b>`, '<span class="small">you</span>')}${eq(cubes(rival, F_.players[rival].standing[backs]), op('−'), '0', op('='), `<b>${theirScore}</b>`, `<span class="small">${who(rival)}</span>`)}<p>You backed them and never hunted them, so you win. Trophy sets count for nothing.</p>${frame('Your sway with the winning faction, minus your trophies of it, is your score.', 'Back a faction you think will survive, and keep it alive: don\'t hunt it.')}${more('Ties', 'Fewest trophies of the winner, then affinity, then the next faction down.')}` })),
-    restore,
-    modal('Every move is a bet', `
-      <div class="tut-cols">
-        <div><h3>Hunt every kind</h3>${eq(tokens(v.factions[0], 1), tokens(v.factions[1], 1), tokens(v.factions[2], 1), op('→'), `pays if ${t} or fewer remain`)}</div>
-        <div><h3>Back a faction</h3>${eq(cubes(YOU, 3), op('→'), tokenHtml(faction, 1), op('→'), 'pays if it takes the island')}</div>
-      </div>
-      <p>Each ending makes the other half worthless, and you won't know which until the end. Read the table.</p>`),
-  ];
-}
-
 /** @param {PlayerView} v */
 const totalPresence = (v) => Object.values(v.board).reduce((n, p) => n + Object.values(p.tokens).reduce((a, b) => a + b, 0), 0);
-
-/**
- * The scenes' cast, from this game: your faction drawn from a neighbouring
- * location into a fight with a rival faction at one of your locations, a rival
- * player bidding there too, and a tie elsewhere.
- */
-function sceneCast() {
-  const st = R.table.state;
-  const v = view();
-  const { faction: F0 } = yours();
-  const mine = v.players[YOU];
-  const onBoard = Object.keys(v.board).filter((l) => (v.board[l].sway[YOU] ?? 0) > 0);
-  const others = v.factions.filter((f) => f !== F0);
-  const map = /** @type {{ locations: Record<string, { region: string }> }} */ (/** @type {unknown} */ (spec.map));
-  const G = others[0], H = others[1];
-  const ash = st.seating.find((pid) => pid !== YOU) ?? YOU;
-  const L1 = onBoard[0] ?? Object.keys(st.board)[0];
-  const L2 = Object.keys(map.locations).find((l) => l !== L1 && map.locations[l].region === map.locations[L1].region) ?? Object.keys(st.board)[1];
-  const aligned = (/** @type {string} */ l, /** @type {string} */ f) => locationById(l).archetype === factionById(f).archetype;
-  const L3 = Object.keys(st.board).find((l) => l !== L1 && l !== L2 && !aligned(l, G) && !aligned(l, H)) ?? Object.keys(st.board)[2];
-  const supF = st.supply[F0], you0 = mine.standing[F0], ash0 = v.players[ash].standing[F0];
-  const row = (/** @type {number} */ yours_) => ({ f: F0, supply: supF, sway: { [YOU]: yours_, [ash]: ash0 } });
-  /** @type {Scene} */ const bid = { hexes: [{ loc: L1, tokens: { [F0]: 4, [G]: 3 }, sway: { [YOU]: 2, [ash]: 1 } }], players: [{ pid: YOU, trophies: {} }, { pid: ash, trophies: {} }] };
-  /** @type {Scene} */ const fought = { hexes: [{ loc: L1, tokens: { [F0]: 3, [G]: 0 }, sway: { [YOU]: 2, [ash]: 1 } }], players: [{ pid: YOU, trophies: { [G]: 3 } }, { pid: ash, trophies: { [F0]: 1 } }] };
-  return { st, v, F0, G, H, ash, L1, L2, L3, mine, onBoard, others, supF, you0, ash0, row, bid, fought };
-}
 
 // ---------------------------------------------------------------------------
 // 1. The theme
@@ -544,7 +417,7 @@ function chapterTheme() {
     const titles = ['Monster of the week', 'This week, they all show up', 'Until someone switches sides'];
     const texts = [
       `You're the ${esc(group.name)}. Every week a new monster comes to town, and it's up to you to stop it.`,
-      'Five monsters, all at each other\'s throats for the island, and every slayer group caught in the middle. You can\'t beat them head-on, so you lure and trick them into tearing each other apart.',
+      'Five monsters, all after the island. You can\'t beat them head-on, so you trick them into tearing each other apart.',
       `Every group hunts every monster, <b>until one decides a monster is worth backing</b>. Say you fall for the ${F(factions[0])}: if they take the island and no one has more sway with them, you win.`,
     ];
     const stack = (/** @type {string[]} */ items, /** @type {string} */ tag) => `<div class="tut-stack">${items.map((x, i) => `<${tag} data-s="${i + 1}">${x}</${tag}>`).join('')}</div>`;
@@ -553,14 +426,17 @@ function chapterTheme() {
       ${stack(texts, 'p')}</div>`;
   };
   return [
-    chapter('1 · The story'),
+    chapter('The story'),
     ...[1, 2, 3].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: '', html: intro(), stage: { key: 'intro', n } })),
   ];
 }
 
 // ---------------------------------------------------------------------------
-// 2. How to win, in short (the endings are played out in chapter 5)
+// 2. How to win, and the loop
 // ---------------------------------------------------------------------------
+
+/** A question on its own. @param {string} title @param {string} html @param {Ask} ask @returns {Step} */
+const quiz = (title, html, ask) => () => ({ type: 'modal', title, html, ask: { ...ask } });
 
 /** The goal before the rules (designer, 2026-12-20): which side wins, then how a player wins under each. */
 function chapterGoals() {
@@ -568,197 +444,169 @@ function chapterGoals() {
   const { faction } = yours();
   const mark = opt('threshold');
   const rival = v.factions.find((f) => f !== faction) ?? faction;
+  const ash = v.seating.find((pid) => pid !== YOU) ?? YOU;
+  const left = [7, 6, 5, 4, 2];
+  const count = left.reduce((a, b) => a + b, 0);
+  const yoursT = [2, 2, 2, 2, 2], theirsT = [5, 4, 3, 2, 0];
+  const person = (/** @type {string} */ pid) => `<span class="tut-who">${emblem(pid)}<b>${who(pid)}</b></span>`;
+  return [
+    chapter('How to win'),
+    quiz('Who gets the island?', `<div class="tut-crowd">${v.factions.map((f, i) => tokens(f, left[i])).join('')}</div>${eq(miniGauge(count, mark), `<b>${count}</b> monsters`)}
+      <p>Each round, after the fights, count the monsters left. Over ${mark} is a vote for the invaders; otherwise, for the island.</p>`, {
+      text: 'Who gets this vote?', answers: [
+        { label: 'The invaders', right: true, say: `${count} is over ${mark}. After ${rounds()} rounds, the side with more votes wins.` },
+        { label: 'The island', say: `Not this time: ${count} is over the mark of ${mark}.` }] }),
+    quiz('Island wins: the best hunter', `<div class="tut-duel">${person(YOU)}${trophyRow(v.factions, yoursT)}${person(ash)}${trophyRow(v.factions, theirsT)}</div>
+      <p>Dead monsters are <b>trophies</b>. One of every kind makes a set. Most sets wins.</p>`, {
+      text: 'Who wins here?', answers: [
+        { label: 'You', right: true, say: `2 full sets. ${who(ash)} has more trophies but no ${F(v.factions[4])}, so no set.` },
+        { label: who(ash), say: `More trophies, but no ${F(v.factions[4])}: not one full set.` }] }),
+    quiz('Invaders win: the best backer', `<div class="tut-duel">${person(YOU)}${eq(cubes(YOU, 5), op('−'), tokens(faction, 1))}${person(ash)}${eq(cubes(ash, 6), op('−'), tokens(faction, 3))}</div>
+      <p>The biggest faction takes the island: say, the ${F(faction)}. Score your <b>sway</b> with them, minus your trophies of them.</p>`, {
+      text: 'Who wins here?', answers: [
+        { label: 'You', right: true, say: `5 − 1 is 4; ${who(ash)} has 6 − 3, so 3. Don't hunt what you back.` },
+        { label: who(ash), say: `More sway, but 3 trophies of the ${F(faction)} count against it: 6 − 3 is 3, and you have 4.` }] }),
+    ...loopSteps(faction, rival, mark),
+  ];
+}
+
+/**
+ * The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points. Each
+ * Next opens a step in full, and the one before it condenses to its line (designer, the same day).
+ * @param {string} faction @param {string} rival @param {number} mark @returns {Step[]}
+ */
+function loopSteps(faction, rival, mark) {
   /** A step: its picture, its one line, and the fuller words shown while it's the newest. @type {[string, string, string][]} */
   const steps = [
     [eq(chip('card'), op('→'), cubes(YOU, 2), op('→'), tokenHtml(faction, 1)), 'Cards give you sway.',
-      'Most cards belong to a monster faction. Spend one and that faction takes notice: you gain <b>sway</b> with it, your cubes in its row.'],
+      'Spend a card for <b>sway</b> with a monster faction: your cubes, in its row.'],
     [eq(cubes(YOU, 1), op('→'), tokens(faction, 2), op('→'), chip('location')), 'Sway moves monsters.',
-      'Or play a card for its action, to lure monsters across the island. Moving them costs your sway with them, and that sway lands on the board, where they left and where they arrive.'],
+      'Or play its action, to lure monsters. It costs your sway with them: 1 where they leave, 1 where they land.'],
     [eq(tokens(faction, 2), op('vs'), tokens(rival, 1), op('→'), chip('trophies')), 'Monsters fight, and you collect.',
-      'Once the cards are played, rival monsters sharing a location fight. The dead become <b>trophies</b>: the most sway there takes the bigger pile, the second most the smaller.'],
+      'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
     [eq(op('still standing'), op('→'), miniGauge(mark + 8, mark), op('→'), chip('vote')), 'The survivors are counted.',
-      `Count every monster left on the island. More than ${mark} is a vote for the invaders; ${mark} or fewer, a vote for the island.`],
+      `Over ${mark} left: the invaders' vote. Otherwise, the island's.`],
     [eq(chip('nightfall'), cubes(YOU, 1), op('→'), tokens(faction, 1)), 'Night brings more.',
-      `Where nothing fought, each sway left on the board brings 1 more monster of that place's own faction. Then a new round begins, ${rounds()} in all.`],
+      `Where nothing fought, each sway on the board brings 1 monster of that place's own faction. Then the next round.`],
   ];
-  const loop = `<div class="tut-intro tut-steps"><ol class="tut-loop">${steps.map(([pic, line, full], i) => `<li data-s="${i + 1}">${pic}<div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
-    <div class="tut-fold" data-s="6"><p>After the last round, the points: your <b>trophies</b> if the island won the votes, your <b>sway with the winning faction</b> if the invaders did.</p></div></div>`;
-  return [
-    chapter('2 · How to win'),
-    modal('First: who gets the island?', `
-      <p>The game lasts ${rounds()} rounds. Each round the monsters fight, then the ones left standing are counted. That count is a vote:</p>
-      ${eq(miniGauge(mark + 8, mark), `more than <b>${mark}</b> monsters`, op('→'), 'a vote for the <b>invaders</b>')}
-      ${eq(miniGauge(mark - 6, mark), `<b>${mark}</b> or fewer`, op('→'), 'a vote for the <b>island</b>')}
-      <p>After round ${rounds()}, the side with more votes wins. But only one <b>player</b> wins, and the side decides how.</p>`),
-    modal('Then: which player wins?', `
-      <div class="tut-cols">
-        <div><h3>If the island wins</h3>${eq(...v.factions.map((f) => tokenHtml(f, 1)), op('='), '1 set')}<p>The best <b>hunter</b> wins. Dead monsters are trophies: most complete sets, one of every kind.</p></div>
-        <div><h3>If the invaders win</h3>${eq(cubes(YOU, 3), op('→'), tokenHtml(faction, 1))}<p>The best <b>backer</b> wins. The faction with the most monsters takes the island: most sway with it, minus your trophies of it.</p></div>
-      </div>
-      <p>So every round you weigh the two: hunt every kind, or pick a monster and help it win. Everything else in the game serves one or the other.</p>`),
-    // The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points. Each
-    // Next opens a step in full, and the one before it condenses to its line (designer, the same day).
-    ...[1, 2, 3, 4, 5, 6].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html: loop, stage: { key: 'loop', n } })),
-  ];
+  const html = `<div class="tut-intro tut-steps"><ol class="tut-loop">${steps.map(([pic, line, full], i) => `<li data-s="${i + 1}">${pic}<div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
+    <div class="tut-fold" data-s="6"><p>After round ${rounds()}, <b>trophies</b> score if the island won, <b>sway</b> if the invaders did. Until then, every move is a bet.</p></div></div>`;
+  return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html, stage: { key: 'loop', n } }))];
 }
 
 // ---------------------------------------------------------------------------
-// 3. How it works: one story on one small table
+// 3. Try it: the core rules on a small table
 // ---------------------------------------------------------------------------
 
 /**
- * The game's concepts as one story on one growing scene (designer,
- * 2026-10-11: each rule taught once, in a cohesive story): a faction row and
- * your sway; a location; monsters arriving; sway following as bids; your
- * group and affinity; a card's suit and its three uses (an offering, then a
- * gambit at a location of its suit shown as the road not taken, then a gambit
- * with its faction for real); the contested fight, one rule at a time; what
- * happens to sway after; ties; the loop.
+ * One play, its fight and its night, each rule tried before it's explained: your faction and a rival stand either side
+ * of your own empty ground, another slayer bids too, and you hold Invite Them In (designer, 2026-10-31: the story is
+ * built around that card).
  * @returns {Step[]}
  */
-function chapterStory() {
-  const c = sceneCast();
-  const { arch } = yours();
+function chapterTry() {
+  const st = R.table.state;
+  const v = view();
+  const { arch, faction: F0 } = yours();
+  const G = /** @type {string} */ (v.factions.find((f) => f !== F0));
+  const ash = st.seating.find((pid) => pid !== YOU) ?? YOU;
   const map = /** @type {{ directions: { dq: number, dr: number }[], locations: Record<string, { q: number, r: number }> }} */ (/** @type {unknown} */ (spec.map));
   const adj = (/** @type {string} */ a, /** @type {string} */ b) => map.directions.some((d) => map.locations[a].q + d.dq === map.locations[b].q && map.locations[a].r + d.dr === map.locations[b].r);
-  const { F0, G, H, ash } = c;
   const homeOf = (/** @type {string} */ l, /** @type {string} */ f) => locationById(l).archetype === factionById(f).archetype;
-  // The story's card is Invite Them In (designer, 2026-10-31: the tutorial rebuilt around a current card). E: your
-  // archetype's ground, empty, your sway on it; S and T: two neighbours of E that touch each other, the Vampires at S,
-  // a lone group of the Cryptids at T; W: a third place where the Cryptids and another faction stand tied.
-  const E = c.L1;
+  // E: your archetype's ground, empty; S and T: two neighbours of it that touch, your faction at S, the rival at T.
+  const E = Object.keys(v.board).find((l) => homeOf(l, F0) && (v.board[l].sway[YOU] ?? 0) > 0) ?? Object.keys(v.board)[0];
   const near = Object.keys(map.locations).filter((l) => l !== E && adj(E, l));
-  const pair = near.flatMap((a) => near.filter((b) => b !== a && adj(a, b)).map((b) => [a, b])).find(([a, b]) => !homeOf(a, G) && !homeOf(b, G)) ?? [near[0] ?? c.L2, near[1] ?? c.L3];
-  const [S, T] = pair;
-  const W = Object.keys(map.locations).find((l) => ![E, S, T].includes(l) && (adj(S, l) || adj(T, l)) && !homeOf(l, G) && !homeOf(l, H)) ?? Object.keys(map.locations).find((l) => ![E, S, T].includes(l)) ?? c.L3;
-  const gArch = /** @type {typeof spec.archetypes[number]} */ (spec.archetypes.find((x) => x.id === factionById(G).archetype));
-  const deck = deckOf();
-  // A mixed hand: a card of the Cryptids' suit (the offering), Invite Them In, and an unsuited card.
-  const invite = deck.find((id) => cardById(id).action === 'invite') ?? deck.find((id) => cardById(id).suit === arch.id) ?? deck[0];
-  const offer = deck.find((id) => cardById(id).suit === gArch.id) ?? deck.find((id) => cardById(id).suit && id !== invite) ?? deck[1];
-  const wild = deck.find((id) => !cardById(id).suit) ?? deck[2];
-  const po = printedOf(offer);
-  const sF = c.supF, sG = c.st.supply[G], y = c.you0, yG = c.mine.standing[G], a = c.ash0, S0 = c.mine.supply, A0 = c.st.players[ash].supply;
-  const icon = suitIcon(arch.id), gIcon = suitIcon(gArch.id);
-  /** @param {{ fS?: number, fRow?: number, ashF?: number, gSup?: number, gRow?: number, ashG?: number, S?: any, E?: any, T?: any, W?: any, you?: any, ash?: any, gRowOn?: boolean, players?: boolean, hexes?: string[] }} o @returns {Scene} */
+  const [S, T] = near.flatMap((a) => near.filter((b) => b !== a && adj(a, b)).map((b) => [a, b])).find(([a, b]) => !homeOf(a, G) && !homeOf(b, G)) ?? near;
+  const invite = deckOf().find((id) => cardById(id).action === 'invite') ?? deckOf()[0];
+  const dead = Math.ceil(3 / 2); // the winners lose half the loser's group, rounded up
+  /** @param {{ f?: number, g?: number, S?: any, E?: any, T?: any, you?: any, ash?: any }} o @returns {Scene} */
   const at = (o) => ({
-    rows: [
-      { f: F0, supply: o.fS ?? sF, sway: { [YOU]: o.fRow ?? y, [ash]: o.ashF ?? a - 1 } },
-      ...(o.gRowOn === false ? [] : [{ f: G, supply: o.gSup ?? sG, sway: { [YOU]: o.gRow ?? yG, [ash]: o.ashG ?? 0 } }]),
-    ],
-    hexes: (o.hexes ?? [S, E, T, W]).map((loc) => ({ loc, tokens: {}, ...(loc === S ? o.S : loc === E ? o.E : loc === T ? o.T : o.W) })),
-    players: o.players === false ? [] : [{ pid: YOU, supply: S0, trophies: {}, ...o.you }, { pid: ash, supply: A0, trophies: {}, ...o.ash }],
+    rows: [{ f: F0, supply: 9, sway: { [YOU]: o.f ?? 5, [ash]: 1 } }, { f: G, supply: 9, sway: { [YOU]: o.g ?? 2, [ash]: 2 } }],
+    hexes: [{ loc: S, tokens: {}, ...o.S }, { loc: E, tokens: {}, ...o.E }, { loc: T, tokens: {}, ...o.T }],
+    players: [{ pid: YOU, trophies: {}, ...o.you }, { pid: ash, trophies: {}, ...o.ash }],
   });
-  const hand = [offer, invite, wild];
-  const tied = { tokens: { [G]: 2, [H]: 2 } };
-  const lost = Math.ceil(3 / 2); // the winners lose half the loser's group, rounded up
-  // The table, beat by beat. Sway starts in the rows and flies onto the locations once the slayers are there.
-  const q1 = at({ fS: sF + 4, fRow: y + 2, ashF: a, gRowOn: false, players: false, hexes: [] });
-  const q2 = at({ fRow: y + 2, ashF: a, gRowOn: false, players: false, hexes: [S, E], S: { tokens: { [F0]: 4 } } });
-  const q3a = at({ fRow: y + 2, ashF: a, gSup: sG + 5, ashG: 3, players: false, S: { tokens: { [F0]: 4 } } });
-  const q3 = at({ fRow: y + 2, ashF: a, ashG: 3, players: false, S: { tokens: { [F0]: 4 } }, T: { tokens: { [G]: 3 } }, W: tied });
-  const qP = at({ fRow: y + 2, ashF: a, ashG: 3, S: { tokens: { [F0]: 4 } }, T: { tokens: { [G]: 3 } }, W: tied, you: { hand } });
-  const placed = { S: { tokens: { [F0]: 4 }, sway: { [ash]: 1 } }, E: { tokens: {}, sway: { [YOU]: 2, [ash]: 1 } }, T: { tokens: { [G]: 3 }, sway: { [ash]: 2 } }, W: { ...tied, sway: { [ash]: 1 } } };
-  const q5 = at({ ...placed, you: { hand } });
-  const q7 = at({ ...placed, gRow: yG + po, you: { supply: S0 - po, hand: [invite, wild] } });
-  // The road not taken: on the Vampires (faction), into the Cryptids' location, where Ash leads.
-  const q8 = at({ ...placed, fRow: y - 2, gRow: yG + po, S: { tokens: {}, sway: { [YOU]: 1, [ash]: 1 } }, T: { tokens: { [G]: 3, [F0]: 4 }, sway: { [YOU]: 1, [ash]: 2 } }, you: { supply: S0 - po, hand: [wild] } });
-  // The play: at your archetype's empty location (location); both groups next door come, where you have first claim.
-  const after = (/** @type {any} */ eHex, /** @type {any} */ you, /** @type {any} */ ash_, fRow = y - 2, w = /** @type {any} */ ({ ...tied, sway: { [ash]: 1 } })) => at({ fRow, gRow: yG + po - 1, S: { tokens: {}, sway: { [YOU]: 1, [ash]: 1 } }, E: eHex, T: { tokens: {}, sway: { [YOU]: 1, [ash]: 2 } }, W: w, you: { supply: S0 - po, hand: [wild], ...you }, ash: ash_ });
-  const q9 = after({ tokens: { [F0]: 4, [G]: 3 }, sway: { [YOU]: 3, [ash]: 1 } }, {}, {});
-  const q12 = after({ tokens: { [F0]: 4, [G]: 3 }, sway: { [YOU]: 3, [ash]: 1 }, doomed: { [G]: 3, [F0]: lost } }, {}, {});
-  const q13 = after({ tokens: { [F0]: 4, [G]: 0 }, sway: { [YOU]: 3, [ash]: 1 } }, { trophies: { [G]: 3 } }, {});
-  const q14 = after({ tokens: { [F0]: 4 - lost }, sway: { [YOU]: 3, [ash]: 1 } }, { trophies: { [G]: 3 } }, { trophies: { [F0]: lost } });
-  const q15 = after({ tokens: { [F0]: 4 - lost }, sway: { [YOU]: 0, [ash]: 1 } }, { trophies: { [G]: 3 }, supply: S0 - po + 2 }, { trophies: { [F0]: lost } }, y - 1);
-  // Meanwhile, the tie: both groups wiped out, Ash's sway home, the location scorched.
-  const q16 = after({ tokens: { [F0]: 4 - lost }, sway: { [YOU]: 0, [ash]: 1 } }, { trophies: { [G]: 3 }, supply: S0 - po + 2 }, { trophies: { [F0]: lost }, supply: A0 + 1 }, y - 1, { tokens: {}, sway: {}, scorched: true });
-  const t = 'How it works';
+  const quiet = { sway: { [YOU]: 2, [ash]: 1 } };
+  const start = at({ S: { tokens: { [F0]: 4 } }, E: quiet, T: { tokens: { [G]: 3 }, sway: { [ash]: 2 } }, you: { hand: [invite] } });
+  const there = at({ f: 3, E: quiet, S: { sway: { [YOU]: 1 } }, T: { tokens: { [G]: 3, [F0]: 4 }, sway: { [YOU]: 1, [ash]: 2 } } });
+  const moved = { f: 3, g: 1, S: { sway: { [YOU]: 1 } }, T: { sway: { [YOU]: 1, [ash]: 2 } } };
+  const bid = { [YOU]: 3, [ash]: 1 };
+  /** The fight alone: no faction rows. @param {Scene} sc @returns {Scene} */ const close = (sc) => ({ hexes: sc.hexes, players: sc.players });
+  const here = at({ ...moved, E: { tokens: { [F0]: 4, [G]: 3 }, sway: bid } });
+  const face = close(here);
+  const doomed = close(at({ ...moved, E: { tokens: { [F0]: 4, [G]: 3 }, sway: bid, doomed: { [G]: 3, [F0]: dead } } }));
+  const paid = close(at({ ...moved, E: { tokens: { [F0]: 4 - dead }, sway: bid }, you: { trophies: { [G]: 3 } }, ash: { trophies: { [F0]: dead } } }));
+  /** @type {Scene} */ const dusk = { rows: [{ f: F0, supply: 6, sway: {} }], hexes: [{ loc: E, tokens: { [F0]: 3 }, sway: { [YOU]: 1, [ash]: 1 } }] };
+  /** @type {Scene} */ const night = { rows: [{ f: F0, supply: 4, sway: {} }], hexes: [{ loc: E, tokens: { [F0]: 5 }, sway: { [YOU]: 1, [ash]: 1 } }] };
+  /** A scene with a question: it plays on once answered. @param {string} title @param {Scene} from @param {Scene} to @param {string} html @param {string[]} focus @param {Ask} ask @param {string} [fight] @returns {Step} */
+  const tryIt = (title, from, to, html, focus, ask, fight = '') => () => ({ type: 'modal', title, html, scene: { from, to, focus, fight }, ask: { ...ask } });
+  const icon = suitIcon(arch.id);
   return [
-    chapter('3 · How it works'),
-    // The archetype is the thread: a faction, its ground and the cards of its suit all share it (designer, 2026-10-11).
-    sceneStep(t, q1, q1, `<p>This is the ${F(F0)}' row: their monsters waiting in supply. The ${F(F0)} are ${icon} ${esc(arch.name)}, one of five archetypes.</p>`, [`row:${F0}`]),
-    sceneStep(t, q1, q2, `${eq(tokenHtml(F0, 2), op('/'), tokenHtml(G, 2), op('='), 'a monster')}<p>The ${F(F0)} come onto ${L(S)} from their supply. Next door, ${L(E)}: a ${icon} location, ${esc(arch.name)} home ground, empty for now.</p>`, [`hex:${S}`, `hex:${E}`, `row:${F0}`]),
-    sceneStep(t, q3a, q3, `<p>Nearby, the ${F(G)} (${gIcon} ${esc(gArch.name)}) arrive at ${L(T)}, and square off with the ${F(H)} at ${L(W)}. Two factions in one place will fight.</p>`, [`hex:${T}`, `hex:${W}`, `row:${G}`]),
-    sceneStep(t, q3, qP, `<p>The slayers arrive: you, and ${who(ash)}.</p>`, [`player:${YOU}`, `player:${ash}`]),
-    sceneStep(t, qP, q5, `<p>Your cubes are your <b>sway</b>. In a faction's row: how much it has noticed you. On a location: a <b>bid</b> for the trophies when it fights.</p>`, [`hexsway:${S}`, `hexsway:${E}`, `hexsway:${T}`, `hexsway:${W}`, `row:${F0}`, `row:${G}`]),
-    sceneStep(t, q5, q5, `${eq(icon, op('card'), op('→'), `${icon} locations`, op('or'), `the ${F(F0)}`)}<p>Every card has a <b>suit</b>: an archetype, or none. A ${icon} card's action works at ${icon} locations (any faction there) or on the ${F(F0)} (anywhere). Each card is played once, in one of the ways printed on it. A suit card has three: spend it for sway, or play its action at a location or on a faction. Unsuited cards list their own, and can be spent for 2 sway with any one faction.</p>${more('When a faction is nearly gone', 'While a faction has 2 or more monsters nowhere, a card of its suit can bring some back instead, 1 of your sway with it for each.')}`, [`card:${offer}`, `card:${invite}`, `card:${wild}`]),
-    sceneStep('1 · An offering', q5, q7, `${eq(miniCard(offer), op('→'), `+${po} sway`, op('→'), tokenHtml(G, 1))}<p>Spend a card for the sway printed on it, with the faction of its suit: this ${gIcon} card gives sway with the ${F(G)}. Its action is lost.</p>`, [`card:${offer}`, `player:${YOU}`, `row:${G}`]),
-    sceneStep(`2 · A gambit on the ${factionById(F0).name} (faction)`, q7, q8, `<p>Play ${miniCard(invite)} on the ${F(F0)}: invite them into ${L(T)}, held by a lone group of ${F(G)} next to them, and only the ${F(F0)} come. <b>Moving monsters costs sway</b>: 1 of yours with them, left where they were, and 1 where they land. A fight, but ${who(ash)} has 2 sway there to your 1: the bigger pile would go to ${who(ash)}. Not this one.</p>`, [`card:${invite}`, `hex:${S}`, `hex:${T}`]),
-    sceneStep(`3 · A gambit at a ${arch.name} location`, q7, q9, `<p>Or play it at a ${icon} location: invite into ${L(E)}, empty, and two groups of different factions next door come: the ${F(F0)} from ${L(S)} and the ${F(G)} from ${L(T)}. You pay 1 sway at each place they leave, and 1 where they meet: that makes yours the most there, 3 to 1.</p>${frame('A gambit moves monsters, and costs 1 of your sway with them at each place they leave or reach.', 'Bring the fight to where you have first claim.')}`, [`card:${invite}`, `hex:${S}`, `hex:${E}`, `hex:${T}`]),
-    sceneStep('End of round: the fights', q9, q9, `<p>When the round ends, every location holding two factions fights: here ${L(E)} and ${L(W)}. ${L(E)} first.</p>${frame('When a location fights, the most sway there takes the bigger pile of the dead; second most, the smaller.', 'Bid where the big fights will be.')}${more('Ties between players', 'Tied for the most sway: a group whose archetype matches the location wins the tie. Otherwise nobody tied collects their pile.')}${more('Alone, or nobody', 'If only one player has sway there, they take both piles. If nobody does, the dead go back to their supplies.')}`, [`hextok:${E}:${F0}`, `hextok:${E}:${G}`, `hexsway:${E}`], E),
-    sceneStep('Counting the dead', q12, q12, fightMath(F0, 4, G, 3), [`hextok:${E}:${F0}`, `hextok:${E}:${G}`]),
-    sceneStep('The bigger pile', q12, q13, `<p>All 3 ${F(G)}: the bigger pile, to you, the most sway here.</p>`, [`hextok:${E}:${G}`, `hexsway:${E}`, `player:${YOU}`]),
-    sceneStep('The smaller pile', q13, q14, `<p>The ${lost} ${F(F0)} the winners lost: the smaller pile, to ${who(ash)}, second.</p>`, [`hextok:${E}:${F0}`, `hexsway:${E}`, `player:${ash}`]),
-    sceneStep('After the fight', q14, q15, `<p>Only first claim's sway leaves: half of yours, rounded down, joins your sway with the winners, the ${F(F0)}; the rest comes home. ${who(ash)}'s stays for the next fight.</p>`, [`hexsway:${E}`, `row:${F0}`, `player:${YOU}`]),
-    sceneStep('Meanwhile, a tie', q15, q16, `${eq('2 vs 2', op('→'), 'both wiped out')}<p>At ${L(W)} the ${F(G)} and the ${F(H)} are level, on ground neither calls home. Both groups are wiped out, nobody collects, sway goes home, and ${L(W)} is gone for good. (On one side's own ground, that side would win.)</p>`, [`hex:${W}`, `player:${ash}`], W),
+    chapter('Try it'),
+    sceneStep('Your sway is your bid', start, start, `<p>The ${F(F0)} and the ${F(G)} are next door to ${L(E)}. Cubes are sway: ${cubes(YOU, 1)} yours, ${cubes(ash, 1)} ${who(ash)}'s. On a location, sway bids for the dead.</p>`, [`hex:${S}`, `hex:${E}`, `hex:${T}`, `hexsway:${E}`, `hexsway:${T}`]),
+    modal('One card, three ways', `<div class="tut-card">${cardHtml(invite, { view: v })}</div>
+      <p>Play each card once, one way: for its <b>sway</b>, at a ${icon} <b>location</b>, or on the ${icon} <b>faction</b>.</p>`),
+    tryIt('Set the trap', start, here, `<p>Play ${miniCard(invite)} to bring monsters together and make them fight.</p>`, [`hex:${S}`, `hex:${E}`, `hex:${T}`, `card:${invite}`], {
+      text: 'Where do you invite them?', answers: [
+        { label: L(E), right: true, part: `hex:${E}`, to: here, say: 'Both groups come. You leave 1 sway at each place they left and add 1 here: you lead, 3 to 1.' },
+        { label: L(T), part: `hex:${T}`, to: there, say: `A fight, but ${who(ash)} leads there, 2 to 1, and would take the bigger pile. Try the other.` }] }),
+    tryIt('The fight', face, doomed, `${eq(tokens(F0, 4), op('vs'), tokens(G, 3))}<p>The bigger group wins. The loser loses everyone; the winner loses half as many, rounded up.</p>`, [`hextok:${E}:${F0}`, `hextok:${E}:${G}`], {
+      text: `How many ${F(F0)} die?`, answers: [
+        { label: '0', to: face, say: `Winning costs too: half of the 3 ${F(G)}, rounded up.` },
+        { label: String(dead), right: true, to: doomed, say: `Half of 3, rounded up. So 3 dead ${F(G)} and ${dead} dead ${F(F0)}.` },
+        { label: '3', to: face, say: `That's the losers' count. The winners lose half as many, rounded up.` }] }, E),
+    tryIt('The spoils', doomed, paid, `${eq(cubes(YOU, 3), op('vs'), cubes(ash, 1), op('·'), tokens(G, 3), op('and'), tokens(F0, dead))}<p>The most sway at the fight takes the bigger pile. Second most takes the smaller.</p>`, [`hexsway:${E}`, `player:${YOU}`, `player:${ash}`], {
+      text: `Who takes the ${F(G)}?`, answers: [
+        { label: 'You', right: true, part: `player:${YOU}`, to: paid, say: `You lead, so 3 trophies. ${who(ash)} takes the ${dead} ${F(F0)}.` },
+        { label: who(ash), part: `player:${ash}`, to: doomed, say: 'They have 1 sway there. You have 3.' }] }),
+    tryIt('Nightfall', dusk, night, `<p>A quiet place grows: each sway on it, anyone's, brings 1 monster of its own faction. ${L(E)} is ${F(F0)} ground.</p>`, [`hex:${E}`, `hexsway:${E}`, `row:${F0}`], {
+      text: `How many ${F(F0)} arrive?`, answers: [
+        { label: '1', to: dusk, say: `${who(ash)}'s sway counts too.` },
+        { label: '2', right: true, to: night, say: '1 for each sway. A place that fought gets none.' }] }),
   ];
 }
 
 // ---------------------------------------------------------------------------
-// 4. Control and nightfall
+// 4. The real table
 // ---------------------------------------------------------------------------
 
-function chapterNight() {
-  const c = sceneCast();
-  const ownF = c.L1;
-  // Control: the most monsters at a location.
-  /** @type {Scene} */ const held = { rows: [{ f: c.F0, supply: 6, sway: {} }, { f: c.G, supply: 6, sway: {} }], hexes: [{ loc: ownF, tokens: { [c.F0]: 3, [c.G]: 1 } }] };
-  // Nightfall (D38): a quiet location gains 1 of its own faction per sway on it, anyone's.
-  /** @type {Scene} */ const n0 = { rows: [{ f: c.F0, supply: 6, sway: {} }], hexes: [{ loc: ownF, tokens: { [c.F0]: 3 }, sway: { [YOU]: 1, [c.ash]: 1 } }] };
-  /** @type {Scene} */ const n1 = { rows: [{ f: c.F0, supply: 4, sway: {} }], hexes: [{ loc: ownF, tokens: { [c.F0]: 5 }, sway: { [YOU]: 1, [c.ash]: 1 } }] };
-  return [
-    chapter('4 · Nightfall'),
-    sceneStep('Control', held, held, `${eq(tokens(c.F0, 3), op('vs'), tokens(c.G, 1), op('→'), `the ${F(c.F0)} control ${L(ownF)}`)}<p>The most monsters at a location control it. At most two factions share a location: only one card in the deck can bring a third.</p>`, [`hex:${ownF}`]),
-    sceneStep('Nightfall', n0, n1, `${eq(cubes(YOU, 1), cubes(c.ash, 1), op('→'), tokens(c.F0, 2))}<p>After the fights, night falls. Every location that didn't fight gains 1 monster of its own faction for each sway on it, anyone's. ${L(ownF)} is the ${F(c.F0)}' own ground, with 2 sway on it: 2 more ${F(c.F0)}. A location that fought gains nothing, and no nightfall follows the last round.</p>`, [`hex:${ownF}`, `hexsway:${ownF}`, `row:${c.F0}`]),
-  ];
-}
-
-// ---------------------------------------------------------------------------
-// 5. The two endings up close (endingSteps, above), then the table and the round
-// ---------------------------------------------------------------------------
-
-function chapterEndings() {
-  return [chapter('5 · The two endings'), ...endingSteps()];
-}
-
-/** The real table: where the story's pieces live, and the island's geography. */
-function chapterTable() {
-  const v = view();
-  const { arch, faction } = yours();
-  const onBoard = Object.keys(v.board).filter((l) => (v.board[l].sway[YOU] ?? 0) > 0);
-  const map = /** @type {{ regions: Record<string, { neighbours: string[] }>, locations: Record<string, { region: string }> }} */ (/** @type {unknown} */ (spec.map));
-  const region = map.locations[onBoard[0] ?? Object.keys(map.locations)[0]].region;
-  const inRegion = Object.keys(map.locations).filter((l) => map.locations[l].region === region);
-  return [
-    chapter('6 · The table'),
-    spot(SEL.factions, 'The faction rows', `<p>The rows from the story, for real: each faction's supply and everyone's sway with it. You start with ${v.players[YOU].standing[faction]} with the ${F(faction)}, ${v.players[YOU].standing[v.factions.find((f) => f !== faction) ?? faction]} with each of the rest.</p>`),
-    spot([SEL.supply, SEL.trophyTab], 'Your pieces', '<p>Your supply sits in the bar at the bottom; your trophies, secret, in the tab on the right.</p>'),
-    ...(onBoard.length ? [spot(onBoard.map(SEL.hex), 'Your ground', `<p>You start with ${v.board[onBoard[0]].sway[YOU]} sway on each ${suitIcon(arch.id)} location.</p>`)] : []),
-    spot(inRegion.map(SEL.hex), 'Locations and regions', `<p>A <b>location</b> is one hex; a <b>region</b> is three neighbouring locations, like these. Monsters only move by your gambits, and each card says where: next door, anywhere, or a whole region. Hovering a target lights everything a card reaches.</p>`),
-  ];
-}
-
-/** The round: its phases as a picture, with what's particular to this draft in the same frame (drafting itself is familiar: designer, 2026-10-11). */
+/** The round ahead, on your own first cards, then where the pieces live (drafting itself is familiar: designer, 2026-10-11). */
 function chapterRound() {
-  const st = R.table.state;
+  const st = R.table.state, v = view();
+  const { arch, faction } = yours();
   const hand = /** @type {Record<string, number>} */ (spec.constants.handSize)[String(st.seating.length)];
-  const c = sceneCast();
-  const first = st.players[YOU].batch[0];
+  const ground_ = Object.keys(v.board).filter((l) => (v.board[l].sway[YOU] ?? 0) > 0);
+  const other = /** @type {string} */ (v.factions.find((f) => f !== faction));
   return [
-    chapter('7 · A round'),
-    modal('Every round, three phases', `
-      <div class="tut-phases">
-        <div><b>1 · Draft</b>${eq(miniCard(first))}<span>plan your week: ${hand} cards each</span></div>
-        <div><b>2 · Play</b>${eq(tokenHtml(c.F0, 1), op('→'), cubeHtml(colour(YOU), 9))}<span>one card at a time, until every card is played</span></div>
-        <div><b>3 · Resolve</b>${eq(CLASH, op('then'), '+1')}<span>fights, then nightfall</span></div>
-      </div>
-      <p><b>The draft:</b> pick and pass, left, to ${hand} cards each (${plural(st.leftOut.length, 'card')} left out, unseen). When a new batch arrives, your picks so far rejoin it, so you can put one back for something better. You play every card you keep; every round drafts the whole deck again.</p>
-      <p class="small muted">${rounds()} rounds, then the count.</p>`),
+    chapter('Round 1'),
+    modal('Now a real round', `<div class="tut-hand">${st.players[YOU].batch.map((id) => miniCard(id)).join('')}</div>
+      <ol class="tut-list"><li><b>Draft</b> ${hand} cards: keep one, pass the rest.</li><li><b>Play</b> every card, one a turn.</li><li><b>Resolve:</b> ${CLASH} fights, the vote, nightfall.</li></ol>`),
+    spot([`${SEL.faction(faction)}`, ...ground_.map(SEL.hex)], 'Where you start', `${eq(cubes(YOU, v.players[YOU].standing[faction]), op('→'), tokenHtml(faction, 1))}<p>${v.players[YOU].standing[faction]} sway with the ${F(faction)}, ${v.players[YOU].standing[other]} with each other faction, and ${v.board[ground_[0]]?.sway[YOU] ?? 0} on each ${suitIcon(arch.id)} location.</p>`),
   ];
 }
 
+/** Every lesson before the learner's own first move, in order (the teaching targets are checked on these). @returns {Step[]} */
+const lessons = () => [...chapterTheme(), ...chapterGoals(), ...chapterTry(), ...chapterRound()];
+
+/** The lessons as they'd be shown, for the test of the teaching targets. @param {TableHooks} stub @returns {Promise<Show[]>} */
+export async function lessonsShown(stub) {
+  hooks = stub;
+  const out = [];
+  for (const step of lessons()) { const show = await step(); if (show) out.push(show); }
+  return out;
+}
+
+/** The exceptions, all in one place; each is also told the first time it happens. */
+const finePrint = () => more('The fine print', `<ul class="tut-list small">
+  <li><b>Tied for most sway:</b> a group on its own archetype's ground wins the tie; otherwise nobody tied collects.</li>
+  <li><b>Only one bidder:</b> they take both piles. <b>None:</b> the dead go back to their supplies.</li>
+  <li><b>After a fight:</b> half of the top bidder's sway, rounded down, joins their sway with the winners; the rest goes home. Everyone else's stays.</li>
+  <li><b>Equal groups:</b> the one on its own ground wins. If neither is, both are wiped out, nobody collects, and the location is gone.</li>
+  <li><b>A faction nearly gone:</b> while it has 2 or more monsters nowhere, a card of its suit can bring some back, for 1 sway with it each.</li>
+  <li><b>Tied factions at the end:</b> the one controlling more locations wins.</li>
+  <li><b>Tied players:</b> on sets, compare the next-fewest colour; on sway, fewest trophies of the winner, then affinity.</li></ul>`);
+
 // ---------------------------------------------------------------------------
-// 8. Playing a round
+// 5. Playing a round
 // ---------------------------------------------------------------------------
 
 /**
@@ -788,9 +636,9 @@ function drive() {
   if (!actor) return null;
   if (s.phase === 'play' && R.mode === 'guided' && !R.taught.playIntro) {
     R.taught.playIntro = true;
-    R.chapter = '8 · Round 1';
+    R.chapter = 'Round 1';
     const first = /** @type {string} */ (s.first);
-    next(spot(SEL.players, 'Who goes first', `<p>${first === YOU ? 'You open' : `${esc(first)} opens`} round 1 (drawn at random), with any card, then play goes round the table. The first player stays the same each round, until someone plays ${miniCard('playbook')}: they go first in the next. We'll stop at each new kind of play and skip the rest.</p>`), drive);
+    next(spot(SEL.players, 'Who goes first', `<p>${first === YOU ? 'You open' : `${esc(first)} opens`} round 1, drawn at random. We'll stop at each new kind of play and skip the rest.</p>`), drive);
     return null;
   }
   // D44: a round opened by whoever played Steal Their Playbook in the last one says so, once.
@@ -802,7 +650,7 @@ function drive() {
   if (actor === YOU) {
     // The learner moves on the table, with a hint (designer, 2026-10-11); the controls explained the first time.
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
-    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(yourTurn, waitStep, drive); } else next(waitStep, drive);
+    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(yourTurn, waitStep, drive); } else next(...boardTip(), waitStep, drive);
     return null;
   }
   if (R.mode === 'guided') {
@@ -860,20 +708,47 @@ function ahead() {
 
 /** The draft: the first pass taught in round 1, the rest fast-forwarded; in play mode, the learner picks. @returns {Step[]} */
 function draftSteps() {
-  // The learner drafts by hand, hints on (designer, 2026-10-11); the draft's rules were in chapter 7.
-  const intro = R.mode === 'guided' && !R.taught.draftIntro ? [chapter('8 · Round 1'), () => {
+  // The learner drafts by hand, hints on (designer, 2026-10-11); the draft's rules came just before.
+  const intro = R.mode === 'guided' && !R.taught.draftIntro ? [chapter('Round 1'), () => {
     R.taught.draftIntro = true;
     hooks.hints(true, tutorialHint);
-    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', html: `<p>From here you play: tick cards to keep, then ✓. The <b>Hint</b> panel suggests a move, says why, and recalls the rule. Take it or not: any legal move is fine. Hints, in the Table menu (top right), cycles between off, marks on the table only, and marks with this panel.</p>` });
+    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move; take it or not.</p>` });
   }] : [];
-  return [...intro, waitStep, () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
+  return [...intro, ...(intro.length ? [] : draftTip()), waitStep, () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
+}
+
+/** What's particular to the draft, one thing a pass, on the cards in front of the learner. @returns {Step[]} */
+function draftTip() {
+  if (R.mode !== 'guided') return [];
+  const st = R.table.state;
+  const cards = [...st.players[YOU].batch, ...st.players[YOU].hand];
+  const wild = cards.find((id) => !cardById(id).suit);
+  if (wild && once('wild')) return [spot(SEL.hand, 'Suits', `${eq(...cards.filter((id) => cardById(id).suit).slice(0, 2).map((id) => miniCard(id)), miniCard(wild))}<p>A suited card works on its own faction or at its own locations. An <b>unsuited</b> card lists its own uses, or gives 2 sway with any one faction.</p>`)];
+  if (once('deck')) return [spot(SEL.hand, 'The draft', `${eq(...cards.slice(0, 2).map((id) => miniCard(id)), op('→'), chip('play them all'))}<p>You'll play every card you keep. Each round drafts the whole deck again, with ${plural(st.leftOut.length, 'card')} left out unseen.</p>`)];
+  return [];
+}
+
+/** What the board adds, one thing a turn, on the board as it stands. @returns {Step[]} */
+function boardTip() {
+  const v = view();
+  const map = /** @type {{ locations: Record<string, { region: string }> }} */ (/** @type {unknown} */ (spec.map));
+  if (once('region')) {
+    const mine = Object.keys(v.board).find((l) => (v.board[l].sway[YOU] ?? 0) > 0) ?? Object.keys(v.board)[0];
+    const region = Object.keys(map.locations).filter((l) => map.locations[l].region === map.locations[mine].region);
+    return [spot(region.map(SEL.hex), 'Locations and regions', `${eq(...region.map(L), op('='), '1 region')}<p>Three neighbours make a region. Each card says how far it reaches: next door, a region, or anywhere. Hover a target to light it all.</p>`)];
+  }
+  if (once('control')) {
+    const held = Object.keys(v.board).map((loc) => { const n = Object.entries(v.board[loc].tokens).filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]); return { loc, n }; })
+      .filter(({ n }) => n.length && (n.length === 1 || n[0][1] > n[1][1])).sort((a, b) => b.n.length - a.n.length || b.n[0][1] - a.n[0][1])[0];
+    if (held) return [spot(SEL.hex(held.loc), 'Control', `${eq(held.n.map(([f, k]) => tokens(f, k)).join(op('vs')), op('→'), `the ${F(held.n[0][0])} control it`)}<p>The most monsters at a location control it. At most two factions share one, unless a card says otherwise.</p>`)];
+  }
+  return [];
 }
 
 /** The learner's first turn in the play phase: the controls. @type {Step} */
 function yourTurn() {
   hooks.ui.note = null;
-  const s = R.table.state;
-  return { type: 'spot', target: SEL.hand, title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Play one card: every card you keep gets played. Click a card, then its location or faction row, then a lit target; the sway button by its name spends it as an offering.</p>` };
+  return { type: 'spot', target: SEL.hand, title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>` };
 }
 
 /**
@@ -885,8 +760,6 @@ function tutorialHint() {
   if (!a.move) return null;
   return suggest(R.table.state, YOU, clone(a.memory[YOU] ?? {}), a.move);
 }
-/** The pick shown with ticks, applied on the next step. @type {Move | null} */
-let pickMove = null;
 
 /** The pieces that changed between two states, location by location, in words. @param {GameState} a @param {GameState} b */
 function changes(a, b) {
@@ -922,7 +795,7 @@ function narrate(pid, move, a, b) {
     const ch = changes(a, b);
     // What it did: the target in words, or the card's own text when the target has none.
     const said = describeTarget(c.id, move.target ?? null);
-    const what = said || c.text;
+    const what = (said || c.text).replace('standing with', 'sway with');
     // Paid from standing onto the board (a move), not from the supply.
     const placed = b.seating.some((x) => b.factions.some((f) => b.players[x].standing[f] < a.players[x].standing[f]) && Object.keys(b.board).some((l) => (b.board[l].sway[x] ?? 0) > (a.board[l].sway[x] ?? 0)));
     // D44: Steal Their Playbook's player goes first next round (remembered for that round's start).
@@ -930,11 +803,11 @@ function narrate(pid, move, a, b) {
     if (stole) R.taught[`stole:${pid}:${a.round}`] = true;
     const teach = [
       stole && once('playbook') ? `<p>${who(pid)} now ${verb(pid, 'holds', 'hold')} one card more than the others, so ${pid === YOU ? 'you get' : 'they get'} the round's last move. The price: ${pid === YOU ? 'you go' : 'they go'} first next round${a.round >= Number(a.options.rounds) ? ', and this is the last round, so it costs nothing' : ''}.</p>` : '',
-      placed && once('move') ? recall('Sway paid from your standing lands on the board: a bid where it lands.') : '',
-      !c.suit && once('special') ? '<p class="small muted">Unsuited cards belong to no faction: each has uses of its own, or is spent for sway with any one faction.</p>' : '',
+      placed && once('move') ? recall('Moving monsters costs sway with them. It lands on the board, where it bids.') : '',
+      !c.suit && !R.taught.wild && once('special') ? '<p class="small muted">Unsuited cards belong to no faction: each has uses of its own, or is spent for sway with any one faction.</p>' : '',
     ].join('');
     // The learner's own play was just previewed: say what changed rather than repeat the target.
-    const body = (pid === YOU && R.taught.yourTurn) ? '' : `<div class="tut-card">${cardHtml(c.id, { view: playerView(b, YOU) })}</div><p>${esc(what.replace(/\.$/, ''))}${ch.locs.length || !said ? '' : ': no effect'}.</p>`;
+    const body = (pid === YOU && R.taught.yourTurn) ? '' : `<div class="tut-card">${cardHtml(c.id, { view: playerView(b, YOU) })}</div><p>${esc(what.replace(/\.$/, ''))}${ch.locs.length || !said || /no effect/.test(what) || b.factions.some((f) => b.players[pid].standing[f] !== a.players[pid].standing[f]) ? '' : ': no effect'}.</p>`;
     return { type: 'spot', target: ch.locs.length ? ch.locs.map(SEL.hex) : SEL.seat(pid), title: `${who(pid)} ${verb(pid, 'plays')} ${esc(c.name)}`,
       html: `${body}${teach}` || '<p>Done: see the board.</p>', auto: pid !== YOU && !teach, dwell: 3200 };
   }
@@ -1004,7 +877,7 @@ function resolveSteps(pid, move, style) {
   const steps = [];
   steps.push(() => present(pre).then(() => (lastCard.type === 'spot' ? { ...lastCard, auto: lastCard.auto && style !== 'show' } : null)));
   steps.push(() => {
-    if (teach) R.chapter = '8 · Round 1';
+    if (teach) R.chapter = 'Round 1';
     hooks.ui.note = 'Resolve: fights';
     return present(start).then(() => ({ type: 'spot', target: fights.length ? fights.map(SEL.hex) : SEL.board, title: 'Every card is played: play is over',
       html: `${fights.length ? `${eq(op('2 factions'), op('='), 'a fight')}<p>${plural(fights.length, 'fight')} now.</p>` : '<p>No location holds two factions: no fights.</p>'}`, dwell: 1800 }));
@@ -1023,10 +896,21 @@ function resolveSteps(pid, move, style) {
       hooks.ui.note = 'Resolve: fast-forward';
       let p = Promise.resolve();
       for (let i = 1; i < fights.length; i++) p = p.then(() => present(chain[i + 1], { speed: 2 }));
-      const lines = fights.slice(1).map((loc, i) => `<p class="small"><b>${L(loc)}</b></p>${fightLines(chain[i + 1], chain[i + 2], loc)}`).join('');
+      const lines = fights.slice(1).map((loc, i) => `<p class="small"><b>${L(loc)}</b></p>${after(chain[i + 1], chain[i + 2], loc)}`).join('');
       return p.then(() => ({ type: 'spot', target: fights.slice(1).map(SEL.hex), title: `${plural(fights.length - 1, 'more fight')}`, html: lines }));
     });
   }
+  steps.push(() => {
+    // The round's vote, before nightfall (the last one is told with the end of the game).
+    const s = R.table.state, mark = opt('threshold');
+    if (s.round >= rounds() || !s.votes) return null;
+    const n = totalPresence(/** @type {any} */ (end));
+    const side = n > mark ? 'invaders' : 'island';
+    const tally = { ...s.votes, [side]: s.votes[side] + 1 };
+    hooks.ui.note = 'Resolve: the vote';
+    return present(end, { instant: true }).then(() => ({ type: 'spot', target: SEL.presence, title: 'The vote', dwell: 2600,
+      html: `${eq(miniGauge(n, mark), `<b>${n}</b>`, op(n > mark ? `over ${mark}` : `${mark} or fewer`), op('→'), `the ${side}`)}<p>Votes so far: island <b>${tally.island}</b>, invaders <b>${tally.invaders}</b>.</p>` }));
+  });
   steps.push(() => {
     play(R.table, pid, move);
     const post = R.table.state;
@@ -1047,7 +931,7 @@ function resolveSteps(pid, move, style) {
 }
 
 /**
- * The first live fight's losses, counted out: the chapter 3 rule with this
+ * The first live fight's losses, counted out: the rule with this
  * fight's numbers. @param {GameState} a @param {GameState} b @param {string} loc
  */
 function countDead(a, b, loc) {
@@ -1055,6 +939,7 @@ function countDead(a, b, loc) {
   if (sides.length === 2) {
     const [x, y] = sides;
     if (x.n === y.n) {
+      once('level'); // said here, with its numbers
       const home = sides.find((t) => factionById(t.f).archetype === locationById(loc).archetype);
       if (b.board[loc].scorched || !home) return `${eq(tokens(x.f, x.n), op('vs'), tokens(y.f, y.n), op('→'), 'level')}<p>A true tie on ground neither calls home: both groups wiped out, nobody collects, and ${L(loc)} is gone for good.</p>`;
       const away = /** @type {typeof home} */ (sides.find((t) => t !== home));
@@ -1110,11 +995,31 @@ function fightLines(a, b, loc) {
   return `<ul class="tut-changes">${out.map((l) => `<li>${l}</li>`).join('')}</ul>`;
 }
 
-/** A fight's result, from the engine's own log lines. @param {GameState} a @param {GameState} b @param {string} loc */
-function after(a, b, loc) {
-  const scorch = b.board[loc].scorched && once('scorch') ? '<p class="small muted">A true tie: nobody collects, and the location is gone for good.</p>' : '';
-  return `${fightLines(a, b, loc)}${scorch}`;
+/**
+ * A rule this fight is the first to show, said once, under it; one a fight, so the rest wait for the next that shows them.
+ * @param {GameState} a @param {GameState} b @param {string} loc
+ */
+function firsts(a, b, loc) {
+  const place = ground(a, loc), later = ground(b, loc, a);
+  const bids = a.seating.map((pid) => ({ pid, n: place.sway[pid] ?? 0 })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n);
+  const sizes = Object.values(place.tokens).filter((n) => n > 0).sort((x, y) => y - x);
+  const scorched = b.board[loc].scorched;
+  const took = a.factions.some((f) => b.players[YOU].trophies[f] > a.players[YOU].trophies[f]);
+  /** The rule's key, whether this fight shows it, and its words. @type {[string, boolean, string][]} */
+  const rules = [
+    ['scorch', scorched, 'Equal groups, on ground neither calls home: both are wiped out, nobody collects, and the location is gone for good.'],
+    ['alone', !scorched && bids.length === 1, `Only one bidder, so ${who(bids[0]?.pid ?? YOU)} ${verb(bids[0]?.pid ?? YOU, 'takes', 'take')} both piles.`],
+    ['tied', !scorched && bids.length > 1 && bids[0].n === bids[1].n, 'Tied for the most sway: a group on its own archetype\'s ground wins the tie. Otherwise nobody tied collects.'],
+    ['level', !scorched && sizes.length === 2 && sizes[0] === sizes[1], 'Equal groups: the one on its own archetype\'s ground wins.'],
+    ['claim', !scorched && bids.some((x) => x.n > (later.sway[x.pid] ?? 0)), 'The top bidder\'s sway leaves: half, rounded down, joins their sway with the winners, and the rest goes home. Everyone else\'s stays.'],
+    ['secret', took, 'Everyone sees who takes a pile, but trophy totals stay secret.'],
+  ];
+  const rule = rules.find(([key, shows]) => shows && !R.taught[key]);
+  return rule && once(rule[0]) ? `<p class="small">${rule[2]}</p>` : '';
 }
+
+/** A fight's result, from the engine's own log lines. @param {GameState} a @param {GameState} b @param {string} loc */
+const after = (a, b, loc) => `${fightLines(a, b, loc)}${firsts(a, b, loc)}`;
 
 /** The votes so far, as a short clause (rounds as votes, D51). */
 function votesNow() {
@@ -1126,8 +1031,8 @@ function votesNow() {
 function choiceStep() {
   const t = opt('threshold');
   return { type: 'modal', title: 'That was a round', html: `
-    ${eq(chip('draft'), op('→'), chip('play'), op('→'), chip('fights'), op('→'), chip('nightfall'))}
-    <p>${totalPresence(view())} monsters on the island against the mark of ${t}${votesNow()}, with ${plural(rounds() - 1, 'round')} to go. Skip to the ending, or play on yourself.</p>`,
+    ${eq(chip('draft'), op('→'), chip('play'), op('→'), CLASH, op('→'), miniGauge(totalPresence(view()), t), op('→'), chip('nightfall'))}
+    <p>Night has left ${totalPresence(view())} monsters, against the mark of ${t}${votesNow()}. ${plural(rounds() - 1, 'round')} to go: play on, or skip to the ending.</p>`,
   buttons: [
     { label: 'Play the rest', run: () => { next(playHelp); void go(); } },
     { label: 'Skip to the end', primary: true, run: () => { next(skipStep, drive); void go(); } },
@@ -1144,7 +1049,7 @@ function playHelp() {
       <li><b>Every card:</b> you play every card you keep, one a turn.</li>
       <li><b>Hints:</b> Hints, in the Table menu (top right), cycles off → marks → marks and panel.</li>
     </ul>
-    <p class="small muted">Hover a lit target to preview what it does.</p>`,
+    <p class="small muted">Hover a lit target to preview what it does.</p>${finePrint()}`,
   buttons: [{ label: 'Play', primary: true, run: () => { R.mode = 'play'; R.chapter = 'Your game'; next(drive); void go(); } }] };
 }
 
@@ -1197,7 +1102,7 @@ function endSteps() {
     const best = Math.max(...v.seating.map((pid) => r.scores[pid]));
     const tied = v.seating.filter((pid) => r.scores[pid] === best);
     const tie = tied.length > 1 ? `<p class="small">${tied.map(who).join(', ')} tied on ${best}. ${r.side === 'island' ? 'Ties go to the next-fewest colour, then the next.' : 'Ties go to the fewest trophies of the winning faction, then affinity, then the next faction down.'}${r.players.length > 1 ? ' Still tied, they share the win.' : ''}</p>` : '';
-    return { type: 'modal', title: r.players.includes(YOU) ? 'You win!' : `${r.players.map(esc).join(' and ')} ${r.players.length > 1 ? 'win' : 'wins'}`, html: `${how}${tie}<ol class="tut-list tut-scores">${rows}</ol><p class="small muted">That's the whole game. Start a real one from the host page.</p>`,
+    return { type: 'modal', title: r.players.includes(YOU) ? 'You win!' : `${r.players.map(esc).join(' and ')} ${r.players.length > 1 ? 'win' : 'wins'}`, html: `${how}${tie}<ol class="tut-list tut-scores">${rows}</ol><p class="small muted">That's the whole game. Start a real one from the host page.</p>${finePrint()}`,
       buttons: [{ label: 'Start over', run: () => location.reload() }, { label: 'Host page', primary: true, run: () => { location.href = '/host'; } }] };
   }];
 }
@@ -1239,7 +1144,6 @@ async function back() {
   R.queue = snap.queue.slice();
   R.taught = { ...snap.taught };
   R.chapter = snap.chapter;
-  pickMove = null;
   hooks.ui.note = null;
   hooks.choose(null);
   await present(R.table.state, { instant: true });
@@ -1276,6 +1180,7 @@ function build() {
     if (!b) return;
     const what = /** @type {HTMLElement} */ (b).dataset.tut;
     if (what === 'next') void go();
+    if (what?.startsWith('answer:')) answer(Number(what.slice(7)));
     if (what === 'back') void back();
     if (what === 'pause') { R.paused = !R.paused; if (R.paused) clearTimer(); else void go(); renderTipNav(); }
     if (what === 'leave' && confirm('Leave the tutorial?')) location.href = '/host';
@@ -1283,6 +1188,11 @@ function build() {
   });
   document.addEventListener('keydown', (event) => {
     if (R.shown?.type === 'wait' || (R.shown?.type === 'modal' && R.shown.buttons)) return;
+    const at = event.target instanceof Element ? event.target.closest('[data-tut^="answer:"], summary') : null;
+    if (at && (event.key === 'Enter' || event.key === ' ')) { // an answer is chosen, never skipped past
+      if (at instanceof HTMLElement && at.dataset.tut && !(at instanceof HTMLButtonElement)) { event.preventDefault(); at.click(); }
+      return;
+    }
     if (event.key === 'ArrowRight' || event.key === 'Enter') { event.preventDefault(); void go(); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); void back(); }
   });
@@ -1371,6 +1281,38 @@ function swapTitle(h, text) {
   setTimeout(() => { h.textContent = text; h.classList.remove('is-swapping'); }, 120);
 }
 
+/** A question under a lesson's words: its answers, then room for why. @param {Show} show */
+const askHtml = (show) => (show.type === 'modal' && show.ask ? `<div class="tut-ask"><b>${show.ask.text}</b><div class="tut-answers">${show.ask.answers.map((a, i) => `<button class="btn" data-tut="answer:${i}">${a.label}</button>`).join('')}</div><p class="tut-why" aria-live="polite"></p></div>` : '');
+
+/** The scene's own parts answer too. @param {Show} show */
+function wireAnswers(show) {
+  if (show.type !== 'modal' || !show.ask) return;
+  show.ask.answers.forEach((a, i) => {
+    const part = a.part && /** @type {HTMLElement | null} */ (el.modal.querySelector(`[data-k="${a.part}"]`));
+    if (part) { part.dataset.tut = `answer:${i}`; part.tabIndex = 0; part.setAttribute('role', 'button'); part.setAttribute('aria-label', a.label); }
+  });
+}
+
+/** The learner answers: it's marked and explained, and the scene plays it out; a wrong one can be tried again. @param {number} i */
+async function answer(i) {
+  const show = R.shown;
+  if (show?.type !== 'modal' || !show.ask || R.busy) return;
+  const { ask, scene } = show;
+  const a = ask.answers[i];
+  if (!a || el.modal.querySelector('.tut-answers .is-right')) return;
+  el.modal.querySelectorAll('.tut-answers .btn').forEach((b, k) => { b.classList.toggle('is-right', k === i && !!a.right); b.classList.toggle('is-wrong', k === i && !a.right); });
+  const why = el.modal.querySelector('.tut-why');
+  if (why) why.innerHTML = `<b>${a.right ? 'Yes.' : 'Not quite.'}</b> ${a.say}`;
+  if (a.right) /** @type {HTMLElement | null} */ (el.modal.querySelector('[data-tut="next"]'))?.focus({ preventScroll: true });
+  const slot = /** @type {HTMLElement | null} */ (el.modal.querySelector('.tut-scene-slot'));
+  const from = ask.at ?? scene?.from;
+  if (!scene || !slot || !a.to || !from || a.to === from) return;
+  ask.at = a.to;
+  R.busy = true;
+  try { await playScene(slot, from, a.to, a.right ? scene.fight : '', scene.focus); } finally { R.busy = false; }
+  if (!a.right) wireAnswers(show);
+}
+
 /** @param {Show} show */
 function display(show) {
   const before = R.shown;
@@ -1394,14 +1336,15 @@ function display(show) {
     }
     // A scene beat that carries straight on from the last one: update it in place.
     const slotNow = el.modal.querySelector('.tut-scene-slot');
-    if (show.scene && !show.buttons && before?.type === 'modal' && before.scene && before.scene.to === show.scene.from && slotNow && el.modal.querySelector('.tut-textbox')) {
+    if (show.scene && !show.buttons && before?.type === 'modal' && before.scene && (show.ask || before.scene.to === show.scene.from) && slotNow && el.modal.querySelector('.tut-textbox')) {
       swapTitle(el.modal.querySelector('h2'), show.title);
-      swapText(/** @type {Element} */ (el.modal.querySelector('.tut-textbox')), show.html);
+      swapText(/** @type {Element} */ (el.modal.querySelector('.tut-textbox')), show.html + askHtml(show));
       const navEl = el.modal.querySelector('.tut-nav');
       if (navEl) navEl.outerHTML = nav();
       const sc = show.scene;
       const slot = /** @type {HTMLElement} */ (slotNow);
-      if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 120);
+      if (show.ask) { morph(slot, sceneHtml(sc.from, sc.focus)); wireAnswers(show); }
+      else if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 120);
       else {
         morph(slot, sceneHtml(sc.to, sc.focus));
         if (sc.fight) setTimeout(() => { if (R.shown === show) void tussle(slot, /** @type {string} */ (sc.fight)); }, 200);
@@ -1412,11 +1355,12 @@ function display(show) {
     const buttons = show.buttons
       ? `<div class="tut-nav"><span class="tut-chapter">${esc(R.chapter)}</span><span class="tut-nav-btns">${R.mode === 'guided' && R.history.length > 1 ? '<button class="btn" data-tut="back">Back</button>' : ''}${show.buttons.map((b, i) => `<button class="btn${b.primary ? ' btn-primary' : ''}" data-tut="button:${i}">${esc(b.label)}</button>`).join('')}</span></div>`
       : nav();
-    el.modal.innerHTML = `${show.title ? `<h2>${esc(show.title)}</h2>` : ''}<div class="tut-body">${show.scene ? `<div class="tut-scene-slot">${sceneHtml(show.scene.from, show.scene.focus)}</div>` : ''}<div class="tut-textbox"><div class="tut-text">${show.html}</div></div></div>${buttons}`;
+    el.modal.innerHTML = `${show.title ? `<h2>${esc(show.title)}</h2>` : ''}<div class="tut-body">${show.scene ? `<div class="tut-scene-slot">${sceneHtml(show.scene.from, show.scene.focus)}</div>` : ''}<div class="tut-textbox"><div class="tut-text">${show.html}${askHtml(show)}</div></div></div>${buttons}`;
+    wireAnswers(show);
     el.modal.dataset.stageKey = show.stage?.key ?? '';
     if (show.stage) el.modal.querySelectorAll('.tut-intro').forEach((x) => { /** @type {HTMLElement} */ (x).dataset.stage = String(show.stage?.n); });
     const sc = show.scene;
-    if (sc) {
+    if (sc && !show.ask) {
       const slot = /** @type {HTMLElement} */ (el.modal.querySelector('.tut-scene-slot'));
       if (sc.from !== sc.to) setTimeout(() => { if (R.shown === show) void playScene(slot, sc.from, sc.to, sc.fight, sc.focus); }, 450);
       else if (sc.fight) setTimeout(() => { if (R.shown === show) void tussle(slot, /** @type {string} */ (sc.fight)); }, 450);
@@ -1515,6 +1459,6 @@ export function start(h) {
   hooks.ui.local = onMove;
   hooks.ui.connectionNote = '';
   build();
-  R.queue = [...chapterTheme(), ...chapterGoals(), ...chapterStory(), ...chapterNight(), ...chapterEndings(), ...chapterTable(), ...chapterRound(), drive];
+  R.queue = [...lessons(), drive];
   void present(R.table.state, { instant: true }).then(() => go());
 }
