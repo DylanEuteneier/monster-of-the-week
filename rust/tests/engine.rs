@@ -214,22 +214,6 @@ fn create_game_enforces_3_to_5_seats_and_unique_names() {
 }
 
 #[test]
-fn seeding_home_puts_5_1_1_of_each_faction_on_its_own_locations() {
-    let s = game_opts(4, &[("seeding", "home")]);
-    assert_eq!(total(&s), 35);
-    let x = v(&s);
-    for f in factions(&s) {
-        assert_eq!(presence(&s, &f), 7);
-        assert_eq!(x["supply"][&f], 999 - 7); // unlimited pools (D46)
-        for (loc, arch) in locs() {
-            if x["board"][&loc]["tokens"][&f].as_i64().unwrap_or(0) > 0 {
-                assert_eq!(arch, arch_of_faction(&f));
-            }
-        }
-    }
-}
-
-#[test]
 fn starting_setup_affinity_standing_others_and_board_sway() {
     // Enforces D5, D43, D47, D49 (design document, Appendix A).
     let s = game(2);
@@ -444,7 +428,7 @@ fn illegal_moves_are_refused_and_leave_the_state_untouched() {
     let s = game(1);
     let before = v(&s);
     assert!(s.pid_of("zed").is_none());
-    assert!(apply_move(&s, pid(&s, "ann"), &Move::Pass).is_err());
+    assert!(apply_move(&s, pid(&s, "ann"), &mv(&s, json!({ "type": "play", "card": "gate", "use": "sway" }))).is_err(), "no play in the draft");
     assert_eq!(v(&s), before);
 }
 
@@ -885,8 +869,8 @@ fn half_from_a_fight_a_card_moves_at_most_half_a_group() {
 }
 
 #[test]
-fn sd1_each_faction_starts_with_2_on_each_aligned_location_even_3() {
-    // D33: 2 on each by default (seeding two); seeding even, 3 on each.
+fn sd1_each_faction_starts_with_2_on_each_aligned_location_from_an_unlimited_pool() {
+    // D33: 2 on each of its three. D46: the pools never run out.
     let s = game(3);
     let x = v(&s);
     for f in factions(&s) {
@@ -895,9 +879,9 @@ fn sd1_each_faction_starts_with_2_on_each_aligned_location_even_3() {
                 assert_eq!(x["board"][&l]["tokens"][&f], 2);
             }
         }
+        assert_eq!(x["supply"][&f], 999 - 6);
     }
     assert_eq!(total(&s), 30);
-    assert_eq!(total(&game_opts(3, &[("seeding", "even")])), 45);
 }
 
 #[test]
@@ -1008,6 +992,13 @@ fn take_control_priced_by_the_hand_takes_a_token_per_card_in_hand_for_each_sway(
 
 fn set_hand(x: &mut Value, who: &str, cards: &[&str]) {
     x["players"][who]["hand"] = json!(cards);
+}
+/// The round's last card, in this seat's hand: playing it ends the round's play.
+fn last_card(x: &mut Value, who: &str, card: &str) {
+    for (_, p) in x["players"].as_object_mut().unwrap() {
+        p["hand"] = json!([]);
+    }
+    set_hand(x, who, &[card]);
 }
 
 #[test]
@@ -1220,25 +1211,17 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     let f = factions(&s0).into_iter().find(|x| *x != noct).unwrap();
     let loc = locs().into_iter().find(|l| l.1 != "nocturnals").unwrap().0;
     let b = adjacent(&loc)[1].clone();
-    let hand: Vec<String> = std::iter::once("night-terrors".to_string()).chain(v(&d)["players"][&who]["hand"].as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).filter(|c| c != "night-terrors")).take(2).collect();
     let s = edit(&s0, |x| {
-        x["options"]["passing"] = json!("on"); // the round ends by passing here
         x["opened"] = json!(true);
         x["board"][&loc]["tokens"] = obj(&[(&noct, 3)]);
         x["board"][&b]["tokens"] = obj(&[(&f, 2)]);
-        x["players"][&who]["hand"] = json!(hand);
+        last_card(x, &who, "night-terrors");
     });
     let t = json!({ "mode": "faction", "moves": [{ "location": loc, "faction": noct, "to": "" }] });
     assert_eq!(check(&s, &who, "night-terrors", t.clone()), None);
-    let mut g = apply(&s, &who, json!({ "type": "play", "card": "night-terrors", "use": "action", "target": t }));
+    // The round's last card: play ends, and night falls.
+    let g = apply(&s, &who, json!({ "type": "play", "card": "night-terrors", "use": "action", "target": t }));
     assert_eq!(v(&g)["board"][&loc]["terror"], who.as_str());
-    for _ in 0..10 {
-        if g.phase != Phase::Play {
-            break;
-        }
-        let p = g.seating[g.turn].clone();
-        g = apply(&g, &p, json!({ "type": "pass" }));
-    }
     assert_eq!(g.phase, Phase::Night);
     assert_eq!(waiting_on(&g), vec![pid(&g, &who)]);
     assert!(!valid(&g, &who, json!({ "type": "flee", "location": loc, "faction": noct, "to": loc })));
@@ -1438,7 +1421,7 @@ fn ic1_a_card_is_played_only_if_its_sway_can_be_paid() {
 }
 
 #[test]
-fn with_passing_off_every_card_is_played_and_the_last_ends_the_round() {
+fn every_card_is_played_and_the_last_ends_the_round() {
     // Enforces D29 (design document, Appendix A).
     let mut g = game(1);
     while g.phase == Phase::Draft {
@@ -1452,7 +1435,6 @@ fn with_passing_off_every_card_is_played_and_the_last_ends_the_round() {
     let mut plays = 0;
     while g.phase == Phase::Play && g.round == round {
         let p = g.seating[g.turn].clone();
-        assert!(!valid(&g, &p, json!({ "type": "pass" })), "no passing while passing is off");
         assert!(!g.players[g.turn].hand.is_empty(), "an empty hand is skipped");
         // Any legal play: the first card in hand, for sway when it has a suit, else for whatever it can do.
         let m = motw::bots::bot_move(&g, pid(&g, &p), &mut || 0.5, "bot:lean=-0.3,sim=0,enum=0,combo=0", None, &Default::default()).unwrap();
@@ -1505,23 +1487,17 @@ fn d38_at_nightfall_each_location_without_a_fight_gains_its_own_faction_per_sway
     let busy = locs().into_iter().find(|l| l.0 != quiet && !adjacent(&quiet).contains(&l.0)).unwrap().0;
     let fs: Vec<String> = factions(&s0).into_iter().filter(|x| *x != own).collect();
     let (ann, bob) = (s0.seating[0].clone(), s0.seating[1].clone());
+    let turn = s0.seating[s0.turn].clone();
     let s = edit(&s0, |x| {
         x["options"]["nightfall"] = json!("on");
-        x["options"]["passing"] = json!("on"); // the round ends by passing here
+        last_card(x, &turn, "invite-in"); // spent for sway, it ends the round
         x["opened"] = json!(true);
         x["board"][&quiet]["sway"] = obj(&[(&ann, 1), (&bob, 1)]);
         x["board"][&busy]["tokens"] = obj(&[(&fs[0], 3), (&fs[1], 2)]);
         x["board"][&busy]["sway"] = obj(&[(&ann, 2)]);
     });
     let before = presence(&s, &own);
-    let mut g = s.clone();
-    for _ in 0..20 {
-        if g.phase != Phase::Play || g.round != s.round {
-            break;
-        }
-        let p = g.seating[g.turn].clone();
-        g = apply(&g, &p, json!({ "type": "pass" }));
-    }
+    let g = apply(&s, &turn, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
     let gv = v(&g);
     assert_eq!(gv["board"][&quiet]["tokens"][&own], 2);
     assert_eq!(presence(&g, &own), before + 2);
@@ -1531,7 +1507,7 @@ fn d38_at_nightfall_each_location_without_a_fight_gains_its_own_faction_per_sway
 fn rounds_as_votes_each_close_is_a_vote_and_early_ends_on_a_majority() {
     // Enforces D51 (design document, Appendix A).
     for (mode, early) in [("on", false), ("early", true)] {
-        let s0 = game_opts(3, &[("roundVotes", mode), ("thresholdPerPlayer", "off"), ("threshold", "30")]);
+        let s0 = game_opts(3, &[("roundVotes", mode), ("threshold", "30")]);
         let g = play_out(&s0, 7);
         let gv = v(&g);
         let (inv, isl) = (gv["votes"]["invaders"].as_i64().unwrap(), gv["votes"]["island"].as_i64().unwrap());
@@ -1609,23 +1585,17 @@ fn d41_d42_the_last_round_ends_after_its_fights_and_more_than_20_is_the_invaders
         let (quiet, arch) = locs().into_iter().next().unwrap();
         let own = of_arch(&s0, &arch);
         let ann = s0.seating[0].clone();
+        let turn = s0.seating[s0.turn].clone();
         let last = v(&s0)["options"]["rounds"].as_str().unwrap().parse::<i64>().unwrap();
         let s = edit(&s0, |x| {
             x["options"]["nightfall"] = json!("on");
-            x["options"]["passing"] = json!("on"); // the round ends by passing here
+            last_card(x, &turn, "invite-in"); // spent for sway, it ends the round
             x["opened"] = json!(true);
             x["round"] = json!(last);
             x["board"][&quiet]["tokens"] = obj(&[(&own, count)]);
             x["board"][&quiet]["sway"] = obj(&[(&ann, 2)]);
         });
-        let mut g = s.clone();
-        for _ in 0..20 {
-            if g.phase != Phase::Play {
-                break;
-            }
-            let p = g.seating[g.turn].clone();
-            g = apply(&g, &p, json!({ "type": "pass" }));
-        }
+        let g = apply(&s, &turn, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
         assert_eq!(g.phase, Phase::Ended);
         let gv = v(&g);
         assert_eq!(gv["board"][&quiet]["tokens"][&own], count, "no nightfall in the last round");

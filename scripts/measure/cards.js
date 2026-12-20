@@ -26,7 +26,7 @@ const goalOf = (t) => (t.goal === 'invaders' || t.goal === 'island' ? t.goal : n
 
 /** The way a play is used: sway, the way back (any suit card brings its faction's tokens back), the action's reading
  *  (location or faction) or unsuited use, or empty (an action with no target, which does nothing). */
-export const way = (m) => (m.type !== 'play' ? 'pass' : m.use === 'return' ? 'way back' : m.use !== 'action' ? m.use : m.target == null ? 'empty' : m.target.use ?? m.target.mode ?? 'action');
+export const way = (m) => (m.use === 'return' ? 'way back' : m.use !== 'action' ? m.use : m.target == null ? 'empty' : m.target.use ?? m.target.mode ?? 'action');
 
 // Working lines (Claude's): close is within a tenth of the turn's spread; clear is a third of it or more.
 const CLOSE = 0.1, CLEAR = 0.33;

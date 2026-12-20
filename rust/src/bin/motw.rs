@@ -242,7 +242,7 @@ fn tournament(args: &[String]) {
                 })).collect::<Vec<_>>(),
                 "nightLog": x.night_log.iter().map(|n| serde_json::json!({ "r": n.round, "loc": n.loc, "n": n.n, "sway": &n.sway[..x.seats.len()] })).collect::<Vec<_>>(),
                 "tieTurns": x.tie_turns.iter().map(|t| serde_json::json!({ "mv": t.mv, "r": t.round, "seat": t.seat, "loc": t.loc, "size": t.size, "could": t.could, "did": t.did, "listed": t.listed, "rank": t.rank, "playedOut": t.played_out, "breakValue": t.break_value, "chosenValue": t.chosen_value, "breakQuick": t.break_quick, "chosenQuick": t.chosen_quick, "goal": t.goal })).collect::<Vec<_>>(),
-                "quickTurns": x.quick_turns.iter().map(|q| serde_json::json!({ "mv": q.mv, "r": q.round, "seat": q.seat, "same": q.same, "sameCard": q.same_card, "realPass": q.real_pass, "quickPass": q.quick_pass,
+                "quickTurns": x.quick_turns.iter().map(|q| serde_json::json!({ "mv": q.mv, "r": q.round, "seat": q.seat, "same": q.same, "sameCard": q.same_card,
                     "quickScore": q.quick_score, "realScore": q.real_score, "realTie": q.real_tie, "quickTie": q.quick_tie, "realBreak": q.real_break, "quickBreak": q.quick_break, "second": q.second, "variants": q.variants, "noise": q.noise.iter().map(|r| serde_json::json!([r.0, r.1, r.2, r.3, r.4, r.5])).collect::<Vec<_>>() })).collect::<Vec<_>>(),
                 "quickRounds": x.quick_rounds.iter().map(|q| serde_json::json!({ "r": q.round, "seat": q.seat, "pInvaders": q.p_invaders, "trophies": q.trophies, "standing": q.standing, "startTrophies": q.start_trophies, "startStanding": q.start_standing, "stops": q.stops })).collect::<Vec<_>>(),
                 "swayLog": x.sway_log.iter().map(|c| serde_json::json!({
@@ -389,44 +389,5 @@ fn tournament(args: &[String]) {
             let top: Vec<String> = v.iter().take(3).map(|(r, n)| format!("{:.0}% {r}", 100.0 * *n as f64 / total as f64)).collect();
             println!("  {name}: {}", top.join(" · "));
         }
-    }
-    // The pass study: every pass made while holding cards, with the passing bot's own play-out estimates.
-    let passes: Vec<(&motw::tournament::Game, &motw::tournament::Pass)> = played.iter().flat_map(|x| x.passes.iter().map(move |p| (x, p))).collect();
-    if !passes.is_empty() {
-        let rounds = (games * 5) as f64;
-        let later = passes.iter().filter(|(_, p)| p.played_later).count();
-        let margins: Vec<f64> = {
-            let mut v: Vec<f64> = passes.iter().filter_map(|(_, p)| p.decision.and_then(|d| Some(d.pass? - d.best_play?))).collect();
-            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            v
-        };
-        let q = |f: f64| margins.get(((margins.len() as f64 - 1.0) * f).round() as usize).copied().unwrap_or(f64::NAN);
-        let share = |t: &dyn Fn(f64) -> bool| 100.0 * margins.iter().filter(|&&m| t(m)).count() as f64 / margins.len().max(1) as f64;
-        println!("passes with cards in hand: {} ({:.1} a round); played a card later that round {:.0}% (deferrals), held to the round's end {:.0}%",
-            passes.len(), passes.len() as f64 / rounds, 100.0 * later as f64 / passes.len() as f64, 100.0 * (passes.len() - later) as f64 / passes.len() as f64);
-        println!("  pass over best play, by the bot's play-outs (value points; ~10 = the whole game): median {:+.3}, quartiles {:+.3} / {:+.3}; under 0.05 (a coin flip) {:.0}%, over 0.3 (clearly better) {:.0}%",
-            q(0.5), q(0.25), q(0.75), share(&|m| m.abs() < 0.05), share(&|m| m > 0.3));
-        // Deferrals (played later: waiting for the last word) against passes held to the end (nothing worth playing).
-        let median = |later: bool| {
-            let mut v: Vec<f64> = passes.iter().filter(|(_, p)| p.played_later == later).filter_map(|(_, p)| p.decision.and_then(|d| Some(d.pass? - d.best_play?))).collect();
-            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
-        };
-        println!("  median margin: deferrals {:+.3}, held to the end {:+.3}", median(true), median(false));
-        // By profile: how often each passes, how often it comes back, and what its plays after waiting do to presence.
-        for p in &profiles {
-            let seats_p = list.iter().filter(|x| *x == p).count() as f64;
-            let mine: Vec<_> = passes.iter().filter(|(g, x)| g.seats[x.seat as usize] == *p).collect();
-            let later = mine.iter().filter(|(_, x)| x.played_later).count();
-            let plays: Vec<(i32, bool)> = played.iter().flat_map(|g| g.plays.iter().filter(move |x| g.seats[x.0 as usize] == *p).map(|x| (x.1, x.2))).collect();
-            let mean = |w: bool| { let v: Vec<i32> = plays.iter().filter(|x| x.1 == w).map(|x| x.0).collect(); (v.iter().sum::<i32>() as f64 / v.len().max(1) as f64, v.len()) };
-            let (after, n_after) = mean(true);
-            let (other, n_other) = mean(false);
-            println!("  {p}: {:.1} passes a seat-round, {:.0}% played later; presence change a play: after waiting {after:+.2} ({n_after}), otherwise {other:+.2} ({n_other})",
-                mine.len() as f64 / (rounds * seats_p).max(1.0), 100.0 * later as f64 / mine.len().max(1) as f64);
-        }
-        let by_round: Vec<String> = (1..=5).map(|r| format!("r{r} {}", passes.iter().filter(|(_, p)| p.round == r).count())).collect();
-        let early = passes.iter().filter(|(_, p)| p.played_before < 5).count();
-        println!("  by round: {}; before 5 cards were played in the round: {:.0}%", by_round.join(" "), 100.0 * early as f64 / passes.len() as f64);
     }
 }

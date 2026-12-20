@@ -22,7 +22,7 @@ export const BOTS = /** @type {const} */ ([['Ash', 'bot:lean=0.3'], ['Bea', 'bot
  * A different engine or deck may need a new seed; the narration adapts either way.
  */
 export const SEED = 11;
-/** Seats in order, so the learner is Slayerettes; otherwise the game's defaults (passing off, D29). */
+/** Seats in order, so the learner is Slayerettes; otherwise the game's defaults. */
 // The current rules: nightfall tokens (D38), no nightfall after the last round (D41), the threshold of 20 (D42), rounds as votes (D51).
 export const OPTIONS = { groups: 'seat' };
 
@@ -40,26 +40,24 @@ export function newTable(seed = SEED) {
 /** @param {Table} table */
 export const copyTable = (table) => clone(table);
 
-/**
- * Does this move end the round's play? With passing off (D29), the last card in anyone's hand; with passing on, the
- * last pass in a row. @param {GameState} state @param {Move} move
- */
+/** Does this move end the round's play: the last card in anyone's hand (D29)? @param {GameState} state @param {Move} move */
 export function endsPlay(state, move) {
-  if (state.phase !== 'play') return false;
-  if (state.options.passing === 'on') return move.type === 'pass' && state.passesInRow === state.seating.length - 1;
-  return move.type === 'play' && state.seating.reduce((n, id) => n + state.players[id].hand.length, 0) === 1;
+  return state.phase === 'play' && move.type === 'play' && state.seating.reduce((n, id) => n + state.players[id].hand.length, 0) === 1;
 }
 
 /**
- * The board after a move that ends play, before the fights: a last card played as if passing were on, so play
- * doesn't end yet (a last pass changes nothing). For showing only; the game moves on with the real move.
+ * The board after the round's last card, before the fights: played on a copy with another seat holding a card, so play
+ * doesn't end yet. For showing only; the game moves on with the real move.
  * @param {GameState} state @param {string} pid @param {Move} move @returns {GameState}
  */
 export function beforeFights(state, pid, move) {
   if (move.type !== 'play') return state;
   const open = clone(state);
-  open.options = { ...open.options, passing: 'on' };
-  return applyMove(open, { playerId: pid, move });
+  const other = open.seating[(open.seating.indexOf(pid) + 1) % open.seating.length];
+  open.players[other].hand = [move.card];
+  const shown = clone(applyMove(open, { playerId: pid, move }));
+  shown.players[other].hand = [];
+  return shown;
 }
 
 /** Seat → profile, every seat (the learner's automatic moves play as a trophy player). */

@@ -55,9 +55,6 @@ pub fn votes_needed(s: &GameState) -> (f64, f64, f64) {
 
 /// Already decided by the votes: Some(true) the invaders', Some(false) the island's.
 pub fn decided(s: &GameState) -> Option<bool> {
-    if !s.options.round_votes {
-        return if s.phase == Phase::Ended { Some(s.votes[0] > s.votes[1]) } else { None };
-    }
     let (_, need_inv, need_isl) = votes_needed(s);
     if need_inv <= 0.0 {
         Some(true)

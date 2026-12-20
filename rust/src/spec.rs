@@ -149,10 +149,8 @@ pub struct Spec {
     pub variants: Vec<Variant>,
     /// Hand size by player count (index = players).
     pub hand_size: [usize; 6],
-    pub seeding_two: i32,
-    pub seeding_even: i32,
-    pub seeding_home: i32,
-    pub seeding_other: i32,
+    /// Tokens each faction starts with on each of its three locations (D33).
+    pub start_tokens: i32,
     pub raw: Value,
 }
 
@@ -209,7 +207,6 @@ fn parse(text: &str) -> Spec {
     for (k, v) in c["handSize"].as_object().unwrap() {
         hand_size[k.parse::<usize>().unwrap()] = v.as_u64().unwrap() as usize;
     }
-    let seed = |k: &str| c["seeding"][k].as_i64().unwrap() as i32;
     Spec {
         version: s(&raw["meta"]["version"]),
         min_players: raw["meta"]["players"]["min"].as_u64().unwrap() as usize,
@@ -221,10 +218,7 @@ fn parse(text: &str) -> Spec {
         cards,
         variants,
         hand_size,
-        seeding_two: seed("two"),
-        seeding_even: seed("even"),
-        seeding_home: seed("home"),
-        seeding_other: seed("other"),
+        start_tokens: c["startTokens"].as_i64().unwrap() as i32,
         raw,
     }
 }

@@ -55,14 +55,7 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
             return Err("player names must be unique".into());
         }
     }
-    let mut options = Options::resolve(raw_options)?;
-    // D40: a threshold per player sets the game's threshold from its seat count, kept in its saved choices.
-    if let Some(per) = options.raw.iter().find(|(k, _)| k == "thresholdPerPlayer").and_then(|(_, v)| v.parse::<i32>().ok()) {
-        options.threshold = per * players.len() as i32;
-        if let Some(x) = options.raw.iter_mut().find(|(k, _)| k == "threshold") {
-            x.1 = options.threshold.to_string();
-        }
-    }
+    let options = Options::resolve(raw_options)?;
     let mut rng = seed as i32;
     // One faction picked at random from each archetype (3.4).
     let mut factions = [0u8; 5];
@@ -75,20 +68,14 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
     let mut board: Vec<Place> = (0..sp.locations.len()).map(|_| Place::default()).collect();
     let mut supply = [0i32; 5];
     for f in 0..5u8 {
-        // SD1: 2 on each of the archetype's three locations (seeding=two); even: 3 on each; home: 5 on one, 1 on the others.
+        // SD1: 2 on each of the archetype's three locations (D33).
         let locs: Vec<Loc> = (0..sp.locations.len() as Loc).filter(|&l| sp.locations[l as usize].archetype == f as usize).collect();
         let (items, st) = shuffle(&locs, rng);
         rng = st;
         let mut placed = 0;
         for &l in &items {
-            let n = match options.seeding {
-                Seeding::Two => sp.seeding_two,
-                Seeding::Even => sp.seeding_even,
-                Seeding::Home => if l == items[0] { sp.seeding_home } else { sp.seeding_other },
-                Seeding::HomeTwo => if l == items[0] { sp.seeding_home } else { sp.seeding_two },
-            };
-            board[l as usize].tokens.set(f, n);
-            placed += n;
+            board[l as usize].tokens.set(f, sp.start_tokens);
+            placed += sp.start_tokens;
         }
         supply[f as usize] = options.faction_tokens - placed;
     }
@@ -142,7 +129,6 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
         first: Some(first),
         next_first: None,
         turn: 0,
-        passes_in_row: 0,
         opened: false,
         votes: [0, 0],
         last_close: None,

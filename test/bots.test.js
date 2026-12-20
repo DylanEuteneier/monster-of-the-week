@@ -44,8 +44,8 @@ test('the rules module: profiles, refused moves, views and memory cross the brid
   const { PROFILES, engineProfiles, IllegalMoveError, playerView, nextChoice, waitingOn, rankForHint } = await import('../public/rules.js');
   assert.deepEqual(PROFILES, engineProfiles());
   const s = createGame({ seed: 3, players: PLAYERS });
-  assert.throws(() => applyMove(s, { playerId: 'ann', move: { type: 'pass' } }), IllegalMoveError);
-  assert.throws(() => applyMove(s, { playerId: 'zed', move: { type: 'pass' } }), /not seated/);
+  assert.throws(() => applyMove(s, { playerId: 'ann', move: { type: 'play', card: 'gate', use: 'sway' } }), IllegalMoveError);
+  assert.throws(() => applyMove(s, { playerId: 'zed', move: { type: 'play', card: 'gate', use: 'sway' } }), /not seated/);
   // The table builds targets on its own view.
   let t = s;
   for (const playerId of t.seating) t = applyMove(t, { playerId, move: /** @type {any} */ (botMove(t, { playerId, rng: rng(5), profile: /** @type {any} */ (fast('bot:lean=-0.3')) })) });

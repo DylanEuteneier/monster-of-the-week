@@ -115,7 +115,6 @@ pub fn target_from_value(factions: &F5, v: &Value) -> Option<Target> {
 pub fn move_to_value(factions: &F5, m: &Move) -> Value {
     match m {
         Move::Pick { keep } => json!({ "type": "pick", "keep": keep.iter().map(|&c| cid(c)).collect::<Vec<_>>() }),
-        Move::Pass => json!({ "type": "pass" }),
         Move::Flee { location, faction, to, follow } => {
             let mut o = Map::new();
             o.insert("type".into(), Value::from("flee"));
@@ -158,7 +157,6 @@ pub fn move_from_value(factions: &F5, v: &Value) -> Result<Move, String> {
         "pick" => Move::Pick {
             keep: o.get("keep").and_then(|k| k.as_array()).map(|k| k.iter().map(|c| card(c).unwrap_or(u8::MAX)).collect()).unwrap_or_default(),
         },
-        "pass" => Move::Pass,
         "flee" => Move::Flee {
             location: o.get("location").and_then(loc).unwrap_or(u8::MAX),
             faction: o.get("faction").and_then(|f| id_of(factions, f)).and_then(|i| i.fac()),
@@ -288,12 +286,9 @@ pub fn state_to_value(s: &GameState) -> Value {
     o.insert("pass".into(), Value::from(s.pass));
     o.insert("first".into(), s.first.map(|p| Value::from(s.seating[p as usize].as_str())).unwrap_or(Value::Null));
     o.insert("turn".into(), Value::from(s.turn));
-    o.insert("passesInRow".into(), Value::from(s.passes_in_row));
     o.insert("opened".into(), Value::from(s.opened));
     o.insert("nextFirst".into(), s.next_first.map(|p| Value::from(s.seating[p as usize].as_str())).unwrap_or(Value::Null));
-    if s.options.round_votes {
-        o.insert("votes".into(), serde_json::json!({ "invaders": s.votes[0], "island": s.votes[1] }));
-    }
+    o.insert("votes".into(), serde_json::json!({ "invaders": s.votes[0], "island": s.votes[1] }));
     if let Some(c) = s.last_close {
         o.insert("lastClose".into(), serde_json::json!(c));
     }
@@ -401,7 +396,6 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
         first: v["first"].as_str().and_then(pid),
         next_first: v["nextFirst"].as_str().and_then(pid),
         turn: v["turn"].as_u64().unwrap_or(0) as usize,
-        passes_in_row: v["passesInRow"].as_i64().unwrap_or(0) as i32,
         opened: v["opened"].as_bool().unwrap_or(false),
         votes: [v["votes"]["invaders"].as_i64().unwrap_or(0) as i32, v["votes"]["island"].as_i64().unwrap_or(0) as i32],
         last_close: v["lastClose"].as_array().filter(|a| a.len() == 4).map(|a| std::array::from_fn(|i| a[i].as_i64().unwrap_or(0) as i32)),

@@ -4,7 +4,7 @@
 // bots (persona judge=1) and the table's hints use them. Run it after any rule or card change.
 //
 //   npm run judge                       60 games at each of 3, 4 and 5 players, seed 7101, the spec's default options
-//   npm run judge -- games=100 seed=9 o.roundVotes=on    more games, another seed, any game option (o.name=value)
+//   npm run judge -- games=100 seed=9 o.threshold=18     more games, another seed, any game option (o.name=value)
 //   npm run judge -- dry=1              fit and report, but don't write the weights
 //
 // It prints how the learned judge predicts the ending and the winner on held-out games, against the hand formula.

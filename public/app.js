@@ -334,20 +334,7 @@ function showState(view, online) {
   render();
   if (myDecision(view)) ownScroll = false; // your move: the guide may scroll again next time
   followTheAction(view);
-  autoPass(view);
   requestHint();
-}
-
-/** The view a forced pass was sent for, so it's sent once. @type {PlayerView | null} */
-let passedFor = null;
-/**
- * With no cards left, passing is the only move (designer, 2026-10-11: it
- * happens by itself). The tutorial makes its own. @param {PlayerView} view
- */
-function autoPass(view) {
-  if (ui.tutorial || ui.sending || passedFor === view || view.phase !== 'play' || view.me.hand.length || !waitingOn(view).includes(view.you)) return;
-  passedFor = view;
-  sendMove({ type: 'pass' });
 }
 
 /** Clear the player's unsent choices; add fields here as real phases land. @param {string} phaseKey */
@@ -687,8 +674,8 @@ const cardHtml = (id, o = {}) => baseCardHtml(id, { ...o, view: ui.view });
 /** @type {BarNext} */
 let handNext = { cards: [], open: false, actions: [], state: 'wait', text: '', extra: '' };
 
-const LABELS = /** @type {Record<string, string>} */ ({ results: 'Results', 'ask-hint': 'Hint', 'let-be': 'Let them be', 'flee-follow': 'Your sway follows', 'flee-stay': 'Your sway stays', pass: 'Pass', pick: 'Keep', 'target-none': 'No effect', back: 'Back', skip: 'Done' });
-const ACTION_ICONS = /** @type {Record<string, string>} */ ({ 'ask-hint': 'HINT', pass: '»', pick: '✓', 'target-none': '⊘', back: '↩', skip: '✓' });
+const LABELS = /** @type {Record<string, string>} */ ({ results: 'Results', 'ask-hint': 'Hint', 'let-be': 'Let them be', 'flee-follow': 'Your sway follows', 'flee-stay': 'Your sway stays', pick: 'Keep', 'target-none': 'No effect', back: 'Back', skip: 'Done' });
+const ACTION_ICONS = /** @type {Record<string, string>} */ ({ 'ask-hint': 'HINT', pick: '✓', 'target-none': '⊘', back: '↩', skip: '✓' });
 
 /** A labelled button on the bar. @param {string} action @param {{ primary?: boolean, disabled?: boolean, label?: string, tip?: string }} [o] */
 function handAction(action, o = {}) {
@@ -727,7 +714,6 @@ const thinkingAbout = (view) => (view.phase === 'draft' ? 'picking a card' : vie
 /** A move in a few words, for the chip ("playing The Gate: …"). @param {import('./rules.js').Move} m */
 function moveWords(m) {
   if (m.type === 'pick') return 'picking a card';
-  if (m.type === 'pass') return 'passing';
   if (m.type === 'flee') return m.faction && m.to ? `sending 1 ${esc(fname(m.faction))} to ${esc(lname(m.to))}` : `letting the ${esc(lname(m.location))} mark be`;
   const c = cardById(m.card);
   if (m.use === 'sway') return `playing ${esc(c.name)} for sway`;
@@ -874,7 +860,6 @@ function renderPlay() {
     return cardHtml(c, { mode, sway: spend, back: myTurn && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
   }), false);
   if (myTurn) {
-    if (view.options.passing !== 'off') handAction('pass');
     // D44: the round's first player opens with any card.
     return step('turn', view.first === view.you && Object.values(view.players).every((p) => p.handSize === me.hand.length) ? 'You go first: pick any card in your hand' : 'Your turn: pick a card in your hand');
   }
@@ -1391,14 +1376,6 @@ async function guideTurn(before, after, last, s) {
   let anchors = seat ? [seat] : [];
   const draw = () => { panel.innerHTML = `${head}${lines.length ? `<ol class="guide-steps">${lines.map((l) => `<li>${l}</li>`).join('')}</ol>` : ''}`; placeNear(panel, anchors); };
   const who = `<span class="swatch" style="background:${colourOf(pid)}"></span><b>${esc(seatName(pid))}</b>`;
-  if (m.type === 'pass') {
-    head = `<p class="guide-head">${who} ${pid === before.you ? 'pass' : 'passes'}</p>`;
-    panel.hidden = false; light(seat); draw();
-    await wait(s.guide * 0.6);
-    panel.hidden = true; unlight();
-    showState(after, ui.online); // the turn moves on: every way out of the guide shows the new view
-    return;
-  }
   if (m.type === 'play') {
     const c = cardById(m.card);
     const how = m.use === 'sway' ? `+${before.printed?.[m.card] ?? c.sway} sway` : m.target?.mode === 'faction' ? 'FAC' : m.target?.mode === 'location' ? 'LOC' : '';
@@ -1693,7 +1670,6 @@ function markHint() {
   for (const id of h.keep ?? []) q(`#hand .card[data-card="${CSS.escape(id)}"]`)?.classList.add('is-suggested');
   for (const l of h.tiles) tile(l)?.querySelector('.hex')?.classList.add('is-suggested');
   const m = h.move;
-  if (m?.type === 'pass') q('[data-action="pass"]')?.classList.add('is-hint-next');
   if (m?.type !== 'play') return;
   const card = q(`#hand .card[data-card="${CSS.escape(m.card)}"]`);
   const mode = m.use === 'sway' ? 'sway' : m.target?.mode;
@@ -1854,7 +1830,6 @@ function onClick(event) {
   if (action === 'ask-hint') return requestHint(true);
   if (action === 'results') { renderEndSummary(); $('end-overlay').hidden = false; return; }
   if (action === 'pick') return sendMove({ type: 'pick', keep: ui.keep.slice() });
-  if (action === 'pass') return sendMove({ type: 'pass' });
   if (action === 'sway') {
     ui.choosing = null;
     ui.target = {}; ui.payerAt = null;

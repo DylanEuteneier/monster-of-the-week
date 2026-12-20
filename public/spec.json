@@ -15,12 +15,7 @@
       "4": 5,
       "5": 4
     },
-    "seeding": {
-      "home": 5,
-      "even": 3,
-      "two": 2,
-      "other": 1
-    },
+    "startTokens": 2,
     "notes": "Hand sizes: PS1 (3.16). Seeding: SD1 (3.5)."
   },
   "archetypes": [
@@ -957,14 +952,9 @@
     {
       "id": "roundVotes",
       "label": "Rounds as votes",
-      "description": "Rounds as votes (D51): each round's close, after the fights, is a vote, for the invaders if total presence is more than the threshold, else for the island; the side with more votes wins. On by default; early ends the game once a side holds a majority; off is the single count after the last round, kept to test.",
+      "description": "Rounds as votes (D51): each round's close, after the fights, is a vote, for the invaders if total presence is more than the threshold, else for the island; the side with more votes wins. Early, still to decide, ends the game once a side holds a majority.",
       "default": "on",
       "choices": [
-        {
-          "id": "off",
-          "label": "Off",
-          "description": ""
-        },
         {
           "id": "on",
           "label": "On",
@@ -1014,62 +1004,6 @@
         {
           "id": "3",
           "label": "3",
-          "description": ""
-        }
-      ]
-    },
-    {
-      "id": "lastGrowth",
-      "label": "Monsters grow after the last round",
-      "description": "D41 (designer, 2026-10-31): the last round's monsters don't grow: the game ends after its fights, with no nightfall tokens or growth. On restores them.",
-      "default": "off",
-      "choices": [
-        {
-          "id": "off",
-          "label": "Off",
-          "description": ""
-        },
-        {
-          "id": "on",
-          "label": "On",
-          "description": ""
-        }
-      ]
-    },
-    {
-      "id": "thresholdPerPlayer",
-      "label": "Presence threshold per player",
-      "description": "Testing (off by default): the threshold is this many per player (10 a player: 30 at 3, 40 at 4, 50 at 5), in place of the fixed threshold (D42). Off uses the fixed threshold.",
-      "default": "off",
-      "choices": [
-        {
-          "id": "off",
-          "label": "off",
-          "description": ""
-        },
-        {
-          "id": "8",
-          "label": "8",
-          "description": ""
-        },
-        {
-          "id": "9",
-          "label": "9",
-          "description": ""
-        },
-        {
-          "id": "10",
-          "label": "10",
-          "description": ""
-        },
-        {
-          "id": "11",
-          "label": "11",
-          "description": ""
-        },
-        {
-          "id": "12",
-          "label": "12",
           "description": ""
         }
       ]
@@ -1358,52 +1292,6 @@
           "id": "off",
           "label": "Off",
           "description": "No way back: a faction wiped out stays gone."
-        }
-      ]
-    },
-    {
-      "id": "seeding",
-      "label": "Starting tokens",
-      "description": "How each faction's tokens start on its three aligned locations (SD1): 2 on each (D33); 3 on each (even) and 5, 1 and 1 (home) kept to test.",
-      "default": "two",
-      "choices": [
-        {
-          "id": "home",
-          "label": "5, 1 and 1",
-          "description": "SD1 as first drafted: 5 on a random home location, 1 on each of the other two."
-        },
-        {
-          "id": "even",
-          "label": "3 on each",
-          "description": "The first draft (designer, 2026-10-17): 3 on each of the three (45 in all)."
-        },
-        {
-          "id": "two",
-          "label": "2 on each",
-          "description": "SD1 (designer, 2026-10-21): 2 on each of the three (30 in all)."
-        },
-        {
-          "id": "home2",
-          "label": "5, 2, 2",
-          "description": "Designer's seed (2026-11-02; testing): 5 on one of the three, 2 on each of the others (45 in all)."
-        }
-      ]
-    },
-    {
-      "id": "passing",
-      "label": "Passing",
-      "description": "Designer (2026-10-28): a switch, not a decision; off by default (passing looked like a lazy way to wait for others). With passing off there is no passing: on your turn you play a card (for its action, for sway, or for no effect when it has nothing to target), the hard choice instead of waiting; a player whose hand is empty is skipped, and the round's play ends when every card has been played.",
-      "default": "off",
-      "choices": [
-        {
-          "id": "on",
-          "label": "On",
-          "description": "The first draft (TU1): play or pass; passing is not final."
-        },
-        {
-          "id": "off",
-          "label": "Off",
-          "description": "No passing: play a card each turn; the round ends when every card is played."
         }
       ]
     },

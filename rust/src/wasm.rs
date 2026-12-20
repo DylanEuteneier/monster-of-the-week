@@ -234,9 +234,9 @@ pub fn call(name: &str, a: &[Value]) -> Out {
             let pid = seat(&s, arg(1))?;
             let c = bots::win_chances(&s, pid);
             Ok(json!({
-                "pInvaders": c.p_invaders, "prior": c.prior, "known": c.known, "backers": c.backers, "linearIsland": c.linear_island,
+                "pInvaders": c.p_invaders, "linearIsland": c.linear_island,
                 "rivalInvaders": c.rival_invaders, "asInvaders": c.as_invaders, "asIsland": c.as_island, "marginInvaders": c.margin_invaders,
-                "marginIsland": c.margin_island, "projected": c.projected, "threshold": c.threshold, "spreadP": c.spread_p, "roundsLeft": c.rounds_left,
+                "marginIsland": c.margin_island, "projected": c.projected, "threshold": c.threshold, "roundsLeft": c.rounds_left,
             }))
         }
         "evaluate" => {

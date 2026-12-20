@@ -88,11 +88,10 @@ export { spec };
  * @property {string | null} first  this round's first player (D44)
  * @property {string | null} [nextFirst]  who played Steal Their Playbook this round: next round's first player (D44)
  * @property {number} turn         index into seating of the player to act
- * @property {number} passesInRow
  * @property {boolean} opened      the first player has opened with their marked card
  * @property {{ pid: string, card: string, use: string }[]} roundPlays  this round's plays, in order (Steal Their Playbook, unsuited, 2026-10-24)
  * @property {{ player: string, left: string[] } | null} [night]  Night Terrors (◐ signature): nightfall, before the fights; the player's marks still to decide
- * @property {{ invaders: number, island: number }} [votes]  rounds as votes (RV1, variant): the votes cast so far
+ * @property {{ invaders: number, island: number }} votes  rounds as votes (D51): the votes cast so far
  * @property {RoundLog[]} log
  * @property {{ side: 'island' | 'invaders', factions: string[], players: string[], scores: Record<string, number>, placings?: string[] } | null} result
  */
@@ -120,7 +119,6 @@ export { spec };
 /**
  * @typedef {{ type: 'pick', keep: string[] }
  *   | { type: 'play', card: string, use: 'action' | 'sway' | 'return', target?: Target | null, places?: string[] }
- *   | { type: 'pass' }
  *   | { type: 'flee', location: string, faction?: string, to?: string, follow?: boolean }} Move
  */
 /** @typedef {{ playerId: string, move: Move }} Submission */
@@ -146,7 +144,7 @@ export { spec };
  * @property {string | null} first
  * @property {boolean} opened  the first player has opened with their marked card
  * @property {string | null} toAct
- * @property {{ invaders: number, island: number }} [votes]  rounds as votes (RV1, variant): the votes cast so far
+ * @property {{ invaders: number, island: number }} votes  rounds as votes (D51): the votes cast so far
  * @property {RoundLog[]} log
  * @property {GameState['result']} result
  * @property {{ hand: string[], kept: string[], batch: string[], picked: boolean, trophies: Record<string, number> }} me
@@ -408,7 +406,7 @@ export function botMove(state, input) {
 }
 
 /** The chance of winning, by ending. @param {GameState} state @param {string} pid */
-export const winChances = (state, pid) => /** @type {{ pInvaders: number, prior: number, known: number, backers: number, linearIsland: number, rivalInvaders: number, asInvaders: number, asIsland: number, marginInvaders: number, marginIsland: number, projected: number, threshold: number, spreadP: number, roundsLeft: number }} */ (call('winChances', lean(state), pid));
+export const winChances = (state, pid) => /** @type {{ pInvaders: number, linearIsland: number, rivalInvaders: number, asInvaders: number, asIsland: number, marginInvaders: number, marginIsland: number, projected: number, threshold: number, roundsLeft: number }} */ (call('winChances', lean(state), pid));
 /** How good a position is for a seat. @param {GameState} state @param {string} pid @param {string} [profile] @param {Goal} [goal] @returns {number} */
 export const evaluate = (state, pid, profile = 'bot', goal) => call('evaluate', lean(state), pid, profile, goal ?? null);
 /** A seat's position as numbers (a measuring tool). @param {GameState} state @param {string} pid @returns {Record<string, number>} */

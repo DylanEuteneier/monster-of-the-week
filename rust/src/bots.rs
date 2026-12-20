@@ -69,30 +69,9 @@ const PLAN_BUDGET: usize = 450;
 const PLAN_DEPTH: usize = 2;
 const PLAN_MOVES: usize = 99;
 const ROLLOUT: &str = "bot:lean=-0.3,sim=0,enum=0,combo=0";
-const TABLE_BACKING: i32 = 8;
-const TABLE_BASE: f64 = 0.3;
-const TABLE_STEP: f64 = 0.15;
 pub const ISLAND: [f64; 4] = [1.0, 0.35, 0.12, 0.02];
 /// What a cube in a bot's own supply is worth to it.
 const SUPPLY_VALUE: f64 = 0.02;
-
-/// The last top-level play decision's estimates, for the pass study (motw tournament): the play-out value of passing
-/// (None if passing wasn't a candidate), of the best play, and of the position before moving. A measuring aid.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Decision {
-    pub pass: Option<f64>,
-    pub best_play: Option<f64>,
-    pub now: f64,
-}
-
-thread_local! {
-    static DECISION: std::cell::Cell<Option<Decision>> = const { std::cell::Cell::new(None) };
-}
-
-/// Takes the estimates the last top-level play decision left (None if it made none).
-pub fn take_decision() -> Option<Decision> {
-    DECISION.with(|d| d.take())
-}
 
 /// Keep every top-level decision's candidates (a measuring aid, the runner's `ties=1`).
 pub static KEEP_CONSIDERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -115,14 +94,11 @@ pub fn take_draft_worth() -> Vec<(CardIx, f64)> {
     DRAFT_WORTH.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
-fn note_decision(ranked: &[(Move, GameState, f64)], values: &[(usize, f64)], now: f64) {
+fn note_considered(ranked: &[(Move, GameState, f64)], values: &[(usize, f64)]) {
     if KEEP_CONSIDERED.load(std::sync::atomic::Ordering::Relaxed) {
         let list = ranked.iter().enumerate().map(|(i, r)| (r.0.clone(), r.2, values.iter().find(|v| v.0 == i).map(|v| v.1))).collect();
         CONSIDERED.with(|c| *c.borrow_mut() = list);
     }
-    let pass = values.iter().find(|(i, _)| ranked[*i].0 == Move::Pass).map(|x| x.1);
-    let best_play = values.iter().filter(|(i, _)| ranked[*i].0 != Move::Pass).map(|x| x.1).fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v))));
-    DECISION.with(|d| d.set(Some(Decision { pass, best_play, now })));
 }
 
 /// A goal bot's persona; 0 is a switch off.
@@ -355,11 +331,8 @@ pub struct Chances {
     /// The seat this reading is for.
     pub pid: Pid,
     pub p_invaders: f64,
-    pub prior: f64,
-    pub known: f64,
     /// How far the game has gone (0 at round 1, 1 at the last); the lean fades with it.
     pub settled: f64,
-    pub backers: i32,
     pub linear_island: f64,
     pub rival_invaders: f64,
     pub as_invaders: f64,
@@ -368,7 +341,6 @@ pub struct Chances {
     pub margin_island: f64,
     pub projected: f64,
     pub threshold: f64,
-    pub spread_p: f64,
     pub rounds_left: f64,
 }
 
@@ -486,8 +458,8 @@ fn project_fights(s: &GameState) -> GameState {
 
 /// The chance the invaders win, from the projected presence against the bar, shifted by `push` (a goal's optimism).
 /// Rounds as votes: each round left is a vote, this round's close sharp, later ones less so; the chance of a majority.
-fn invaders_reach(s: &GameState, projected: f64, threshold: f64, spread_p: f64, push: f64) -> f64 {
-    invaders_reach_by(s, projected, threshold, spread_p, push, 0.0)
+fn invaders_reach(s: &GameState, projected: f64, threshold: f64, push: f64) -> f64 {
+    invaders_reach_by(s, projected, threshold, push, 0.0)
 }
 
 /// The share of the round's cards still in hand (1 outside the play phase).
@@ -502,10 +474,7 @@ fn round_left(s: &GameState) -> f64 {
 
 #[allow(clippy::too_many_arguments)]
 /// `trend`: each later vote's change on this one's (end_read).
-fn invaders_reach_by(s: &GameState, projected: f64, threshold: f64, spread_p: f64, push: f64, trend: f64) -> f64 {
-    if !s.options.round_votes {
-        return sigmoid((projected - threshold - 0.5 + push) / spread_p);
-    }
+fn invaders_reach_by(s: &GameState, projected: f64, threshold: f64, push: f64, trend: f64) -> f64 {
     // Rounds closed so far (each vote 1 until the last round, which ends the game); the last round left may count more.
     let closed = s.options.rounds_closed(s.votes[0] + s.votes[1], s.round);
     let left = (s.options.rounds - closed).max(0) as usize;
@@ -537,7 +506,6 @@ fn chances_after(s: &GameState, pid: Pid) -> Chances {
         total += p;
     }
     let projected = total;
-    let spread_p = 2.0 + 3.0 * rounds_left;
     let mut top = f64::NEG_INFINITY;
     for &p in &presence {
         if p > top {
@@ -614,7 +582,7 @@ fn chances_after(s: &GameState, pid: Pid) -> Chances {
             rival_invaders = r;
         }
     }
-    let (mut best_isl, mut best_all, mut backers) = (f64::NEG_INFINITY, f64::NEG_INFINITY, 0);
+    let (mut best_isl, mut best_all) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
     for id in 0..seats {
         if id == me {
             continue;
@@ -625,28 +593,17 @@ fn chances_after(s: &GameState, pid: Pid) -> Chances {
         if all_of[id] > best_all {
             best_all = all_of[id];
         }
-        let mut m = f64::NEG_INFINITY;
-        for i in 0..n_f {
-            if nets[id][i] > m {
-                m = nets[id][i];
-            }
-        }
-        if m >= TABLE_BACKING as f64 {
-            backers += 1;
-        }
     }
     let margin_island = isl_of[me] - best_isl;
     let linear_island = all_of[me] - best_all;
     let spread_t = 0.6 + 0.8 * rounds_left;
     let as_island = sigmoid(margin_island / spread_t);
-    let prior = (TABLE_BASE + TABLE_STEP * backers as f64).max(0.1).min(0.9);
-    // Rounds as votes: this round's vote is cast at its close, so the board counts from round 1; the later votes'
-    // wider spreads (invaders_reach) carry the uncertainty the blend with the table's prior stood for.
+    // This round's vote is cast at its close, so the board counts from round 1; the later votes' wider spreads
+    // (invaders_reach) carry the uncertainty.
     // How far the game has gone: a seat's lean (its starting preference) fades with it (choose_goal).
     let settled = if rounds > 1.0 { ((s.round as f64 - 1.0) / (rounds - 1.0)).min(1.0) } else { 1.0 };
-    let known = if s.options.round_votes { 1.0 } else { settled };
-    let p_invaders = (1.0 - known) * prior + known * invaders_reach(s, projected, threshold, spread_p, 0.0);
-    Chances { pid, p_invaders, prior, known, settled, backers, linear_island, rival_invaders, as_invaders, as_island, margin_invaders, margin_island, projected, threshold, spread_p, rounds_left }
+    let p_invaders = invaders_reach(s, projected, threshold, 0.0);
+    Chances { pid, p_invaders, settled, linear_island, rival_invaders, as_invaders, as_island, margin_invaders, margin_island, projected, threshold, rounds_left }
 }
 
 /// How good a position is for `pid` (evaluate).
@@ -697,11 +654,9 @@ pub fn forecast(s: &GameState, pid: Pid) -> f64 {
 
 /// Under votes, each vote read at its end-of-round presence (end_read): the chance of the invaders' ending from it.
 fn end_read_into(s: &GameState, c: &mut Chances, proj: &GameState) {
-    if s.options.round_votes {
-        let (after, t) = end_read_at(s, || crate::board::total_presence(proj) as f64);
-        c.projected = after;
-        c.p_invaders = invaders_reach_by(s, after, c.threshold, c.spread_p, 0.0, t);
-    }
+    let (after, t) = end_read_at(s, || crate::board::total_presence(proj) as f64);
+    c.projected = after;
+    c.p_invaders = invaders_reach_by(s, after, c.threshold, 0.0, t);
 }
 
 /// The hedging bot's ramp (persona hedge): how much of the invaders' half of the value counts, 0 to 1.
@@ -830,10 +785,8 @@ fn choose_goal_seen(s: &GameState, pid: Pid, p: &Persona, memory: Option<&mut Bo
     let mut c = win_chances_shared(s, pid);
     let remembered = memory.as_deref().and_then(|m| m.read).filter(|r| r[0] as i32 == s.round && s.last_close.is_none_or(|lc| lc[0] < s.round)).map(|r| (r[1], r[2]));
     let (now, trend) = seen.or(remembered).unwrap_or_else(|| end_read(s));
-    if s.options.round_votes {
-        c.projected = now;
-        c.p_invaders = invaders_reach_by(s, now, c.threshold, c.spread_p, 0.0, trend);
-    }
+    c.projected = now;
+    c.p_invaders = invaders_reach_by(s, now, c.threshold, 0.0, trend);
     let mut memory = memory;
     let mut gut_now = false;
     if on(p.hedge) && on(p.glass) {
@@ -867,8 +820,8 @@ fn choose_goal_seen(s: &GameState, pid: Pid, p: &Persona, memory: Option<&mut Bo
         }
     }
     let push = p.push * (c.rounds_left + 1.0);
-    let reach_inv = (1.0 - c.known) * (c.prior + 0.15).min(1.0) + c.known * invaders_reach_by(s, c.projected, c.threshold, c.spread_p, push, trend);
-    let reach_isl = (1.0 - c.known) * (1.0 - c.prior + 0.15).min(1.0) + c.known * (1.0 - invaders_reach_by(s, c.projected, c.threshold, c.spread_p, -push, trend));
+    let reach_inv = invaders_reach_by(s, c.projected, c.threshold, push, trend);
+    let reach_isl = 1.0 - invaders_reach_by(s, c.projected, c.threshold, -push, trend);
     let settled = c.settled;
     let mut evidence = reach_inv * c.as_invaders - reach_isl * c.as_island;
     if on(p.judge) {
@@ -941,7 +894,7 @@ fn legal(s: &GameState, pid: Pid, m: &Move) -> bool {
 pub fn candidates(s: &GameState, pid: Pid, rng: Rng, targets: usize, list: bool, even: bool, steer: Option<&dyn Fn(&GameState) -> f64>, only: Option<CardIx>) -> Vec<Move> {
     let p = &s.players[pid as usize];
     let mut memo = Memo::default();
-    let mut moves = vec![Move::Pass];
+    let mut moves: Vec<Move> = Vec::new();
     let mut hand: Vec<CardIx> = Vec::new();
     for &c in &p.hand {
         if !hand.contains(&c) {
@@ -1231,7 +1184,7 @@ fn play_move(s: &GameState, pid: Pid, rng: Rng, profile: &str, memory: Option<&m
     let persona = persona_of(profile);
     // A real decision (the table given), with look on: the forecast from play-outs of the round.
     let seen = match &persona {
-        Some(_) if seats.profiles.is_some() && s.phase == Phase::Play && s.options.round_votes => {
+        Some(_) if seats.profiles.is_some() && s.phase == Phase::Play => {
             let (a, t) = flow_ahead(s, pid, &mut *rng, memory.as_deref(), seats, END_READ_PLAYOUTS);
             if let Some(m) = memory.as_deref_mut() {
                 m.read = Some([s.round as f64, a, t]);
@@ -1340,15 +1293,10 @@ fn seed_of(rng: Rng) -> i64 {
     (rng() * 2147483648.0).floor() as i64
 }
 
-/// The moves to play out: the best `keep` by one-step score, Pass, and every play that leaves this seat
+/// The moves to play out: the best `keep` by one-step score, and every play that leaves this seat
 /// strictly first where it was tied for the most sway at a fight already set.
 fn shortlist(s: &GameState, pid: Pid, ranked: &[(Move, GameState, f64)], keep: usize) -> Vec<usize> {
     let mut short: Vec<usize> = (0..keep.min(ranked.len())).collect();
-    if let Some(i) = ranked.iter().position(|r| r.0 == Move::Pass) {
-        if !short.contains(&i) {
-            short.push(i);
-        }
-    }
     let first = |g: &GameState, l: Loc| { let sw = &g.board[l as usize].sway; let me = sw.get(pid); me > 0 && (0..g.n() as Pid).filter(|&o| o != pid).all(|o| sw.get(o) < me) };
     let tied: Vec<Loc> = crate::game::fights_due(s).into_iter().filter(|&l| {
         let sw = &s.board[l as usize].sway;
@@ -1381,7 +1329,7 @@ fn plan_pick(s: &GameState, pid: Pid, rng: Rng, moves: Vec<Move>, ev: &dyn Fn(&G
         (i, n / seeds.len() as f64)
     }).collect();
     plain.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-    note_decision(&ranked, &plain, ev(s));
+    note_considered(&ranked, &plain);
     // (index into ranked, plan)
     let mut arms: Vec<(usize, Vec<CardIx>)> = Vec::new();
     for &(i, _) in plain.iter().take(PLAN_MOVES) {

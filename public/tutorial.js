@@ -98,8 +98,6 @@ const tokens = (/** @type {string} */ f, /** @type {number} */ n) => `<span clas
 const cubes = (/** @type {string} */ pid, /** @type {number} */ n) => `<span class="tut-pieces">${Array.from({ length: n }, () => cubeHtml(colour(pid), 9)).join('')}</span>`;
 const view = () => playerView(R.table.state, YOU);
 const opt = (/** @type {string} */ id) => Number(R.table.state.options[id]);
-/** Is passing on? Off by default (D29): everyone plays every card they keep. */
-const passingOn = () => R.table.state.options.passing === 'on';
 const rounds = () => view().rounds;
 
 /** Your slayer group, its archetype and its faction in this game. */
@@ -751,10 +749,10 @@ function chapterRound() {
     modal('Every round, three phases', `
       <div class="tut-phases">
         <div><b>1 · Draft</b>${eq(miniCard(first))}<span>plan your week: ${hand} cards each</span></div>
-        <div><b>2 · Play</b>${eq(tokenHtml(c.F0, 1), op('→'), cubeHtml(colour(YOU), 9))}<span>one card at a time, ${passingOn() ? 'until everyone passes' : 'until every card is played'}</span></div>
+        <div><b>2 · Play</b>${eq(tokenHtml(c.F0, 1), op('→'), cubeHtml(colour(YOU), 9))}<span>one card at a time, until every card is played</span></div>
         <div><b>3 · Resolve</b>${eq(CLASH, op('then'), '+1')}<span>fights, then nightfall</span></div>
       </div>
-      <p><b>The draft:</b> pick and pass, left, to ${hand} cards each (${plural(st.leftOut.length, 'card')} left out, unseen). When a new batch arrives, your picks so far rejoin it, so you can put one back for something better. ${passingOn() ? "Cards you don't play are lost" : 'You play every card you keep'}; every round drafts the whole deck again.</p>
+      <p><b>The draft:</b> pick and pass, left, to ${hand} cards each (${plural(st.leftOut.length, 'card')} left out, unseen). When a new batch arrives, your picks so far rejoin it, so you can put one back for something better. You play every card you keep; every round drafts the whole deck again.</p>
       <p class="small muted">${rounds()} rounds, then the count.</p>`),
   ];
 }
@@ -767,10 +765,9 @@ function chapterRound() {
  * What kind of card use a move is: the round teaches each kind the first
  * time it comes up and fast-forwards the rest (designer, 2026-10-10: cover
  * the main card actions, then jump ahead).
- * @param {Move} move @returns {'sway' | 'move' | 'special' | 'pass' | 'other'}
+ * @param {Move} move @returns {'sway' | 'move' | 'special' | 'other'}
  */
 function kindOf(move) {
-  if (move.type === 'pass') return 'pass';
   if (move.type !== 'play') return 'other';
   if (move.use === 'sway') return 'sway';
   const c = cardById(move.card);
@@ -804,8 +801,6 @@ function drive() {
   }
   if (actor === YOU) {
     // The learner moves on the table, with a hint (designer, 2026-10-11); the controls explained the first time.
-    // No cards left: the pass is the only move, made for them (designer, 2026-10-11).
-    if (s.phase === 'play' && !s.players[YOU].hand.length) { next(...turnSteps(YOU, { type: 'pass' }), drive); return null; }
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
     if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(yourTurn, waitStep, drive); } else next(waitStep, drive);
     return null;
@@ -878,7 +873,7 @@ function draftSteps() {
 function yourTurn() {
   hooks.ui.note = null;
   const s = R.table.state;
-  return { type: 'spot', target: SEL.hand, title: 'Your turn', html: `${passingOn() ? eq(chip('location'), chip('faction'), chip('sway'), op('·'), '<span class="bar-btn bar-icon">»</span>') : eq(chip('location'), chip('faction'), chip('sway'))}<p>${passingOn() ? 'Play one card or pass' : 'Play one card: every card you keep gets played'}. Click a card, then its location or faction row, then a lit target; the sway button by its name spends it as an offering${passingOn() ? '; » passes' : ''}.</p>` };
+  return { type: 'spot', target: SEL.hand, title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Play one card: every card you keep gets played. Click a card, then its location or faction row, then a lit target; the sway button by its name spends it as an offering.</p>` };
 }
 
 /**
@@ -943,10 +938,6 @@ function narrate(pid, move, a, b) {
     return { type: 'spot', target: ch.locs.length ? ch.locs.map(SEL.hex) : SEL.seat(pid), title: `${who(pid)} ${verb(pid, 'plays')} ${esc(c.name)}`,
       html: `${body}${teach}` || '<p>Done: see the board.</p>', auto: pid !== YOU && !teach, dwell: 3200 };
   }
-  if (move.type === 'pass') {
-    const teach = once('pass') ? '<p>Not final: play again when the turn returns. All pass in a row → the round ends.</p>' : '';
-    return { type: 'spot', target: SEL.seat(pid), title: `${who(pid)} ${verb(pid, 'passes', 'pass')}`, html: teach || `<p>${plural(b.passesInRow, 'pass')} in a row.</p>`, auto: pid !== YOU && !teach };
-  }
   return { type: 'spot', target: SEL.bar, title: who(pid), html: '' };
 }
 
@@ -988,9 +979,9 @@ function turnSteps(pid, given, taught = false) {
 }
 
 /**
- * The move that ends play (the last card, or with passing on the last pass), then the round's fights, then nightfall. The fights are shown on
+ * The move that ends play (the last card), then the round's fights, then nightfall. The fights are shown on
  * copies (the engine's own fight, a location at a time, in board order as at
- * round end); the game itself moves on with the real pass.
+ * round end); the game itself moves on with the real move.
  * - teach: the first fight before and after, the rest fast-forwarded into one summary;
  * - show: every fight in turn, each on its own (play mode, the final round).
  * @param {string} pid @param {Move} move @param {'teach' | 'show'} style @returns {Step[]}
@@ -998,7 +989,7 @@ function turnSteps(pid, given, taught = false) {
 function resolveSteps(pid, move, style) {
   // The last card's effect first (shown on a copy), so the fights are the ones it leaves.
   const pre = beforeFights(R.table.state, pid, move);
-  const lastCard = move.type === 'play' ? narrate(pid, move, R.table.state, pre) : null;
+  const lastCard = narrate(pid, move, R.table.state, pre);
   const start = clone(pre);
   for (const id of start.seating) start.players[id].hand = [];
   // The engine's own list: three-sided fights too; a Gate's two ends are one fight, told at its first end.
@@ -1011,12 +1002,12 @@ function resolveSteps(pid, move, style) {
   const teach = style === 'teach';
   /** @type {Step[]} */
   const steps = [];
-  if (lastCard) steps.push(() => present(pre).then(() => (lastCard.type === 'spot' ? { ...lastCard, auto: lastCard.auto && style !== 'show' } : null)));
+  steps.push(() => present(pre).then(() => (lastCard.type === 'spot' ? { ...lastCard, auto: lastCard.auto && style !== 'show' } : null)));
   steps.push(() => {
     if (teach) R.chapter = '8 · Round 1';
     hooks.ui.note = 'Resolve: fights';
-    return present(start).then(() => ({ type: 'spot', target: fights.length ? fights.map(SEL.hex) : SEL.board, title: move.type === 'pass' ? `${who(pid)} ${verb(pid, 'passes', 'pass')}: play is over` : 'Every card is played: play is over',
-      html: `${fights.length ? `${eq(op('2 factions'), op('='), 'a fight')}<p>${plural(fights.length, 'fight')} now.${move.type === 'pass' ? ' Unplayed cards are lost.' : ''}</p>` : '<p>No location holds two factions: no fights.</p>'}`, dwell: 1800 }));
+    return present(start).then(() => ({ type: 'spot', target: fights.length ? fights.map(SEL.hex) : SEL.board, title: 'Every card is played: play is over',
+      html: `${fights.length ? `${eq(op('2 factions'), op('='), 'a fight')}<p>${plural(fights.length, 'fight')} now.</p>` : '<p>No location holds two factions: no fights.</p>'}`, dwell: 1800 }));
   });
   fights.forEach((loc, i) => {
     const a = chain[i], b = chain[i + 1];
@@ -1094,7 +1085,7 @@ function before(s, loc) {
 }
 
 /** The engine's log lines speak of the learner's seat in the third person ("You takes"); put them in the second. @param {string} line */
-const youify = (line) => line.replace(/\bYou takes\b/g, 'You take').replace(/\bYou's\b/g, 'Your').replace(/\bYou passes\b/g, 'You pass').replace(/\bYou plays\b/g, 'You play');
+const youify = (line) => line.replace(/\bYou takes\b/g, 'You take').replace(/\bYou's\b/g, 'Your').replace(/\bYou plays\b/g, 'You play');
 
 /**
  * A fight in a few short lines, from the engine's own log: who beat whom,
@@ -1150,7 +1141,7 @@ function playHelp() {
       <li><b>Draft:</b> tick the cards to keep in your hand, then ✓.</li>
       <li><b>A plan:</b> click a card, choose its location or faction row, then click the lit targets on the board.</li>
       <li><b>An offering:</b> the sway button by a suit card's name spends it for sway.</li>
-      ${passingOn() ? '<li><b>Pass:</b> » on the bar.</li>' : '<li><b>Every card:</b> you play every card you keep, one a turn.</li>'}
+      <li><b>Every card:</b> you play every card you keep, one a turn.</li>
       <li><b>Hints:</b> Hints, in the Table menu (top right), cycles off → marks → marks and panel.</li>
     </ul>
     <p class="small muted">Hover a lit target to preview what it does.</p>`,

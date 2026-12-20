@@ -30,11 +30,8 @@ pub struct Game {
     pub presence: Vec<i32>,
     pub moves: usize,
     pub seconds: f64,
-    /// Every pass made while holding cards (the pass study).
-    pub passes: Vec<Pass>,
-    /// Every card play: the seat, the change in total invader presence it made, and whether the seat had passed earlier
-    /// that round (a play after waiting).
-    pub plays: Vec<(Pid, i32, bool)>,
+    /// Every card play: the seat, and the change in total invader presence it made.
+    pub plays: Vec<(Pid, i32)>,
     /// With `board` on: on every turn of play, the board and the hand to act (how much is happening, and how many
     /// options the cards have).
     pub turns: Vec<Turn>,
@@ -315,20 +312,6 @@ fn blockers(s: &crate::types::GameState, pid: Pid, ci: crate::types::CardIx) -> 
     out
 }
 
-/// A pass made while holding cards, with the passing bot's own estimates, and whether it played again that round.
-#[derive(Clone, Debug)]
-pub struct Pass {
-    pub round: i32,
-    pub seat: Pid,
-    pub hand: usize,
-    /// Cards played this round before the pass (by anyone), and still in hands across the table.
-    pub played_before: usize,
-    pub left: usize,
-    pub decision: Option<crate::bots::Decision>,
-    /// The seat played a card later in the same round (a deferral); false: the pass held to the round's end.
-    pub played_later: bool,
-}
-
 /// A seeded stream as scripts/lib.js seededRng: mulberry32 from `seed | 0`.
 fn seeded(seed: i64) -> impl FnMut() -> f64 {
     let mut s = seed as i32;
@@ -364,8 +347,6 @@ pub struct QuickTurn {
     pub seat: Pid,
     pub same: bool,
     pub same_card: bool,
-    pub real_pass: bool,
-    pub quick_pass: bool,
     /// The full bot's own scores of the quick bot's move and of its chosen one (one-step; play-out if shortlisted).
     pub quick_score: Option<(f64, Option<f64>)>,
     pub real_score: Option<(f64, Option<f64>)>,
@@ -538,8 +519,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     let profiles: HashMap<Pid, String> = seats.iter().enumerate().map(|(i, p)| (i as Pid, p.clone())).collect();
     let mut presence = vec![crate::board::total_presence(&s)];
     let (mut votes, mut last_votes) = (Vec::new(), s.votes);
-    let mut passes: Vec<Pass> = Vec::new();
-    let mut plays: Vec<(Pid, i32, bool)> = Vec::new();
+    let mut plays: Vec<(Pid, i32)> = Vec::new();
     let mut turns: Vec<Turn> = Vec::new();
     let mut flow: Vec<Flow> = Vec::new();
     crate::game::take_flow();
@@ -572,7 +552,6 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     let swing_on = SWING.load(std::sync::atomic::Ordering::Relaxed);
     let positions_on = POSITIONS.load(std::sync::atomic::Ordering::Relaxed);
     let mut positions: Vec<Vec<f64>> = Vec::new();
-    let mut played_round = 0usize;
     let mut round = s.round;
     let mut moves = 0;
     let stop = STOP_AFTER.load(std::sync::atomic::Ordering::Relaxed);
@@ -706,7 +685,6 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
             }
             // The probe's decisions leave their notes behind; the real decision's must start clean.
             crate::bots::take_considered();
-            crate::bots::take_decision();
         }
         // Every seat is offered the move in seat order, as the JavaScript tournament does; the first with one makes it.
         for pid in 0..n as Pid {
@@ -716,7 +694,6 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                 bot_move(&s, pid, rng, &seats[pid as usize], Some(&mut memory[pid as usize]), &table)
             };
             if let Some(m) = m {
-                let decision = crate::bots::take_decision();
                 let weighed = if cards_on { Some(crate::bots::take_considered()) } else { None };
                 if pid == tie_seat && state_before.is_some() {
                     considered = weighed.clone().unwrap_or_else(crate::bots::take_considered);
@@ -745,15 +722,8 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                     }
                 }
                 if s.phase == Phase::Play {
-                    let hand = s.players[pid as usize].hand.len();
                     match m {
-                        crate::types::Move::Pass if hand > 0 => passes.push(Pass { round: s.round, seat: pid, hand, played_before: played_round, left: s.players.iter().map(|p| p.hand.len()).sum(), decision, played_later: false }),
                         crate::types::Move::Play { .. } => {
-                            played_round += 1;
-                            let waited = passes.iter().any(|p| p.round == s.round && p.seat == pid);
-                            for p in passes.iter_mut().filter(|p| p.round == s.round && p.seat == pid) {
-                                p.played_later = true;
-                            }
                             let before = crate::board::total_presence(&s);
                             let round_now = s.round;
                             let (pres0, me0) = (by_faction(&s), s.players[pid as usize].clone());
@@ -776,7 +746,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                             }
                             fights_seen.extend(closes);
                             let (lost, grown) = note(&mut flow, round_now, before, crate::board::total_presence(&next), true);
-                            plays.push((pid, crate::board::total_presence(&next) - before + lost - grown, waited));
+                            plays.push((pid, crate::board::total_presence(&next) - before + lost - grown));
                             s = next;
                             moved = true;
                             mover = pid;
@@ -835,7 +805,6 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                             best > 0 && me < best
                         });
                         quick_turns.push(QuickTurn { mv: moves, round: round_before, seat: tie_seat, same: real == q, same_card: card_of(real).is_some() && card_of(real) == card_of(q),
-                            real_pass: matches!(real, crate::types::Move::Pass), quick_pass: matches!(q, crate::types::Move::Pass),
                             quick_score: score(q), real_score: score(real), real_tie: rt, quick_tie: qt, real_break: rb, quick_break: qb, second,
                             noise: noise_rows,
                             variants: quick_all.iter().skip(1).map(|v| match v { Some(v) => (v == real, card_of(real).is_some() && card_of(real) == card_of(v), score(v)), None => (false, false, None) }).collect() });
@@ -882,14 +851,13 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
             let (bf, af, nf) = fights_seen.last().copied().unwrap_or(([0; 5], [0; 5], 0));
             fights_seen.clear();
             // A round whose vote counts nothing (firstVote 0) leaves no mark on the count: log the side it fell to.
-            if s.options.round_votes && s.options.vote_weight(round) == 0 && votes.len() < round as usize {
+            if s.options.vote_weight(round) == 0 && votes.len() < round as usize {
                 votes.push(af.iter().sum::<i32>() > s.options.threshold);
             }
             rounds.push(RoundLog { round, before_fights: bf, after_fights: af, end: by_faction(&s), seats: (0..n).map(|p| seat_log(&s, p as Pid, &memory[p])).collect(), first: round_first, fights: nf, occupied: (0..s.board.len() as u8).filter(|&l| crate::board::count_at(&s, l) >= 1).count(), opening: round_open.0, read: round_open.1, end_read: round_open.2, end_trend: round_open.3 });
             round_first = None;
             presence.push(crate::board::total_presence(&s));
             round = s.round;
-            played_round = 0;
         }
     }
     // Stopped early (STOP_AFTER): no result; the record keeps the turns.
@@ -916,7 +884,6 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
         presence,
         moves,
         seconds: t0.elapsed().as_secs_f64(),
-        passes,
         plays,
         turns,
         flow,

@@ -154,15 +154,6 @@ impl Phase {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Seeding {
-    Two,
-    Even,
-    Home,
-    /// 5 on one, 2 on each of the others (designer's seed, 2026-11-02).
-    HomeTwo,
-}
-
 /// The variants chosen for a game (spec.json `variants`), resolved, with their raw choices in the spec's order.
 
 /// A faction's pool when unlimited (D46): more than any game can take.
@@ -173,11 +164,7 @@ pub struct Options {
     pub raw: Vec<(String, String)>,
     pub rounds: i32,
     pub threshold: i32,
-    /// Whether the last round's close brings nightfall tokens and growth (off by default since 2026-10-31).
-    pub last_growth: bool,
-    /// Rounds as votes (designer trying it, 2026-10-31): each round's close, after the fights, is a vote; the majority wins.
-    pub round_votes: bool,
-    /// ...and the game ends as soon as one side holds a majority of the rounds (designer, 2026-10-31: a variant).
+    /// Rounds as votes (D51): the game ends as soon as one side holds a majority of the rounds (designer, 2026-10-31: a variant).
     pub votes_early: bool,
     /// The last round's vote counts this many (designer's seed, 2026-11-01; variant lastVote, 1 or 3).
     pub last_vote: i32,
@@ -200,11 +187,8 @@ pub struct Options {
     /// without them (key `nightfall`, not a variant).
     pub nightfall: bool,
     pub way_back: bool,
-    /// Passing while holding cards (TU1; variant passing, designer 2026-10-28: a switch).
-    pub passing: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
-    pub seeding: Seeding,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -250,8 +234,6 @@ impl Options {
         Options {
             rounds: num("rounds"),
             threshold: num("threshold"),
-            last_growth: get("lastGrowth") == "on",
-            round_votes: matches!(get("roundVotes"), "on" | "early"),
             votes_early: get("roundVotes") == "early",
             last_vote: num("lastVote").max(1),
             first_vote: num("firstVote").clamp(0, 1),
@@ -268,14 +250,7 @@ impl Options {
             sway_required: true,
             nightfall,
             way_back: get("wayBack") != "off",
-            passing: get("passing") != "off",
             card_sway: num("cardSway"),
-            seeding: match get("seeding") {
-                "even" => Seeding::Even,
-                "home" => Seeding::Home,
-                "home2" => Seeding::HomeTwo,
-                _ => Seeding::Two,
-            },
             unpaid: std::cell::OnceCell::new(),
             raw,
         }
@@ -393,9 +368,8 @@ pub struct GameState {
     /// D44: the seat that played Steal Their Playbook this round goes first next round.
     pub next_first: Option<Pid>,
     pub turn: usize,
-    pub passes_in_row: i32,
     pub opened: bool,
-    /// Rounds as votes (variant roundVotes): rounds closed over the bar (the invaders') and at or under it (the island's).
+    /// Rounds as votes (D51): rounds closed over the bar (the invaders') and at or under it (the island's).
     pub votes: [i32; 2],
     /// The last round close (not a rule; what the game showed, for the bots' reading of votes to come): its round, the
     /// presence before its fights, after them (the vote's), and the nightfall tokens it brought.
@@ -607,6 +581,5 @@ pub enum Move {
     Pick { keep: Vec<CardIx> },
     /// `target`: None is an absent target (`target` undefined), Some(None) a null one.
     Play { card: CardIx, use_: PlayUse, target: Option<Option<Target>>, places: Option<Vec<Loc>> },
-    Pass,
     Flee { location: Loc, faction: Option<Fac>, to: Option<Loc>, follow: Option<bool> },
 }

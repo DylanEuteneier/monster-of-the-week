@@ -693,7 +693,6 @@ fn scratch_base(s: &GameState) -> GameState {
         pass: s.pass,
         first: s.first,
         turn: s.turn,
-        passes_in_row: s.passes_in_row,
         opened: s.opened,
         next_first: s.next_first,
         votes: s.votes,

@@ -34,7 +34,7 @@ const count = (/** @type {number} */ n, /** @type {string} */ f) => (n === 1 ? `
 /** Which hint a view is for: a hint for another moment is stale. @param {{ round: number, phase: string, turn: number, log?: unknown }} s @param {string} pid */
 export function hintKey(s, pid) {
   const me = /** @type {any} */ (s).players?.[pid];
-  return `${s.round}:${s.phase}:${s.turn}:${me?.hand?.length ?? 0}:${me?.kept?.length ?? 0}:${/** @type {any} */ (s).passesInRow ?? 0}`;
+  return `${s.round}:${s.phase}:${s.turn}:${me?.hand?.length ?? 0}:${me?.kept?.length ?? 0}`;
 }
 
 /**
@@ -86,11 +86,11 @@ function planLine(s, pid, goal) {
   const t = Number(s.options.threshold);
   if (goal === 'invaders') {
     const f = backed(s, pid);
-    const over = s.options.roundVotes === 'off' ? `Over ${t} monsters at the end` : `Win the votes (over ${t} monsters after a round's fights)`;
+    const over = `Win the votes (over ${t} monsters after a round's fights)`;
     return `Back the ${F(f)}. ${over}, the biggest faction wins and its favourite with it: build your sway with them and keep the count up.`;
   }
   const w = weakest(s, pid);
-  const under = s.options.roundVotes === 'off' ? `At ${t} monsters or fewer` : `If the island wins the votes (${t} monsters or fewer after a round's fights)`;
+  const under = `If the island wins the votes (${t} monsters or fewer after a round's fights)`;
   return `Trophy sets. ${under}, complete sets decide: your weakest colour is the ${F(w)} (${s.players[pid].trophies[w]}).`;
 }
 
@@ -149,7 +149,6 @@ function reasons(a, b, pid, goal) {
 
 /** The rule a move uses, as a refresher. @param {GameState} s @param {Move} move */
 function ruleFor(s, move) {
-  if (move.type === 'pass') return 'Passing isn\'t final: you can play when the turn comes back. When everyone passes in a row, the round ends and every location with two factions fights.';
   if (move.type === 'flee') return 'Night Terrors: at nightfall, 1 monster may flee from each marked location to a neighbour.';
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
@@ -163,7 +162,6 @@ function ruleFor(s, move) {
 
 /** A move as a short title. @param {GameState} s @param {string} pid @param {Move} move */
 function titleOf(s, pid, move) {
-  if (move.type === 'pass') return 'Pass';
   if (move.type === 'flee') return move.to ? `Night Terrors: 1 ${F(move.faction ?? '')} flees ${locationById(move.location).name} to ${locationById(move.to).name}` : `Night Terrors: nobody flees ${locationById(move.location).name}`;
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
@@ -177,7 +175,6 @@ function titleOf(s, pid, move) {
 
 /** A move in a few words, for the concise hint. @param {Move} move */
 function shortOf(move) {
-  if (move.type === 'pass') return 'Pass';
   if (move.type === 'flee') return move.to ? 'Flee' : 'Stay';
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
@@ -199,7 +196,6 @@ function tilesOf(move) {
 export function explain(state, pid, move, goal) {
   const b = afterMove(state, pid, move);
   const why = reasons(state, b, pid, goal).slice(0, 2);
-  if (move.type === 'pass' && !why.length) why.push('Nothing in your hand helps your plan right now. Passing keeps your cards, and you see the others\' moves before you commit.');
   if (!why.length) why.push('Little changes now: it sets up later plays.');
   return { key: hintKey(state, pid), plan: planLine(state, pid, goal), short: shortOf(move), title: titleOf(state, pid, move), why, rule: ruleFor(state, move), others: [], move, card: move.type === 'play' ? move.card : undefined, tiles: tilesOf(move) };
 }
@@ -238,7 +234,7 @@ export function suggest(state, pid, memory, given = undefined) {
     if (seen.has(k) || hint.others.length >= 3) continue;
     seen.add(k);
     const why = reasons(state, m.s, pid, r.goal).slice(0, 1);
-    hint.others.push({ title: titleOf(state, pid, m.move), why: why.length ? why : [m.move.type === 'pass' ? 'Wait and see.' : 'Little changes now.'] });
+    hint.others.push({ title: titleOf(state, pid, m.move), why: why.length ? why : ['Little changes now.'] });
   }
   return hint;
 }

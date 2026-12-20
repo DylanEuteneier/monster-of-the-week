@@ -59,13 +59,6 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
                 return no("It is not your turn.");
             }
             match m {
-                Move::Pass => {
-                    if !s.options.passing {
-                        no("No passing: play a card.")
-                    } else {
-                        None
-                    }
-                }
                 Move::Play { card, use_, target, places } => {
                     if !p.hand.contains(card) {
                         return no("That card is not in your hand.");
@@ -95,7 +88,7 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
                         PlayUse::Action => check_target(s, pid, *card, target.as_ref().and_then(|t| t.as_ref())),
                     }
                 }
-                _ => no("Play a card or pass."),
+                _ => no("Play a card."),
             }
         }
         Phase::Ended => no("The game is over."),
@@ -153,20 +146,10 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 close_round(&mut next);
             }
         }
-        Move::Pass => {
-            next.passes_in_row += 1;
-            log_line(&mut next, |_| format!("{who} passes."));
-            if next.passes_in_row >= next.n() as i32 {
-                end_of_play(&mut next);
-            } else {
-                next.turn = (next.turn + 1) % next.n();
-            }
-        }
         Move::Play { card, use_, target, places } => {
             let ci = *card;
             next.players[me].hand.retain(|c| c != ci);
             next.round_plays.push(RoundPlay { pid, card: ci, use_: *use_ });
-            next.passes_in_row = 0;
             if Some(pid) == next.first {
                 next.opened = true;
             }
@@ -216,14 +199,12 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 }
             }
             next.turn = (next.turn + 1) % next.n();
-            if !next.options.passing {
-                // No passing: the round's play ends when the last card is played; a seat with an empty hand is skipped.
-                if next.players.iter().all(|p| p.hand.is_empty()) {
-                    end_of_play(&mut next);
-                } else {
-                    while next.players[next.turn].hand.is_empty() {
-                        next.turn = (next.turn + 1) % next.n();
-                    }
+            // D29: the round's play ends when the last card is played; a seat with an empty hand is skipped.
+            if next.players.iter().all(|p| p.hand.is_empty()) {
+                end_of_play(&mut next);
+            } else {
+                while next.players[next.turn].hand.is_empty() {
+                    next.turn = (next.turn + 1) % next.n();
                 }
             }
         }
@@ -261,7 +242,6 @@ fn start_play(s: &mut GameState) {
     s.first = Some(first);
     s.turn = first as usize;
     s.opened = true;
-    s.passes_in_row = 0;
     s.phase = Phase::Play;
     let name = s.seating[first as usize].clone();
     log_line(s, |_| format!("Draft done. {name} goes first."));
@@ -282,8 +262,7 @@ fn end_of_play(s: &mut GameState) {
     if !marks.is_empty() {
         s.phase = Phase::Night;
         s.night = Some(Night { player: s.board[marks[0] as usize].terror.unwrap(), left: Locs::from_slice(&marks) });
-        let why = if s.options.passing { "Everyone passed" } else { "Every card is played" };
-        log_line(s, |_| format!("{why}. Night falls."));
+        log_line(s, |_| "Every card is played. Night falls.".to_string());
         return;
     }
     close_round(s);
@@ -409,21 +388,19 @@ fn close_round(s: &mut GameState) {
     }
     let after_fights = total_presence(s);
     s.last_close = Some([s.round, before, after_fights, 0]);
-    if s.options.round_votes {
-        let (total, bar) = (total_presence(s), s.options.threshold);
-        let over = total > bar;
-        s.votes[if over { 0 } else { 1 }] += s.options.vote_weight(s.round);
-        let (a, b) = (s.votes[0], s.votes[1]);
-        log_line(s, |_| format!("Round's vote: presence {total} is {} {bar}: {}. Invaders {a}, island {b}.", if over { "more than" } else { "not more than" }, if over { "the invaders" } else { "the island" }));
-        // The invaders need strictly more votes (designer, 2026-11-01): a tie goes to the island.
-        let total = s.options.votes_total();
-        if s.options.votes_early && (a > total / 2 || b >= (total + 1) / 2) {
-            end_game(s);
-            return;
-        }
+    let (total, bar) = (total_presence(s), s.options.threshold);
+    let over = total > bar;
+    s.votes[if over { 0 } else { 1 }] += s.options.vote_weight(s.round);
+    let (a, b) = (s.votes[0], s.votes[1]);
+    log_line(s, |_| format!("Round's vote: presence {total} is {} {bar}: {}. Invaders {a}, island {b}.", if over { "more than" } else { "not more than" }, if over { "the invaders" } else { "the island" }));
+    // The invaders need strictly more votes (designer, 2026-11-01): a tie goes to the island.
+    let total = s.options.votes_total();
+    if s.options.votes_early && (a > total / 2 || b >= (total + 1) / 2) {
+        end_game(s);
+        return;
     }
-    // The last round's monsters don't grow (designer, 2026-10-31): the game ends after its fights.
-    let last = s.round >= s.options.rounds && s.options.last_growth == false;
+    // The last round's monsters don't grow (D41; designer, 2026-10-31): the game ends after its fights.
+    let last = s.round >= s.options.rounds;
     if s.options.nightfall && !last {
         nightfall_tokens(s, &fought);
         let brought = total_presence(s) - after_fights;
@@ -784,11 +761,9 @@ fn end_round(s: &mut GameState) {
 /// The end of the game (G.5): the invaders or the island, the scores and the winners.
 fn end_game(s: &mut GameState) {
     s.phase = Phase::Ended;
-    let total = total_presence(s);
-    let threshold = s.options.threshold;
     let n = s.n();
     // Rounds as votes: the invaders need strictly more votes; a tie goes to the island (designer, 2026-11-01).
-    let invaders = if s.options.round_votes { s.votes[0] > s.votes[1] } else { total > threshold };
+    let invaders = s.votes[0] > s.votes[1];
     if invaders {
         // TH1: the invaders win; most presence, then most locations controlled (FX1), else they win together (FX2).
         let mut ranked: Vec<(Fac, i32, usize)> = (0..5u8).map(|f| (f, presence_of(s, f), (0..s.board.len() as Loc).filter(|&l| controller_of(s, l) == Some(f)).count())).collect();
@@ -822,7 +797,7 @@ fn end_game(s: &mut GameState) {
         let names = top.iter().map(|&f| fname(s, f)).collect::<Vec<_>>().join(" and ");
         let wn = winners.iter().map(|&p| s.seating[p as usize].clone()).collect::<Vec<_>>().join(", ");
         s.result = Some(GameResult { island: false, factions: top, players: winners, scores, placings });
-        let why = if s.options.round_votes { format!("The invaders took {} of the rounds to the island's {}", s.votes[0], s.votes[1]) } else { format!("Total presence {total} is more than {threshold}") };
+        let why = format!("The invaders took {} of the rounds to the island's {}", s.votes[0], s.votes[1]);
         log_line(s, |_| format!("{why}: the invaders win. {names} take the island. Winner: {wn}."));
     } else {
         // TS2: the count of the colour held fewest of; WT1 compares the next weakest.
@@ -841,7 +816,7 @@ fn end_game(s: &mut GameState) {
         let placings = placings(n, &scores, &winners, &tiebreak);
         let wn = winners.iter().map(|&p| s.seating[p as usize].clone()).collect::<Vec<_>>().join(", ");
         s.result = Some(GameResult { island: true, factions: vec![], players: winners, scores, placings });
-        let why = if s.options.round_votes { format!("The island took {} of the rounds to the invaders' {}", s.votes[1], s.votes[0]) } else { format!("Total presence {total} is not more than {threshold}") };
+        let why = format!("The island took {} of the rounds to the invaders' {}", s.votes[1], s.votes[0]);
         log_line(s, |_| format!("{why}: the island wins. Winner: {wn}."));
     }
 }

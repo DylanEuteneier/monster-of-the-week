@@ -3,7 +3,7 @@
  * Play a table in headless Chrome and watch for stalls (prototype tooling,
  * not rules; designer, 2026-10-11: test runs must not hang). Starts a bot
  * game on the dev server (or opens the tutorial), plays the human seat (draft:
- * the first cards; play: the hint's move when there is one, else pass), and
+ * the first cards; play: the hint's move when there is one), and
  * stops on its own:
  *   - when the game ends (exit 0), or after --rounds rounds;
  *   - when nothing on the page has changed for --idle seconds (exit 2), with a
@@ -87,7 +87,7 @@ const LOOK = `(() => {
   return {
     phase: text('.phase-label'), bar: text('#phase'), tip: vis('.tut-tip') ? text('.tut-tip h3') : vis('.tut-wrap') ? text('.tut-modal h2') : '',
     guide: vis('#guide') ? text('#guide') : '', frame: vis('#round-frame') ? text('#round-frame') : '', hint: text('.hint-title'),
-    pick: q('[data-action=pick]') ? !q('[data-action=pick]').disabled : null, pass: !!q('[data-action=pass]'), next: !!q('[data-tut=next]'),
+    pick: q('[data-action=pick]') ? !q('[data-action=pick]').disabled : null, next: !!q('[data-tut=next]'),
     board: q('#board')?.innerHTML.length ?? 0, flying: document.querySelectorAll('.flight-layer *').length,
   };
 })()`;
@@ -109,13 +109,12 @@ for (;;) {
     console.log('queue:', JSON.stringify(await ev(`globalThis.motwQueue?.()`)));
     finish(2, `nothing changed for ${IDLE / 1000}s`);
   }
-  // The human seat's move: Next on a tutorial step; the draft's first cards; the hint's marks, else pass.
+  // The human seat's move: Next on a tutorial step; the draft's first cards; the hint's marks.
   if (s.tip && s.next) await ev(`document.querySelector('[data-tut=next]')?.click()`);
   else if (s.pick === false) await ev(`[...document.querySelectorAll('#hand .card:not(.card-ticked)')][0]?.click()`);
   else if (s.pick === true) await ev(`document.querySelector('[data-action=pick]').click()`);
   else if (!s.guide && !s.frame) {
-    const did = await ev(`(() => { const n = document.querySelector('.is-hint-next'); if (n) { n.click(); return 'next'; } const o = document.querySelector('#hand .card.is-suggested .card-opt.is-suggested'); if (o) { o.click(); return 'mode'; } return ''; })()`);
-    if (!did && s.pass) await ev(`document.querySelector('[data-action=pass]').click()`);
+    await ev(`(() => { const n = document.querySelector('.is-hint-next'); if (n) { n.click(); return 'next'; } const o = document.querySelector('#hand .card.is-suggested .card-opt.is-suggested'); if (o) { o.click(); return 'mode'; } return ''; })()`);
   }
   await sleep(700);
 }
