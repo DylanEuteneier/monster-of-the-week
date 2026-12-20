@@ -170,7 +170,11 @@ pub fn gate_far_end(s: &GameState, c: &Card, mode: Option<Mode>, loc: Option<Loc
     }
     matches!(loc, Some(l) if !s.board[l as usize].scorched && s.board[l as usize].gate.is_none())
 }
-/// Who may pay The Gate's 1 sway (designer, 2026-10-30; D36): the Sci-Fi faction when it is at either end (always,
+/// The Gate's sway: 1 at one end as dealt; 1 at each end, from the same payer, under gate=open (designer, 2026-12-20).
+pub fn gate_sway(s: &GameState) -> i32 {
+    if s.options.gate_open { 2 } else { 1 }
+}
+/// Who may pay The Gate's sway (designer, 2026-10-30; D36): the Sci-Fi faction when it is at either end (always,
 /// on the faction reading); otherwise your choice of a faction at the ends; Sci-Fi if both ends are empty.
 pub fn gate_payers(s: &GameState, c: &Card, a: Loc, b: Loc) -> Vec<Fac> {
     let sf = suit_faction(c).expect("suited");
@@ -998,7 +1002,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if !matches!(payer, Some(p) if gate_payers(s, c, a, b).contains(&p)) {
                 return e("The Sci-Fi faction pays if it is at either end; otherwise a faction at the ends, your choice.");
             }
-            if req && standing(s, pid, payer.unwrap()) < 1 {
+            if req && standing(s, pid, payer.unwrap()) < gate_sway(s) {
                 return e("You need the sway to pay (all or nothing).");
             }
             if !(t.losses == Some(Id::Loc(a)) || t.losses == Some(Id::Loc(b))) {
@@ -1436,6 +1440,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             s.board[b as usize].gate_loss = as_loc(t.losses);
             if let Some(p) = as_fac(t.payer) {
                 place_one(s, pid, p, a);
+                if s.options.gate_open {
+                    place_one(s, pid, p, b);
+                }
             }
             log_line(s, |_| format!("{who}: {} joins {} and {} for the rest of the round.", c.name, lname(a), lname(b)));
         }

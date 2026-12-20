@@ -1452,7 +1452,7 @@
     {
       "id": "gate",
       "label": "The Gate",
-      "description": "The Gate with its far end open (designer, 2026-12-19 and 2026-12-20; design document H.0; a draft, not a decision), off by default while it is measured. Only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location, never three factions across them. Nothing is pulled in. 1 sway at one end, as dealt.",
+      "description": "The Gate with its far end open (designer, 2026-12-19 and 2026-12-20; design document H.0; a draft, not a decision), off by default while it is measured. Only one end must be a Sci-Fi location or hold the Sci-Fi faction; the other can be any location, never three factions across them. Nothing is pulled in. 1 sway at each end, both from the same faction: the Sci-Fi faction if it is at either end, otherwise a faction there.",
       "default": "join",
       "choices": [
         {

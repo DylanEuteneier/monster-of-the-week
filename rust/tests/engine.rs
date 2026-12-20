@@ -620,7 +620,9 @@ fn the_open_gate_joins_a_scifi_end_to_any_location() {
     assert!(check(&s, "ann", "gate", t("location", &b, &c)).is_some(), "the first end must be a Sci-Fi location");
     assert!(check(&s, "ann", "gate", t("faction", &b, &a)).is_some(), "or hold the Sci-Fi faction");
     let after = preview(&s, "ann", "gate", t("location", &a, &b));
-    assert_eq!((after["board"][&a]["sway"]["ann"].clone(), after["board"][&b]["sway"].get("ann").cloned()), (json!(1), None), "1 sway, at one end");
+    assert_eq!((after["board"][&a]["sway"]["ann"].clone(), after["board"][&b]["sway"]["ann"].clone()), (json!(1), json!(1)), "1 sway at each end");
+    let poor = edit(&s, |x| x["players"]["ann"]["standing"][&fs] = json!(1));
+    assert!(check(&poor, "ann", "gate", t("location", &a, &b)).is_some(), "both or nothing");
     let next_door = adjacent(&b).into_iter().find(|l| *l != a && !adjacent(&a).contains(l)).unwrap();
     let near = edit(&s, |x| x["board"][&next_door]["tokens"][&r] = json!(2));
     assert_eq!(preview(&near, "ann", "gate", t("location", &a, &b))["board"][&next_door]["tokens"][&r], json!(2), "nothing is pulled in");
