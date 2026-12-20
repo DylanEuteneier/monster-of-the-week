@@ -4,7 +4,8 @@
  * (Appendix G) on a real game held in this tab, with three bots.
  *
  * Teaching order (designer, 2026-10-10; the goals first again, 2026-12-20):
- * the story; the whole loop in five steps, ending on how to win; one play, its fight and
+ * the story; the whole game on one screen (a card's two ways, the fight, the vote,
+ * nightfall), ending on how to win; one play, its fight and
  * its night on a small table; then a real round. It keeps to the teaching targets
  * in the design document (F.18; test/tutorial.test.js checks them): few words,
  * real pieces on every screen, no questions (designer, 2026-12-20), and exceptions
@@ -46,7 +47,7 @@ import art from './assets/sprites.json' with { type: 'json' };
 /**
  * What a step shows. A step that shows nothing runs and the next one follows.
  * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, buttons?: { label: string, primary?: boolean, run: () => void }[] }
- *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean }
+ *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean, act?: boolean }
  *   | { type: 'wait' }} Show
  * @typedef {() => (Show | null | Promise<Show | null>)} Step
  */
@@ -461,6 +462,8 @@ function loopScenes(faction, rival, mark) {
   const left = [7, 6, 5, 4, 2];
   const crowd = v.factions.flatMap((f, i) => Array.from({ length: left[i] }, () => f));
   return [
+    // A card: the only way to act, two ways to play it. Its sway number lights, then its action.
+    `${put(8, 4, `<span class="tut-reel-card is-big">${cardHtml(card, { view: v })}</span>`)}${put(112, 14, `${op('←')} <b>Spend it</b> for sway with its faction`, 1, undefined, true).replace('tut-p', 'tut-p tut-reel-note')}${put(112, 84, `${op('←')} <b>Or play its action</b>: lure monsters across the island`, 2, undefined, true).replace('tut-p', 'tut-p tut-reel-note')}`,
     // A card is spent: its sway flies off it into your places in the faction's row.
     `${row}${[0, 1].map((k) => put(...slot(k), cube(YOU))).join('')}${put(8, 44, `<span class="tut-reel-card">${cardHtml(card, { view: v })}</span>`)}${[2, 3].map((k) => put(...slot(k), cube(YOU), k - 1, [64, 60])).join('')}
       ${put(104, 62, `<b>+2</b> ${op('sway ↑')}`, 1)}${put(104, 86, op('into their row'), 1)}`,
@@ -485,7 +488,7 @@ function loopScenes(faction, rival, mark) {
 }
 
 /**
- * The whole game on one screen, before any rule in detail (designer, 2026-12-20): sway's flow round to points, then how
+ * The whole game on one screen, before any rule in detail; cards first, as the only way to act, and their two ways apart (designer, 2026-12-20) (designer, 2026-12-20): sway's flow round to points, then how
  * each ending is won (designer: no screens of their own for winning; this one carries it). Each
  * Next focuses a step: it opens in full under its own moving picture, and the one before condenses to its line.
  * @returns {Step[]}
@@ -496,8 +499,9 @@ function chapterLoop() {
   const rival = view().factions.find((f) => f !== faction) ?? faction;
   /** A step: its one line, and the fuller words shown while it's focused. @type {[string, string][]} */
   const steps = [
-    ['Cards give you sway.', 'Spend a card, and its <b>sway</b> goes into a monster faction\'s row: your cubes, saved up with them.'],
-    ['Sway moves monsters.', 'Or play its action, to lure monsters. You pay from their row: 1 sway goes where they left, 1 where they land.'],
+    ['Every turn, play a card.', 'Cards are your only way to act. Each is played once, one of two ways.'],
+    ['Spend it for sway.', 'Its <b>sway</b> goes into a monster faction\'s row: your cubes, saved up with them.'],
+    ['Or play its action.', 'It lures monsters across the island. You pay from their row: 1 sway goes where they left, 1 where they land.'],
     ['Monsters fight, and you collect.', 'Rivals in one place fight. The most sway there takes the bigger pile of dead; second most, the smaller.'],
     ['The survivors are counted.', `Over ${mark} left is a vote for the invaders; otherwise, for the island. Most votes after ${rounds()} rounds wins.`],
     ['Night brings more.', 'Where nothing fought, each sway on the board brings 1 monster of that place\'s own faction. Then the next round.'],
@@ -505,8 +509,8 @@ function chapterLoop() {
     ['If the invaders win: the best backer.', 'The biggest faction takes the island. Most <b>sway</b> with it, minus your trophies of it, wins. So don\'t hunt what you back.'],
   ];
   const html = `<div class="tut-intro tut-steps"><div class="tut-reel" style="--w:${REEL.w}px;--h:${REEL.h}px" aria-hidden="true">${loopScenes(faction, rival, mark).map((x, i) => `<div data-s="${i + 1}">${x}</div>`).join('')}</div>
-    <ol class="tut-loop">${steps.map(([line, full], i) => `<li data-s="${i + 1}"${i > 4 ? ' class="is-end"' : ''}><div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol></div>`;
-  return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6, 7].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html, stage: { key: 'loop', n } }))];
+    <ol class="tut-loop">${steps.map(([line, full], i) => `<li data-s="${i + 1}"${i === 1 || i === 2 ? ' class="is-way"' : i > 5 ? ' class="is-end"' : ''}><div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol></div>`;
+  return [chapter('The loop'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game', html, stage: { key: 'loop', n } }))];
 }
 
 // ---------------------------------------------------------------------------
@@ -711,7 +715,7 @@ function draftSteps() {
   const intro = R.mode === 'guided' && !R.taught.draftIntro ? [chapter('Round 1'), () => {
     R.taught.draftIntro = true;
     hooks.hints(true, tutorialHint);
-    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move; take it or not.</p>` });
+    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', act: true, html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move; take it, or press <b>Next</b> to have it played.</p>` });
   }] : [];
   return [...intro, ...(intro.length ? [] : draftTip()), waitStep, () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
 }
@@ -747,7 +751,7 @@ function boardTip() {
 /** The learner's first turn in the play phase: the controls. @type {Step} */
 function yourTurn() {
   hooks.ui.note = null;
-  return { type: 'spot', target: SEL.hand, title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>` };
+  return { type: 'spot', target: SEL.hand, title: 'Your turn', act: true, html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name. Next plays the hint.</p>` };
 }
 
 /**
@@ -1178,14 +1182,16 @@ function build() {
     const b = event.target instanceof HTMLElement ? event.target.closest('[data-tut]') : null;
     if (!b) return;
     const what = /** @type {HTMLElement} */ (b).dataset.tut;
-    if (what === 'next') void go();
+    // Next on a step that asks for a move on the table plays the hint's move for the learner (designer, 2026-12-20).
+    if (what === 'next') { if (R.shown?.type === 'wait') autoPlay(); else if (R.shown?.type === 'spot' && R.shown.act) void go().then(autoPlay); else void go(); }
     if (what === 'back') void back();
     if (what === 'pause') { R.paused = !R.paused; if (R.paused) clearTimer(); else void go(); renderTipNav(); }
     if (what === 'leave' && confirm('Leave the tutorial?')) location.href = '/host';
     if (what?.startsWith('button:')) R.shown?.type === 'modal' && R.shown.buttons?.[Number(what.slice(7))]?.run();
   });
   document.addEventListener('keydown', (event) => {
-    if (R.shown?.type === 'wait' || (R.shown?.type === 'modal' && R.shown.buttons)) return;
+    if (R.shown?.type === 'wait') { if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) { event.preventDefault(); autoPlay(); } return; }
+    if (R.shown?.type === 'modal' && R.shown.buttons) return;
     if (event.key === 'ArrowRight' || event.key === 'Enter') { event.preventDefault(); void go(); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); void back(); }
   });
@@ -1194,6 +1200,7 @@ function build() {
 }
 
 function hideAll() {
+  el.tip.classList.remove('is-waiting');
   el.dim.toggleAttribute('hidden', true);
   el.tip.hidden = true;
   el.wrap.hidden = true;
@@ -1283,7 +1290,16 @@ function display(show) {
   // The hand stays collapsed unless the step is about it (or it's the learner's move).
   if (show.type === 'modal') hooks.hand('tuck');
   if (show.type === 'wait') hooks.hand('rest');
-  if (show.type === 'wait') { hideAll(); return; }
+  if (show.type === 'wait') {
+    hideAll();
+    // Waiting on the learner's move: the overlay stays as a caption, its Next playing the hint (designer, 2026-12-20).
+    if (R.mode !== 'guided') return;
+    el.tip.hidden = false;
+    el.tip.classList.add('is-caption', 'is-waiting');
+    el.tip.style.left = ''; el.tip.style.top = '';
+    el.tip.innerHTML = `<h3>Your move</h3><div class="tut-body"><p class="small">Play it on the table, or press Next to play the hint.</p></div>${nav()}`;
+    return;
+  }
   if (show.type === 'modal') {
     el.wrap.hidden = false;
     const staged = el.modal.querySelector('.tut-intro, [data-stage-key]');
@@ -1393,6 +1409,15 @@ function place() {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
+
+/** Next, while round 1 waits on the learner: their move is the hint's, made as if they had clicked it. */
+function autoPlay() {
+  if (!R.waiting || R.busy) return;
+  const move = ahead().move;
+  if (!move) return;
+  hooks.choose(null);
+  onMove(move);
+}
 
 /** The player's own moves, in play mode. @param {Move} move */
 function onMove(move) {

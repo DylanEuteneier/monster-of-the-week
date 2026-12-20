@@ -89,3 +89,5 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - Winning is taught inside the five-step loop screen, not on screens of its own before it; refine that screen rather than add others (2026-12-20).
 - After every click on a card, the next step is obvious: what to click next is strongly highlighted and on screen, so a click never looks as if it had no effect (2026-12-20).
 - Teaching sway shows where it comes from and where it goes: card to faction row, faction row to the board (2026-12-20).
+- Cards are taught as the only way to act, and their two ways (spend for sway with a faction, or play the action on the board) are laid out apart (2026-12-20).
+- In the tutorial's round, Next on a step that waits for the learner plays the suggested move and moves on (2026-12-20).

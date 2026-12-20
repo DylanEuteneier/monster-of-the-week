@@ -34,7 +34,7 @@ Drawn from the above by Claude at the designer's request. The word and screen li
 | # | Target | Before | After |
 |---|---|---|---|
 | 1 | The goal and the whole loop come first, then the parts | yes | yes |
-| 2 | At most 20 screens before the first real move | about 41 | 18 |
+| 2 | At most 20 screens before the first real move | about 41 | 19 |
 | 3 | At most 35 words a screen | up to 108 | 35 or fewer |
 | 4 | Real pieces on every screen | 4 screens without | all |
 | 5 | Each core rule is shown happening, then met again in round 1 | partly | yes |

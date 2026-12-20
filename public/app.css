@@ -944,6 +944,7 @@ button.card-opt:hover { background: #f6cca1; }
 }
 .tut-tip h3 { color: var(--color-accent); }
 .tut-tip.is-caption { left: 50%; top: 56px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); pointer-events: none; }
+.tut-tip.is-waiting { pointer-events: auto; width: min(380px, calc(100vw - 32px)); }
 .tut-wrap { position: fixed; inset: 0; z-index: var(--z-tut); display: grid; place-items: center; padding: var(--space-4); background: rgba(48, 43, 45, 0.78); }
 .tut-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); box-shadow: var(--shadow); }
 .tut-body > * + * { margin-top: var(--space-2); }
@@ -1072,22 +1073,38 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-loop li { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: baseline; gap: var(--space-2); counter-increment: loop; }
 .tut-loop li::before { content: counter(loop); font-family: var(--font-display); color: var(--color-accent); }
 .tut-loop li.is-end::before { content: "\2192"; }
+/* A card's two ways sit under step 1, indented, unnumbered. */
+.tut-loop li { counter-increment: none; }
+.tut-loop li:not(.is-way, .is-end) { counter-increment: loop; }
+.tut-loop li.is-way { padding-left: 18px; }
+.tut-loop li.is-way::before { content: "\2022"; }
 /* Each Next opens a step in full (its fold) and condenses the one before. Steps to come keep their line's room, so the
    box hardly changes size. */
 .tut-loop li { opacity: 0; transform: translateY(-8px); transition: opacity 320ms ease 120ms, transform 420ms cubic-bezier(.2,.8,.3,1) 120ms; }
-.tut-steps[data-stage="1"] li:nth-child(-n+1), .tut-steps[data-stage="2"] li:nth-child(-n+2), .tut-steps[data-stage="3"] li:nth-child(-n+3), .tut-steps[data-stage="4"] li:nth-child(-n+4), .tut-steps[data-stage="5"] li:nth-child(-n+5), .tut-steps[data-stage="6"] li:nth-child(-n+6), .tut-steps[data-stage="7"] li:nth-child(-n+7) { opacity: 1; transform: none; }
+.tut-steps[data-stage="1"] li:nth-child(-n+1), .tut-steps[data-stage="2"] li:nth-child(-n+2), .tut-steps[data-stage="3"] li:nth-child(-n+3), .tut-steps[data-stage="4"] li:nth-child(-n+4), .tut-steps[data-stage="5"] li:nth-child(-n+5), .tut-steps[data-stage="6"] li:nth-child(-n+6), .tut-steps[data-stage="7"] li:nth-child(-n+7), .tut-steps[data-stage="8"] li:nth-child(-n+8) { opacity: 1; transform: none; }
 .tut-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 320ms cubic-bezier(.3,.8,.3,1), opacity 260ms ease; }
 .tut-fold > p { overflow: hidden; min-height: 0; margin: 0; }
-.tut-steps[data-stage="1"] [data-s="1"] .tut-fold, .tut-steps[data-stage="2"] [data-s="2"] .tut-fold, .tut-steps[data-stage="3"] [data-s="3"] .tut-fold, .tut-steps[data-stage="4"] [data-s="4"] .tut-fold, .tut-steps[data-stage="5"] [data-s="5"] .tut-fold, .tut-steps[data-stage="6"] [data-s="6"] .tut-fold, .tut-steps[data-stage="7"] [data-s="7"] .tut-fold { grid-template-rows: 1fr; opacity: 1; }
+.tut-steps[data-stage="1"] [data-s="1"] .tut-fold, .tut-steps[data-stage="2"] [data-s="2"] .tut-fold, .tut-steps[data-stage="3"] [data-s="3"] .tut-fold, .tut-steps[data-stage="4"] [data-s="4"] .tut-fold, .tut-steps[data-stage="5"] [data-s="5"] .tut-fold, .tut-steps[data-stage="6"] [data-s="6"] .tut-fold, .tut-steps[data-stage="7"] [data-s="7"] .tut-fold, .tut-steps[data-stage="8"] [data-s="8"] .tut-fold { grid-template-rows: 1fr; opacity: 1; }
 /* The loop's stage: a moving picture for each step, stacked in one place; only the focused step's shows and plays. A
    piece sits where it ends up and flies in from (--dx, --dy) on its beat; every piece shares one cycle, and the picture
    fades as it starts again. With reduced motion, the end of the story simply stands. */
 .tut-reel { display: grid; justify-content: center; padding: var(--space-2) 0; margin-bottom: var(--space-2); background: var(--color-bg); border: var(--border); overflow: hidden; }
 .tut-reel > * { grid-area: 1 / 1; position: relative; width: var(--w); height: var(--h); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s linear 260ms; }
-.tut-steps[data-stage="1"] .tut-reel > [data-s="1"], .tut-steps[data-stage="2"] .tut-reel > [data-s="2"], .tut-steps[data-stage="3"] .tut-reel > [data-s="3"], .tut-steps[data-stage="4"] .tut-reel > [data-s="4"], .tut-steps[data-stage="5"] .tut-reel > [data-s="5"], .tut-steps[data-stage="6"] .tut-reel > [data-s="6"], .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] { opacity: 1; visibility: visible; transition: opacity 260ms ease 120ms, visibility 0s; }
+.tut-steps[data-stage="1"] .tut-reel > [data-s="1"], .tut-steps[data-stage="2"] .tut-reel > [data-s="2"], .tut-steps[data-stage="3"] .tut-reel > [data-s="3"], .tut-steps[data-stage="4"] .tut-reel > [data-s="4"], .tut-steps[data-stage="5"] .tut-reel > [data-s="5"], .tut-steps[data-stage="6"] .tut-reel > [data-s="6"], .tut-steps[data-stage="7"] .tut-reel > [data-s="7"], .tut-steps[data-stage="8"] .tut-reel > [data-s="8"] { opacity: 1; visibility: visible; transition: opacity 260ms ease 120ms, visibility 0s; }
 .tut-p { position: absolute; white-space: nowrap; line-height: 1.2; }
 .tut-reel > :nth-child(n+3) { top: 11px; }
 .tut-reel-card { display: block; zoom: 0.36; white-space: normal; }
+.tut-reel-card.is-big { zoom: 0.46; }
+.tut-reel-note { width: 150px; white-space: normal; font-size: 12px; }
+/* The card's two ways, lit in turn with their notes: its sway number, then its action rows. */
+@keyframes tut-way-1 { 0%, 12% { outline-color: transparent; } 20%, 96% { outline-color: var(--color-accent); } 100% { outline-color: transparent; } }
+@keyframes tut-way-2 { 0%, 32% { outline-color: transparent; } 40%, 96% { outline-color: var(--color-accent); } 100% { outline-color: transparent; } }
+.tut-reel-card.is-big .lay-plays .card-opt { outline: 6px solid var(--color-accent); outline-offset: 2px; }
+.tut-reel-card.is-big .lay-target { outline: 6px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tut-steps[data-stage="1"] .tut-reel-card.is-big .lay-plays .card-opt { animation: tut-way-1 6s infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel-card.is-big .lay-target { animation: tut-way-2 6s infinite both; }
+}
 /* The faction's row and your places in it: the sway a card brings lands here, and is paid onto the board from here. */
 .tut-reel-row { display: flex; align-items: center; gap: 6px; width: var(--w); height: 34px; padding: 0 4px; background: var(--color-panel-2); border: var(--border); font-size: 12px; }
 .tut-reel-row .tut-op { font-size: 10px; }
@@ -1096,9 +1113,9 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-reel-gauge .tut-gauge { width: var(--w); height: 14px; }
 .tut-reel-night { display: block; filter: brightness(0.6) saturate(0.8); }
 @media (prefers-reduced-motion: no-preference) {
-  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-p, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-p, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-p, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-p, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-p, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-p, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-p { animation: var(--beat, tut-still) 6s cubic-bezier(.3,.8,.3,1) infinite both; }
-  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-reel-gauge .tut-gauge-fill { animation: tut-fill 6s ease-out infinite both; }
-  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-night, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-night, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-night, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-night, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-night, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-night, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-reel-night { animation: tut-dusk 6s ease infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-p, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-p, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-p, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-p, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-p, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-p, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-p, .tut-steps[data-stage="8"] .tut-reel > [data-s="8"] .tut-p { animation: var(--beat, tut-still) 6s cubic-bezier(.3,.8,.3,1) infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-reel-gauge .tut-gauge-fill, .tut-steps[data-stage="8"] .tut-reel > [data-s="8"] .tut-reel-gauge .tut-gauge-fill { animation: tut-fill 6s ease-out infinite both; }
+  .tut-steps[data-stage="1"] .tut-reel > [data-s="1"] .tut-reel-night, .tut-steps[data-stage="2"] .tut-reel > [data-s="2"] .tut-reel-night, .tut-steps[data-stage="3"] .tut-reel > [data-s="3"] .tut-reel-night, .tut-steps[data-stage="4"] .tut-reel > [data-s="4"] .tut-reel-night, .tut-steps[data-stage="5"] .tut-reel > [data-s="5"] .tut-reel-night, .tut-steps[data-stage="6"] .tut-reel > [data-s="6"] .tut-reel-night, .tut-steps[data-stage="7"] .tut-reel > [data-s="7"] .tut-reel-night, .tut-steps[data-stage="8"] .tut-reel > [data-s="8"] .tut-reel-night { animation: tut-dusk 6s ease infinite both; }
 }
 .tut-p.beat-1 { --beat: tut-beat-1; } .tut-p.beat-2 { --beat: tut-beat-2; } .tut-p.beat-3 { --beat: tut-beat-3; }
 .tut-p.is-new { --o: 0; }
