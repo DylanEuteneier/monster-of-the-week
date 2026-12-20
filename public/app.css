@@ -1163,6 +1163,32 @@ button.card-opt:hover { background: #f6cca1; }
   .tut-tip:not(.is-caption) { left: var(--space-2); right: var(--space-2); top: auto; bottom: var(--space-2); width: auto; max-height: 45vh; }
   .tut-card { display: none; }
   .tut-cols, .tut-phases { grid-template-columns: 1fr; }
+  /* The tutorial's pictures fit the phone, the words under them in view: the cast and the locations shrink, each row keeps to a line or two. */
+  .tut-wrap { padding: var(--space-2); }
+  .tut-modal { padding: var(--space-3); max-height: calc(100dvh - 16px); }
+  .tut-versus { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-1); }
+  .tut-side { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .tut-cast-item { width: auto; min-width: 0; max-width: 100%; font-size: 10px; line-height: 1.2; overflow-wrap: anywhere; }
+  .tut-cast-item .small { font-size: 9px; }
+  .tut-cast-item .sprite:not(.token *) { max-width: 100%; height: auto; }
+  .tut-intro[data-stage="3"] .tut-side:first-child > :nth-child(3) { transform: translateX(10px); }
+  .tut-intro[data-stage="3"] .tut-side:last-child > :nth-child(3) { transform: translateX(-10px); }
+  .tut-scene { padding: var(--space-1); gap: var(--space-1); }
+  .tut-scene-board { gap: 4px; zoom: 0.6; }
+  .tut-scene-hex .small { font-size: 17px; line-height: 1.1; text-align: center; max-width: 108px; }
+  .tut-scene-row, .tut-scene-player { gap: 2px var(--space-2); }
+  .tut-scene-player { flex-wrap: wrap; }
+  .tut-scene-id { flex: none; min-width: 0; gap: var(--space-1); }
+  .tut-scene-row .tut-scene-id { width: 124px; }
+  [data-k^="rowsupply:"] .tut-scene-label { display: none; }
+  .tut-scene-id .small { display: none; }
+  .tut-scene-cell { min-width: 0; min-height: 20px; }
+  .tut-scene-hand { flex: 1 0 100%; order: 3; }
+  /* A faction's supply never runs out: one token and the ∞ say it. */
+  [data-k^="rowsupply:"] { flex: none; }
+  [data-k^="rowsupply:"] .token ~ .token { display: none; }
+  .tut-scene-sway { flex-wrap: wrap; }
+  .tut-nav { flex-wrap: wrap; }
 }
 
 /* The card layout (designer, 2026-10-30; D37): topline, target with its readings as rows, specifics, thematic text. */

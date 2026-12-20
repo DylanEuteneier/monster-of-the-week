@@ -83,3 +83,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - On phones a regular game never scrolls the page by itself; prompts name where the next click is (2026-10-31).
 - Cards: the icon appears once, in the topline; target rows have clear dividers and look clickable; colour blocks are full bleed; every card carries thematic text at the bottom (2026-10-30).
 - The table's presentation (tooltips, panels, prompt wording) is Claude's call: decide, build, mention it. Rules, cards and the game's feel are the designer's (2026-10-29).
+- The tutorial teaches the goals and the ways to win early, before the rules that serve them; without them the rest makes no sense (2026-10-10, again 2026-12-20).
