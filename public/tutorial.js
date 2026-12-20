@@ -570,6 +570,21 @@ function chapterGoals() {
   const { faction } = yours();
   const mark = opt('threshold');
   const rival = v.factions.find((f) => f !== faction) ?? faction;
+  /** A step: its picture, its one line, and the fuller words shown while it's the newest. @type {[string, string, string][]} */
+  const steps = [
+    [eq(chip('card'), op('→'), cubes(YOU, 2), op('→'), tokenHtml(faction, 1)), 'Cards give you sway.',
+      'Most cards belong to a monster faction. Spend one and that faction takes notice: you gain <b>sway</b> with it, your cubes in its row.'],
+    [eq(cubes(YOU, 1), op('→'), tokens(faction, 2), op('→'), chip('location')), 'Sway moves monsters.',
+      'Or play a card for its action, to lure monsters across the island. Moving them costs your sway with them, and that sway lands on the board, where they left and where they arrive.'],
+    [eq(tokens(faction, 2), op('vs'), tokens(rival, 1), op('→'), chip('trophies')), 'Monsters fight, and you collect.',
+      'Once the cards are played, rival monsters sharing a location fight. The dead become <b>trophies</b>: the most sway there takes the bigger pile, the second most the smaller.'],
+    [eq(op('still standing'), op('→'), miniGauge(mark + 8, mark), op('→'), chip('vote')), 'The survivors are counted.',
+      `Count every monster left on the island. More than ${mark} is a vote for the invaders; ${mark} or fewer, a vote for the island.`],
+    [eq(chip('nightfall'), cubes(YOU, 1), op('→'), tokens(faction, 1)), 'Night brings more.',
+      `Where nothing fought, each sway left on the board brings 1 more monster of that place's own faction. Then a new round begins, ${rounds()} in all.`],
+  ];
+  const loop = `<div class="tut-intro tut-steps"><ol class="tut-loop">${steps.map(([pic, line, full], i) => `<li data-s="${i + 1}">${pic}<div><b>${line}</b><div class="tut-fold"><p>${full}</p></div></div></li>`).join('')}</ol>
+    <div class="tut-fold" data-s="6"><p>After the last round, the points: your <b>trophies</b> if the island won the votes, your <b>sway with the winning faction</b> if the invaders did.</p></div></div>`;
   return [
     chapter('2 · How to win'),
     modal('First: who gets the island?', `
@@ -583,16 +598,9 @@ function chapterGoals() {
         <div><h3>If the invaders win</h3>${eq(cubes(YOU, 3), op('→'), tokenHtml(faction, 1))}<p>The best <b>backer</b> wins. The faction with the most monsters takes the island: most sway with it, minus your trophies of it.</p></div>
       </div>
       <p>So every round you weigh the two: hunt every kind, or pick a monster and help it win. Everything else in the game serves one or the other.</p>`),
-    // The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points.
-    modal('The whole game in five steps', `
-      <ol class="tut-loop">
-        <li>${eq(chip('card'), op('→'), cubes(YOU, 2), op('→'), tokenHtml(faction, 1))}<span>Cards give you <b>sway</b> with a monster faction.</span></li>
-        <li>${eq(cubes(YOU, 1), op('→'), tokens(faction, 2), op('→'), chip('location'))}<span>Spend sway to move its monsters. That sway lands on the board with them.</span></li>
-        <li>${eq(tokens(faction, 2), op('vs'), tokens(rival, 1), op('→'), chip('trophies'))}<span>Rival monsters that meet <b>fight</b>. The most sway there takes the most dead.</span></li>
-        <li>${eq(op('still standing'), op('→'), miniGauge(mark + 8, mark), op('→'), chip('vote'))}<span>Count the monsters left: the round's vote.</span></li>
-        <li>${eq(chip('nightfall'), cubes(YOU, 1), op('→'), tokens(faction, 1))}<span>Where it stayed quiet, sway on the board breeds <b>more monsters</b>. Then a new round.</span></li>
-      </ol>
-      <p>At the end, <b>trophies</b> score if the island wins, <b>sway with the winning faction</b> if the invaders do.</p>`),
+    // The whole loop on one screen, before any rule in detail (designer, 2026-12-20): sway's flow, round to points. Each
+    // Next opens a step in full, and the one before it condenses to its line (designer, the same day).
+    ...[1, 2, 3, 4, 5, 6].map((n) => () => ({ type: /** @type {const} */ ('modal'), title: 'The whole game in five steps', html: loop, stage: { key: 'loop', n } })),
   ];
 }
 

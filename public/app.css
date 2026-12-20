@@ -1068,12 +1068,14 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-loop { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); counter-reset: loop; }
 .tut-loop li { display: grid; grid-template-columns: 18px 190px minmax(0, 1fr); align-items: center; gap: var(--space-2); counter-increment: loop; }
 .tut-loop li::before { content: counter(loop); font-family: var(--font-display); color: var(--color-accent); }
-/* The steps appear one after another, then what scores; their room is kept from the start, so nothing jumps. */
-.tut-loop li, .tut-loop + p { animation: tut-reveal 420ms cubic-bezier(.2,.8,.3,1) both; }
-.tut-loop li:nth-child(1) { animation-delay: 300ms; } .tut-loop li:nth-child(2) { animation-delay: 1700ms; } .tut-loop li:nth-child(3) { animation-delay: 3100ms; }
-.tut-loop li:nth-child(4) { animation-delay: 4500ms; } .tut-loop li:nth-child(5) { animation-delay: 5900ms; } .tut-loop + p { animation-delay: 7300ms; }
-@keyframes tut-reveal { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .tut-loop li, .tut-loop + p { animation: none; } }
+/* Each Next opens a step in full (its fold) and condenses the one before. Steps to come keep their line's room, so the
+   box hardly changes size. */
+.tut-loop li { opacity: 0; transform: translateY(-8px); transition: opacity 320ms ease 120ms, transform 420ms cubic-bezier(.2,.8,.3,1) 120ms; }
+.tut-steps[data-stage="1"] li:nth-child(-n+1), .tut-steps[data-stage="2"] li:nth-child(-n+2), .tut-steps[data-stage="3"] li:nth-child(-n+3), .tut-steps[data-stage="4"] li:nth-child(-n+4), .tut-steps[data-stage="5"] li:nth-child(-n+5), .tut-steps[data-stage="6"] li:nth-child(-n+5) { opacity: 1; transform: none; }
+.tut-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 320ms cubic-bezier(.3,.8,.3,1), opacity 260ms ease; }
+.tut-fold > p { overflow: hidden; min-height: 0; margin: 0; }
+.tut-steps[data-stage="1"] [data-s="1"] .tut-fold, .tut-steps[data-stage="2"] [data-s="2"] .tut-fold, .tut-steps[data-stage="3"] [data-s="3"] .tut-fold, .tut-steps[data-stage="4"] [data-s="4"] .tut-fold, .tut-steps[data-stage="5"] [data-s="5"] .tut-fold, .tut-steps[data-stage="6"] > .tut-fold { grid-template-rows: 1fr; opacity: 1; }
+.tut-steps > .tut-fold { margin-top: var(--space-2); }
 .tut-phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .tut-phases > div { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--color-panel-2); border: var(--border); }
 .tut-phases b { font-family: var(--font-display); font-weight: 400; color: var(--color-accent); text-transform: uppercase; }
@@ -1173,7 +1175,7 @@ button.card-opt:hover { background: #f6cca1; }
   .tut-card { display: none; }
   .tut-cols, .tut-phases { grid-template-columns: 1fr; }
   .tut-loop li { grid-template-columns: 14px minmax(0, 1fr); gap: 2px var(--space-2); }
-  .tut-loop li > span { grid-column: 2; }
+  .tut-loop li > div:last-child { grid-column: 2; }
   /* The tutorial's pictures fit the phone, the words under them in view: the cast and the locations shrink, each row keeps to a line or two. */
   .tut-wrap { padding: var(--space-2); }
   .tut-modal { padding: var(--space-3); max-height: calc(100dvh - 16px); }
