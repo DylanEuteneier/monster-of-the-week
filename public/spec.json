@@ -1509,6 +1509,24 @@
       ]
     },
     {
+      "id": "landing",
+      "label": "Where a move's sway goes",
+      "description": "A shared rule under test (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: a card that moves groups places 1 sway for each group that moves, where it lands, and none where it left. A strike's sway piles up at the fight it makes; a shift's spreads out. Each group's sway is paid from standing with its own faction. Marks, bids, The Gate and bringing a faction back are unchanged.",
+      "default": "both",
+      "choices": [
+        {
+          "id": "both",
+          "label": "Where they leave and reach",
+          "description": "1 sway at each location tokens leave or reach (D23 rule 4)."
+        },
+        {
+          "id": "land",
+          "label": "Where each group lands",
+          "description": "The rule under test (H.0)."
+        }
+      ]
+    },
+    {
       "id": "bait",
       "label": "Bait the Herd",
       "description": "Ring the Dinner Bell in Bait the Herd's place (design document H.0, 2026-12-19; a test, not a decision), off by default while it is measured: the bell rings at a lone group, and each group of one other faction that you choose, anywhere on the island, sends 1 token there. Location reading: a lone group at an Undead location, any other faction called. Faction reading: another faction's lone group anywhere, the Undead called. 1 sway where each token leaves, from standing with the faction called; none at the bell.",

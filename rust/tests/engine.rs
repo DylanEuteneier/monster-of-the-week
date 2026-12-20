@@ -951,6 +951,179 @@ fn whole_games_with_ring_the_dinner_bell_play_to_the_end() {
     }
 }
 
+/// Two other factions, a location of the archetype with three neighbours, and those neighbours.
+fn landing_table(arch: &str, extra: &[(&str, &str)]) -> (GameState, String, String, String, Vec<String>) {
+    let mut opts = vec![("landing", "land")];
+    opts.extend_from_slice(extra);
+    let s = clear(&game_opts(1, &opts));
+    let own = of_arch(&s, arch);
+    let others: Vec<String> = factions(&s).into_iter().filter(|x| *x != own).collect();
+    let at = locs().into_iter().find(|l| l.1 == arch && adjacent(&l.0).len() >= 3).unwrap().0;
+    let near = adjacent(&at);
+    (s, others[0].clone(), others[1].clone(), at, near)
+}
+fn sway_on(after: &Value) -> i64 {
+    after["board"].as_object().unwrap().values().filter_map(|l| l["sway"]["ann"].as_i64()).sum()
+}
+
+#[test]
+fn sway_landing_with_the_groups_a_strike_gathers_it_where_they_meet() {
+    // Perform the Ritual: two groups answer, 2 sway at the centre, none where they left.
+    let (s0, f, g, at, near) = landing_table("demonic", &[]);
+    let s = edit(&s0, |v| {
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 3)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&f, 3), (&g, 2)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "from": [near[1]] });
+    assert_eq!(check(&s, "ann", "ritual", t.clone()), None);
+    let after = preview(&s, "ann", "ritual", t.clone());
+    assert_eq!((after["board"][&at]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(2), 2));
+    assert_eq!(after["players"]["ann"]["standing"][&f], 0);
+    assert!(check(&edit(&s, |v| v["players"]["ann"]["standing"][&f] = json!(1)), "ann", "ritual", t).is_some(), "1 for each group, all or nothing");
+
+    // Invite Them In: each group pays its own way in, so nobody picks a payer.
+    let (s0, f, g, at, near) = landing_table("nocturnals", &[]);
+    let s = edit(&s0, |v| {
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 3)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&g, 4)]);
+        v["players"]["ann"]["standing"][&f] = json!(1);
+        v["players"]["ann"]["standing"][&g] = json!(1);
+    });
+    let t = json!({ "mode": "location", "location": at, "moves": [{ "location": near[0], "faction": f, "to": "" }, { "location": near[1], "faction": g, "to": "" }] });
+    assert_eq!(choice(&s, "ann", "invite-in", t.clone())["kind"], "done");
+    assert_eq!(check(&s, "ann", "invite-in", t.clone()), None);
+    let after = preview(&s, "ann", "invite-in", t.clone());
+    assert_eq!((after["board"][&at]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(2), 2));
+    assert_eq!((after["players"]["ann"]["standing"][&f].as_i64(), after["players"]["ann"]["standing"][&g].as_i64()), (Some(0), Some(0)));
+    assert!(check(&edit(&s, |v| v["players"]["ann"]["standing"][&g] = json!(0)), "ann", "invite-in", t).is_some());
+
+    // Ring the Dinner Bell: 1 a group, all at the bell.
+    let (s0, f, g, at, near) = landing_table("undead", &[("bait", "bell")]);
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&g, 2)]);
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 1)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&f, 2)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let after = preview(&s, "ann", "bait-trail", json!({ "mode": "location", "location": at, "faction": f, "from": [near[0], near[1]] }));
+    assert_eq!((after["board"][&at]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(2), 2));
+
+    // Spoof the Signal: one group, 1 sway, where it marches to.
+    let (s0, f, g, at, near) = landing_table("sentients", &[]);
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 4)]);
+        v["board"][&near[0]]["tokens"] = obj(&[(&g, 3)]);
+        v["players"]["ann"]["standing"][&f] = json!(1);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "to": near[0] });
+    assert_eq!(check(&s, "ann", "hack-targeting", t.clone()), None);
+    let after = preview(&s, "ann", "hack-targeting", t);
+    assert_eq!((after["board"][&near[0]]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(1), 1));
+}
+
+#[test]
+fn sway_landing_with_the_groups_a_trail_s_herd_pays_for_every_group_that_moved_at_its_end() {
+    let (s0, f, g, at, near) = landing_table("undead", &[]);
+    let a = near[0].clone();
+    let end = adjacent(&a).into_iter().find(|l| *l != at).unwrap();
+    let base = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 2)]);
+        v["board"][&a]["tokens"] = obj(&[(&f, 1)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "path": [a, end] });
+    // It crashes into a rival: two groups moved. It ends at its own kind: two moved, the third was already there.
+    for host in [&g, &f] {
+        let s = edit(&base, |v| v["board"][&end]["tokens"] = obj(&[(host, 2)]));
+        assert_eq!(check(&s, "ann", "bait-trail", t.clone()), None);
+        let after = preview(&s, "ann", "bait-trail", t.clone());
+        assert_eq!((after["board"][&end]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(2), 2));
+        assert_eq!(after["players"]["ann"]["standing"][&f], 0);
+    }
+}
+
+#[test]
+fn sway_landing_with_the_groups_a_shift_spreads_it_and_leaves_none_behind() {
+    // Draw Them Away: 1 at each neighbour reached.
+    let (s0, f, g, at, near) = landing_table("undead", &[]);
+    let s = edit(&s0, |v| {
+        v["board"][&at]["tokens"] = obj(&[(&f, 3)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = json!({ "mode": "location", "location": at, "faction": f, "from": [near[0], near[1]] });
+    assert_eq!(check(&s, "ann", "draw-away", t.clone()), None);
+    let after = preview(&s, "ann", "draw-away", t);
+    assert_eq!((after["board"][&near[0]]["sway"]["ann"].as_i64(), after["board"][&near[1]]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(1), Some(1), 2));
+
+    // Light of the Cross: 1 at each of the two it falls back to.
+    let (s1, f1, _, at1, near1) = landing_table("demonic", &[]);
+    let s = edit(&s1, |v| {
+        v["board"][&at1]["tokens"] = obj(&[(&f1, 2)]);
+        v["players"]["ann"]["standing"][&f1] = json!(2);
+    });
+    let t = json!({ "mode": "location", "location": at1, "faction": f1, "split": { &near1[0]: 1, &near1[1]: 1 } });
+    assert_eq!(check(&s, "ann", "light-cross", t.clone()), None);
+    assert_eq!(sway_on(&preview(&s, "ann", "light-cross", t)), 2);
+
+    // The Big Chase: 1 at each stop, none at the start.
+    let (s2, f2, _, at2, near2) = landing_table("scifi", &[]);
+    let s = edit(&s2, |v| {
+        v["board"][&at2]["tokens"] = obj(&[(&f2, 3)]);
+        v["players"]["ann"]["standing"][&f2] = json!(1);
+    });
+    let t = json!({ "mode": "location", "location": at2, "faction": f2, "path": [near2[0]] });
+    assert_eq!(check(&s, "ann", "big-chase", t.clone()), None);
+    let after = preview(&s, "ann", "big-chase", t);
+    assert_eq!((after["board"][&near2[0]]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(1), 1));
+
+    // Plough Through: 1 at each exit, none at the fight, so one payer fewer.
+    let (s3, f3, g3, at3, near3) = landing_table("nocturnals", &[]);
+    let s = edit(&s3, |v| {
+        v["board"][&at3]["tokens"] = obj(&[(&f3, 1), (&g3, 1)]);
+        v["players"]["ann"]["standing"][&g3] = json!(2);
+    });
+    let t = |pay: &[&str]| json!({ "mode": "location", "location": at3, "from": [near3[0], near3[1]], "payers": pay });
+    assert_eq!(check(&s, "ann", "plough", t(&[&g3, &g3])), None);
+    assert!(check(&s, "ann", "plough", t(&[&g3, &g3, &g3])).is_some());
+    let after = preview(&s, "ann", "plough", t(&[&g3, &g3]));
+    assert!(after["board"][&at3]["sway"]["ann"].is_null());
+    assert_eq!(sway_on(&after), 2);
+
+    // Raise the Stakes and Cover Every Exit, moving tokens, follow the same rule.
+    let own = edit(&s0, |v| {
+        v["players"]["ann"]["hand"] = json!(["stakes", "exit", "gate"]);
+        v["board"][&at]["tokens"] = obj(&[(&g, 2)]);
+        v["board"][&at]["sway"]["ann"] = json!(1);
+        v["board"][&near[0]]["tokens"] = obj(&[(&f, 1)]);
+        v["board"][&near[1]]["tokens"] = obj(&[(&f, 1)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = json!({ "use": "tokens", "location": at, "faction": f, "from": [near[0], near[1]] });
+    assert_eq!(check(&own, "ann", "stakes", t.clone()), None);
+    let after = preview(&own, "ann", "stakes", t);
+    assert_eq!((after["board"][&at]["sway"]["ann"].as_i64(), sway_on(&after)), (Some(3), 3));
+    let out = edit(&s0, |v| {
+        v["players"]["ann"]["hand"] = json!(["stakes", "exit", "gate"]);
+        v["board"][&at]["tokens"] = obj(&[(&f, 2)]);
+        v["players"]["ann"]["standing"][&f] = json!(2);
+    });
+    let t = json!({ "use": "tokens", "location": at, "faction": f, "from": [near[0], near[1]] });
+    assert_eq!(check(&out, "ann", "exit", t.clone()), None);
+    let after = preview(&out, "ann", "exit", t);
+    assert!(after["board"][&at]["sway"]["ann"].is_null());
+    assert_eq!(sway_on(&after), 2);
+}
+
+#[test]
+fn whole_games_with_sway_landing_with_the_groups_play_to_the_end() {
+    let drafts = [("landing", "land"), ("cross", "plant"), ("drawAway", "loud"), ("gate", "open"), ("powerlines", "pick"), ("bait", "bell"), ("control", "price"), ("study", "either"), ("playbook", "suit")];
+    for seed in 1..4 {
+        assert_eq!(play_out(&game_opts(seed, &[("landing", "land")]), seed as u64).phase, Phase::Ended);
+        assert_eq!(play_out(&game_opts(seed, &drafts), seed as u64).phase, Phase::Ended);
+    }
+}
+
 #[test]
 fn perform_the_ritual_draws_one_faction_from_next_door() {
     let s0 = clear(&game(1));

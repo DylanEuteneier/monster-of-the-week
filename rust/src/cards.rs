@@ -287,7 +287,7 @@ pub fn plough_fits(s: &GameState, pid: Pid, c: &Card, loc: Loc, from: &[Id]) -> 
     let held: Vec<Id> = distinct(&used.iter().flatten().copied().collect::<Vec<_>>());
     if s.options.sway_required {
         let budget: i64 = plough_pool(s, c, loc).iter().map(|&f| standing(s, pid, f) as i64).sum();
-        if (held.len() + need.len() + 1) as i64 > budget {
+        if (held.len() + need.len()) as i64 + leave_sway(s) as i64 > budget {
             return false;
         }
     }
@@ -402,13 +402,15 @@ fn bell_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> {
 fn bell_act(s: &mut GameState, pid: Pid, t: &Target, who: &str) {
     let (bell, f) = (as_loc(t.location).unwrap(), as_fac(t.faction).unwrap());
     let from: Vec<Loc> = picked(&t.from).iter().filter_map(|l| l.loc()).collect();
-    // The sway goes where each token leaves, none at the bell: the bell counts as already paid for.
+    // The sway goes where each token leaves, none at the bell (all of it at the bell when sway lands with the
+    // groups): the bell counts as already paid for.
     let mut placed: Placed = vec![(bell, f)];
     let mut n = 0;
     for &l in &from {
         if mv(s, pid, f, l, bell, 1, &mut placed, false) > 0 {
             n += 1;
-            place_one(s, pid, f, l);
+            let at = if s.options.sway_lands { bell } else { l };
+            place_one(s, pid, f, at);
         }
     }
     let fnm = fname(s, f);
@@ -697,7 +699,8 @@ fn cross_check(s: &GameState, pid: Pid, c: &Card, t: &Target) -> Option<String> 
     if moves.len() != need {
         return Some(format!("Every group you can pay for and land must go: {need}."));
     }
-    if pays.len() != moves.len() || moves.iter().zip(pays).any(|(m, &p)| p != m.location && p != m.to) {
+    let at_ok = |m: &GroupMove, p: Id| p == m.to || (p == m.location && !s.options.sway_lands);
+    if (pays.len() != moves.len() && !(s.options.sway_lands && pays.is_empty())) || moves.iter().zip(pays).any(|(m, &p)| !at_ok(m, p)) {
         return e("Pay 1 for each group, where it left or where it lands.");
     }
     None
@@ -849,7 +852,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if to.len() as i32 > free_of(s, loc, f) {
                 return e("One token to each: not more locations than tokens free to leave (from a fight, half).");
             }
-            if req && standing(s, pid, f) < to.len() as i32 + 1 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < to.len() as i32 + leave_sway(s) { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
         }
         Action::Control => {
             if !reading(t) {
@@ -908,7 +911,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             }
             let payers = t.payers.clone().unwrap_or_default();
             let pool = plough_pool(s, c, loc);
-            if payers.len() != distinct(&from).len() + 1 || payers.iter().any(|&f| !matches!(f, Id::Fac(x) if pool.contains(&x))) {
+            if payers.len() != distinct(&from).len() + leave_sway(s) as usize || payers.iter().any(|&f| !matches!(f, Id::Fac(x) if pool.contains(&x))) {
                 return e("Choose who pays each sway: a faction in the fight, or the Nocturnals.");
             }
             if req && pool.iter().any(|&f| payers.iter().filter(|&&x| x == Id::Fac(f)).count() as i32 > standing(s, pid, f)) { e("You need the standing for each sway you split (all or nothing).") } else { None }
@@ -947,7 +950,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if to.len() as i32 != extra || !all_distinct(&to) || to.iter().any(|&l| !matches!(l, Id::Loc(x) if kin.contains(&x))) {
                 return Some(format!("Choose {extra} of its other groups to get one more token each (1 at a time round them all)."));
             }
-            if req && standing(s, pid, f) < reached + 1 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < reached + leave_sway(s) { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
         }
         Action::Chase => {
             if !reading(t) {
@@ -976,7 +979,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if path.len() as i32 > free_of(s, start, f) {
                 return e("At least 1 token must arrive: a token stays at every location passed.");
             }
-            if req && standing(s, pid, f) < path.len() as i32 + 1 { e("You need the sway to pay at every location on the chase, the start too (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < path.len() as i32 + leave_sway(s) { e("You need the sway to pay at every location on the chase, the start too (all or nothing).") } else { None }
         }
         Action::Well => {
             if !reading(t) {
@@ -1005,7 +1008,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if origins == 0 {
                 return e("Nothing of that faction is next door to answer.");
             }
-            if req && standing(s, pid, f) < origins as i32 + 1 { e("You need the sway to pay at every location pulled from and at the centre (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < origins as i32 + leave_sway(s) { e("You need the sway to pay at every location pulled from and at the centre (all or nothing).") } else { None }
         }
         Action::Herd if s.options.dinner_bell => bell_check(s, pid, c, t),
         Action::Herd => {
@@ -1035,7 +1038,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 }
                 trail.push(x.unwrap());
             }
-            if req && standing(s, pid, f) < path.len() as i32 + 1 { e("You need the sway to pay at every location on the trail (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < path.len() as i32 + leave_sway(s) { e("You need the sway to pay at every location on the trail (all or nothing).") } else { None }
         }
         Action::Threat => {
             if !reading(t) {
@@ -1052,7 +1055,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             if !matches!(as_loc(t.to), Some(x) if threats_of(s, loc, f).contains(&x)) {
                 return e("It marches on the largest lone group of another faction within two locations.");
             }
-            if req && standing(s, pid, f) < 2 { e("You need the sway to pay where it leaves and at the fight (all or nothing).") } else { None }
+            if req && standing(s, pid, f) < 1 + leave_sway(s) { e("You need the sway to pay where it leaves and at the fight (all or nothing).") } else { None }
         }
         Action::Gate => {
             if !reading(t) {
@@ -1103,10 +1106,10 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e("Invite two groups of different factions.");
             }
             let payer = if t.mode == Some(Mode::Faction) { sf.map(Id::Fac) } else { t.payer };
-            if !truthy(payer) || !guests.iter().any(|g| Some(g.faction) == payer) {
+            if !s.options.sway_lands && (!truthy(payer) || !guests.iter().any(|g| Some(g.faction) == payer)) {
                 return e("Choose which invited faction pays at the fight.");
             }
-            if req && guests.iter().any(|g| { let f = g.faction.fac().unwrap(); standing(s, pid, f) < 1 + if Some(g.faction) == payer { 1 } else { 0 } }) {
+            if req && guests.iter().any(|g| { let f = g.faction.fac().unwrap(); standing(s, pid, f) < 1 + if !s.options.sway_lands && Some(g.faction) == payer { 1 } else { 0 } }) {
                 return e("You need the sway to pay at every location.");
             }
             None
@@ -1133,7 +1136,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                 return e("Split the group evenly.");
             }
             let cost = s.options.sway_per_move;
-            if req && cost > 0 && standing(s, pid, f) < 2 * cost + 1 {
+            if req && cost > 0 && standing(s, pid, f) < 2 * cost + leave_sway(s) {
                 return e("You need the sway to pay where it leaves and at both locations.");
             }
             None
@@ -1191,7 +1194,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                     if from.is_empty() || from.len() as i32 > x || n.iter().any(|&(l, k)| src.iter().find(|q| Id::Loc(q.0) == l).map(|q| q.1).unwrap_or(0) < k) {
                         return e("Up to X of its tokens come in from next door (from a fight, half).");
                     }
-                    if my_standing(s, pid, f) < n.len() as i64 + 1 { e("You need the sway to pay where they leave and where they arrive (all or nothing).") } else { None }
+                    if my_standing(s, pid, f) < n.len() as i64 + leave_sway(s) as i64 { e("You need the sway to pay where they leave and where they arrive (all or nothing).") } else { None }
                 }
                 _ => e("Pick a use: standing, sway on the board, or tokens."),
             }
@@ -1227,7 +1230,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
                     if to.is_empty() || to.len() as i32 > x.min(free_of(s, loc, f)) || !all_distinct(&to) || to.iter().any(|&l| !matches!(l, Id::Loc(y) if spots.contains(&y))) {
                         return e("It sends 1 token to each of up to X neighbours it can enter.");
                     }
-                    if my_standing(s, pid, f) < to.len() as i64 + 1 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
+                    if my_standing(s, pid, f) < to.len() as i64 + leave_sway(s) as i64 { e("You need the sway to pay where it leaves and at every location a token reaches (all or nothing).") } else { None }
                 }
                 _ => e("Pick a use: standing, sway on the board, or tokens."),
             }
@@ -1339,7 +1342,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             for &l in &to {
                 n += mv(s, pid, f, loc, l.loc().unwrap(), 1, &mut placed, false);
             }
-            place_one(s, pid, f, loc);
+            if !s.options.sway_lands {
+                place_one(s, pid, f, loc);
+            }
             let fnm = fname(s, f);
             log_line(s, |_| { let names = to.iter().map(|l| lname(l.loc().unwrap())).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter{}.", c.name, lname(loc), if n > 0 { format!(" to {names}") } else { String::new() }) });
         }
@@ -1392,7 +1397,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let exits = distinct(&from);
             let payers = t.payers.clone().unwrap_or_default();
             let mut spots: Vec<Loc> = exits.iter().map(|l| l.loc().unwrap()).collect();
-            spots.push(loc);
+            if !s.options.sway_lands {
+                spots.push(loc);
+            }
             for (k, &l) in spots.iter().enumerate() {
                 if let Some(Id::Fac(f)) = payers.get(k) {
                     place_one(s, pid, *f, l);
@@ -1421,7 +1428,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             for &(l, k) in &went {
                 mv(s, pid, f, loc, l, k, &mut placed, true);
             }
-            place_one(s, pid, f, loc);
+            if !s.options.sway_lands {
+                place_one(s, pid, f, loc);
+            }
             let fnm = fname(s, f);
             log_line(s, |_| { let names = went.iter().map(|x| lname(x.0)).collect::<Vec<_>>().join(", "); format!("{who}: {}: the {fnm} at {} scatter to their own at {names}.", c.name, lname(loc)) });
         }
@@ -1430,7 +1439,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let path: Vec<Loc> = picked(&t.path).iter().map(|l| l.loc().unwrap()).collect();
             let n = free_of(s, start, f);
             take_tokens(s, start, f, n);
-            place_one(s, pid, f, start);
+            if !s.options.sway_lands {
+                place_one(s, pid, f, start);
+            }
             for &l in &path[..path.len() - 1] {
                 add_tokens(s, l, f, 1);
                 place_one(s, pid, f, l);
@@ -1457,10 +1468,11 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 let m = mv(s, pid, f, l, centre, k, &mut placed, false);
                 if m > 0 {
                     n += m;
-                    place_one(s, pid, f, l);
+                    let at = if s.options.sway_lands { centre } else { l };
+                    place_one(s, pid, f, at);
                 }
             }
-            if n > 0 {
+            if n > 0 && !s.options.sway_lands {
                 place_one(s, pid, f, centre);
             }
             let fnm = fname(s, f);
@@ -1474,16 +1486,20 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let crashes = !factions_at(s, end).contains(&f);
             let mut n = free_of(s, start, f);
             take_tokens(s, start, f, n);
-            place_one(s, pid, f, start);
+            let lands = s.options.sway_lands;
+            place_one(s, pid, f, if lands { end } else { start });
             let stops: &[Loc] = if crashes { &path[..path.len() - 1] } else { &path[..] };
             for &l in stops {
                 let k = if count_at(s, l) >= 2 { free_of(s, l, f) } else { tokens_of(s, l, f) };
                 take_tokens(s, l, f, k);
                 n += k;
-                place_one(s, pid, f, l);
+                // Sway that lands with the groups: 1 for each that moved (a herd already at the end didn't).
+                if !lands || l != end {
+                    place_one(s, pid, f, if lands { end } else { l });
+                }
             }
             add_tokens(s, end, f, n);
-            if crashes {
+            if crashes && !lands {
                 place_one(s, pid, f, end);
             }
             let fnm = fname(s, f);
@@ -1495,7 +1511,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             let all = tokens_of(s, from, f);
             let n = mv(s, pid, f, from, to, all, &mut placed, false);
             if n > 0 {
-                place_one(s, pid, f, from);
+                if !s.options.sway_lands {
+                    place_one(s, pid, f, from);
+                }
                 place_one(s, pid, f, to);
             }
             let fnm = fname(s, f);
@@ -1533,10 +1551,11 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 }
                 let all = tokens_of(s, gl, gf);
                 if mv(s, pid, gf, gl, to, all, &mut placed, false) > 0 {
-                    place_one(s, pid, gf, gl);
+                    let at = if s.options.sway_lands { to } else { gl };
+                    place_one(s, pid, gf, at);
                 }
             }
-            if let Some(p) = payer {
+            if let Some(p) = payer.filter(|_| !s.options.sway_lands) {
                 place_one(s, pid, p, to);
             }
             log_line(s, |s| { let names = guests.iter().map(|g| fname(s, g.faction.fac().unwrap())).collect::<Vec<_>>().join(" and "); format!("{who}: {}: {names} come into {}.", c.name, lname(to)) });
@@ -1547,7 +1566,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             for &(to, n) in t.split.as_deref().unwrap_or(&[]) {
                 mv(s, pid, f, from, to.loc().unwrap(), n, &mut placed, false);
             }
-            place_one(s, pid, f, from);
+            if !s.options.sway_lands {
+                place_one(s, pid, f, from);
+            }
             let fnm = fname(s, f);
             log_line(s, |_| format!("{who}: {} turns {fnm} away from {}.", c.name, lname(from)));
         }
@@ -1609,10 +1630,11 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                         let m = mv(s, pid, f, l, to, k, &mut placed, false);
                         if m > 0 {
                             moved += m;
-                            place_one(s, pid, f, l);
+                            let at = if s.options.sway_lands { to } else { l };
+                            place_one(s, pid, f, at);
                         }
                     }
-                    if moved > 0 {
+                    if moved > 0 && !s.options.sway_lands {
                         place_one(s, pid, f, to);
                     }
                     let fnm = fname(s, f);
@@ -1651,7 +1673,9 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 for l in &to {
                     n += mv(s, pid, f, loc, l.loc().unwrap(), 1, &mut placed, false);
                 }
-                place_one(s, pid, f, loc);
+                if !s.options.sway_lands {
+                    place_one(s, pid, f, loc);
+                }
                 let fnm = fname(s, f);
                 log_line(s, |_| format!("{who}: {}: {n} {fnm} scatter from {}.", c.name, lname(loc)));
             }

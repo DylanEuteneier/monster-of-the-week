@@ -51,6 +51,8 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **Strong tropes with a puzzle for the player** (Invite Them In, Bait the Herd, The Big Chase, Plough Through were liked). No geometric movement: push chains, slides, leaps, shoves, swaps, straight lines, blasts (2026-10-17).
 - **No "next door" targeting.** A card's reach isn't widened with "at or next to" style rules (2026-11-08, on Light of the Cross).
 - **Card text is already a heavy load.** Prefer a global rule to more card text (GR5, 2026-10-29).
+- **Watch the complexity of the cards as a whole.** Don't pile up edge cases in the rules to make a card stronger. Look to the core shared rules first, before changing cards again (2026-12-19).
+- **A strike helps its player gather sway** at the location where it concentrates a fight (2026-12-19).
 
 ## Tuning
 
