@@ -222,4 +222,4 @@ def build(root, grounds, coasts=None, lake_axial=(2, 2), night=lambda ch: ch, da
     q, r = lake_axial
     lake_centre = (STEP_X * (q + r / 2) + ox + TILE_W / 2, STEP_Y * r + oy + TILE_H / 2)
     rows = backdrop(tiles, grounds, lake_centre, coasts, night, darken)
-    return rows, [{"loc": t["loc"], "region": t["region"], "x": t["x"], "y": t["y"]} for t in tiles]
+    return rows, [{"loc": t["loc"], "x": t["x"], "y": t["y"]} for t in tiles]  # the art's clusters stay in the art

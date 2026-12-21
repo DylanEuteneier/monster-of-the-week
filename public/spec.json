@@ -435,7 +435,7 @@
       "slot": "shift",
       "sway": 3,
       "action": "chase",
-      "text": "Lead them on a chase across town from neighbour to neighbour, across any region, through empty ground, lone rivals, its own kind and fights it’s part of. Every location it passes keeps 1 token; the rest, at least 1, arrive wherever you end it. Target: the group chased.",
+      "text": "Lead them on a chase across town from neighbour to neighbour through empty ground, lone rivals, its own kind and fights it’s part of. Every location it passes keeps 1 token; the rest, at least 1, arrive wherever you end it. Target: the group chased.",
       "readings": {
         "location": "a group at a Sci-Fi location.",
         "faction": "a Sci-Fi group anywhere."
@@ -448,7 +448,7 @@
         "gist": "a group from neighbour to neighbour; every location it passes keeps 1",
         "target": "the group chased",
         "specifics": [
-          "Across any region, through empty ground, lone rivals, its own kind and fights it’s part of.",
+          "Through empty ground, lone rivals, its own kind and fights it’s part of.",
           "The rest, at least 1, arrive wherever you end it."
         ],
         "flavour": "Lead them on a chase across town.",
@@ -1409,43 +1409,10 @@
         "dr": 1
       }
     ],
-    "regions": {
-      "Badlands": {
-        "neighbours": [
-          "Coast",
-          "Mountains"
-        ]
-      },
-      "Coast": {
-        "neighbours": [
-          "Badlands",
-          "Old Town"
-        ]
-      },
-      "Mountains": {
-        "neighbours": [
-          "Badlands",
-          "Woods"
-        ]
-      },
-      "Old Town": {
-        "neighbours": [
-          "Coast",
-          "Woods"
-        ]
-      },
-      "Woods": {
-        "neighbours": [
-          "Mountains",
-          "Old Town"
-        ]
-      }
-    },
     "locations": {
       "military-facility": {
         "q": 4,
         "r": 0,
-        "region": "Badlands",
         "adjacent": [
           "ski-resort",
           "junkyard",
@@ -1456,7 +1423,6 @@
       "junkyard": {
         "q": 3,
         "r": 1,
-        "region": "Badlands",
         "adjacent": [
           "caves",
           "military-facility",
@@ -1469,7 +1435,6 @@
       "caves": {
         "q": 4,
         "r": 1,
-        "region": "Badlands",
         "adjacent": [
           "military-facility",
           "junkyard",
@@ -1481,7 +1446,6 @@
       "graveyard": {
         "q": 1,
         "r": 3,
-        "region": "Old Town",
         "adjacent": [
           "beach-city",
           "lake-house",
@@ -1492,7 +1456,6 @@
       "beach-city": {
         "q": 2,
         "r": 3,
-        "region": "Old Town",
         "adjacent": [
           "lighthouse",
           "fallout-bunker",
@@ -1504,7 +1467,6 @@
       "occult-camp": {
         "q": 1,
         "r": 1,
-        "region": "Woods",
         "adjacent": [
           "mine",
           "weather-station",
@@ -1516,7 +1478,6 @@
       "fallout-bunker": {
         "q": 3,
         "r": 2,
-        "region": "Coast",
         "adjacent": [
           "shipping-docks",
           "caves",
@@ -1529,7 +1490,6 @@
       "shipping-docks": {
         "q": 4,
         "r": 2,
-        "region": "Coast",
         "adjacent": [
           "caves",
           "fallout-bunker",
@@ -1540,7 +1500,6 @@
       "lighthouse": {
         "q": 3,
         "r": 3,
-        "region": "Coast",
         "adjacent": [
           "shipping-docks",
           "fallout-bunker",
@@ -1551,7 +1510,6 @@
       "state-park": {
         "q": 1,
         "r": 4,
-        "region": "Old Town",
         "adjacent": [
           "beach-city",
           "graveyard"
@@ -1561,7 +1519,6 @@
       "sawmill": {
         "q": 0,
         "r": 2,
-        "region": "Woods",
         "adjacent": [
           "lake-house",
           "occult-camp"
@@ -1571,7 +1528,6 @@
       "lake-house": {
         "q": 1,
         "r": 2,
-        "region": "Woods",
         "adjacent": [
           "mine",
           "occult-camp",
@@ -1583,7 +1539,6 @@
       "weather-station": {
         "q": 2,
         "r": 0,
-        "region": "Mountains",
         "adjacent": [
           "ski-resort",
           "occult-camp",
@@ -1594,7 +1549,6 @@
       "ski-resort": {
         "q": 3,
         "r": 0,
-        "region": "Mountains",
         "adjacent": [
           "military-facility",
           "weather-station",
@@ -1606,7 +1560,6 @@
       "mine": {
         "q": 2,
         "r": 1,
-        "region": "Mountains",
         "adjacent": [
           "junkyard",
           "ski-resort",

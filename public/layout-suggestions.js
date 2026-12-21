@@ -1,5 +1,5 @@
 // @ts-check
-/** The board layout under test (layout D, a ring of five regions round a central lake). Not yet recorded in the design doc; not read by the engine. */
+/** The board art's layout (layout D, a ring of five clusters round a central lake). Art only: the clusters ("region") shape the drawing, never the rules (designer, 2026-12-20); not read by the engine. */
 export const LAYOUT_SUGGESTIONS = {
  "D": {
   "hexes": [

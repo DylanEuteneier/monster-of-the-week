@@ -64,7 +64,7 @@ Focus areas to pick up: not the current focus. Each comes back into focus when t
 
 **Later stages**
 
-- **Map design:** which regions border which (the prototype's layout D is for testing).
+- **Map design:** which locations neighbour which (the prototype's layout D is for testing).
 - **Card design beyond the first draft:** the movement types.
 - **Balancing:** each player's starting cubes, starting standing, starting presence, the presence threshold (the last lever, designer), the number of rounds and hand size.
 
@@ -447,10 +447,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
     - *Open:* what is connected at the start of the game.
     - *Open:* whether a built connection can be used by everyone or only by its builder.
     - *Open:* which connections burn in a tie.
-  - `CN3` *Regions (first draft):* the island is divided into regions: geography that cards refer to (a region, neighbouring regions). There is no generic movement: factions move only by a card, which says where (D19).
-    - Five regions of three locations, for now. More regions are preferred, so that movement is harder.
-    - No region borders all the others.
-    - Which regions border which is left to map design.
+  - `CN3` *Regions:* dropped (D53, designer, 2026-12-20). No card refers to them; the island is locations and their neighbours. There is no generic movement: factions move only by a card, which says where (D19).
 - `TM1` **Scorched earth (first draft):** a location where a fight ends in a tie is scorched, and is no longer a location for the rest of the game.
   - First draft: scorching only comes from a true tie, and a true tie never rewards anyone. It burns everything: no trophies are collected and no sway goes to any faction. Tokens, sway, hidden tokens and any other pieces on the location return to their supplies.
 - *Open:* whether locations limit the number of tokens they hold, or have special properties.
@@ -585,7 +582,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 
 - `IK1` **An icon set (designer's seed, 2026-10-29):** icons for the kinds of action and for the things with meaning (a location, standing with a faction, a faction token, a fight, and so on), so a card communicates its action without whole sentences, glanceable like a flow chart. Prompted by Raise the Stakes reading as a paragraph; with it, the cards that apply one action to different sets should state the action at a high level before each use's details. *Decided (designer, 2026-10-29; D34):* an icon is composed of a verb mark plus a noun mark (one gather mark, with a token, sway or standing). *Decided (designer, 2026-10-30; D35):* the noun marks combine (circle, cube, hex). *Open:* the look of each verb mark, and the high-level line for each card that applies one action to different sets. *Designer (2026-10-29):* not pixel art: pixel icons this small would be an unreadable mess; they are clean vector shapes, an exception to the printed art's pixel rule (F.17).
   - *The nouns (compiled by Claude from the rules and cards in play; designer, 2026-10-29: "you can likely do the noun list on your own").* Each is something the current cards or rules refer to; *has a look* marks one the table already draws.
-    - **The board.** Location (a hex; *has a look*). A suit's location, ◐ ↂ ⏏ ☾ ⎈ (*has a look*: the suit glyphs). Neighbour (next door). Empty location. Scorched location. Region.
+    - **The board.** Location (a hex; *has a look*). A suit's location, ◐ ↂ ⏏ ☾ ⎈ (*has a look*: the suit glyphs). Neighbour (next door). Empty location. Scorched location.
     - **The monsters.** Faction token (*has a look*). Group: a faction's tokens at one location. Lone group: a group with no rival there. Fight: two factions at one location (three-way only through Wake the Dead). A faction's supply.
     - **The players.** Sway: your cube on a location (*has a look*). Standing: your sway with a faction, off the board (*has a look*: the faction rows' cubes). Your supply of cubes. Trophy: a token you took (*has a look*). Pile: one side's dead from a fight, as trophies.
     - **The cards.** Card in hand, and X (the cards in your hand). A reading: LOC (at a suit's location) or FAC (the suit's faction). A card's printed sway (+N). A played card (this round). A mark (Spill Blood, Study the Bodies, Night Terrors). The Gate.
@@ -650,7 +647,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
     7. First draft: every suit card can be spent for sway with its suit's affinity faction, instead of its presence action or its response. The amount is printed on each card, more than 1, like Twilight Struggle's operations points (CU1, one-of, for every suit card).
     8. First draft: the six unsuited extra cards (A to D and two unmarked) don't offer sway. Instead they allow wild, powerful or flexible actions.
     9. Action themes are not limited to the inspiration and ideas recorded so far. A strong thematic action can lead to a new mechanism, and a strong mechanism can find a new theme.
-    10. Presence actions have no token limits, whatever kind they are (concentrate and scatter are only examples, not the only kinds). They are defined by geography instead: for example, move any faction's tokens from locations adjacent to a location of this suit into it, or move any amount of the affinity faction from neighbouring regions into a single region. *Except (D22, designer 2026-10-17):* from a location where a fight already exists, a card moves at most half of a faction's group, rounded down.
+    10. Presence actions have no token limits, whatever kind they are (concentrate and scatter are only examples, not the only kinds). They are defined by geography instead: for example, move any faction's tokens from locations adjacent to a location of this suit into it, or move any amount of the affinity faction from its locations nearby into a single location. *Except (D22, designer 2026-10-17):* from a location where a fight already exists, a card moves at most half of a faction's group, rounded down.
     11. Cards are written from the slayer group's point of view, never the monster's. Each is something a slayer group would plausibly do that has the card's effect on the monsters: perform a séance, leave out fresh meat, hack a computer.
     12. *(Set aside with IL1.)* Whether a card needs you to be the favourite of the faction it moves is decided card by card. In the first draft no card needs it.
     13. As many presence effects as possible should be a unique move, like Track Them in the Snow (H.1): a distinct way of moving that opens gambits only its holder has. Plain "move tokens from here to there" effects are the fallback, not the norm.
@@ -1136,9 +1133,10 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 
 #### D19. No generic movement
 
-- **Decided (designer):** there are no generic movement rules. Factions move only by a card (or a card's effect), and each card says where: adjacent locations, a region, neighbouring regions, or anywhere. Regions are geography that cards refer to. The rule that a region whose locations are all scorched is impassable is dropped. Still standing: no move enters a scorched location, and no move brings a third faction into a location (LL1).
+- **Decided (designer):** there are no generic movement rules. Factions move only by a card (or a card's effect), and each card says where: next door, within so many steps, or anywhere (regions dropped, D53). The rule that a region whose locations are all scorched is impassable is dropped. Still standing: no move enters a scorched location, and no move brings a third faction into a location (LL1).
 - **Why (designer):** every movement rule is already specified by the cards; factions never move without a card or gambit, so generic movement rules were unnecessary and inconsistent.
-- **Affects:** 3.1 (CN3, TM1), Appendix B (Region, Scorched earth), G.2.
+- **Affects:** 3.1 (CN3, TM1), Appendix B (Scorched earth), G.2.
+- **Amended by D53 (2026-12-20):** no regions.
 - **Enforced by:** `in_whole_games_every_turn_plays_a_card_and_never_moves_another_players_sway`.
 - **Status:** trial
 - **Date:** 2026-10-11
@@ -1407,7 +1405,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Decided (designer):** the first draft's picks are the working rules: one ruleset, the designer's favourite candidate in each decision area, a close second kept as a variant; written up as the rulebook (Appendix G). A later decision changes a pick where it says so.
 - **The pool (PS1, 3.16):** a fixed pool of 21 unique cards, at every player count: hands of 6, 5 and 4 at 3, 4 and 5 players, the cards not dealt left out unseen (3, 1 and 1). It replaces D7's pool scaled to player count.
 - **Affects:** Appendix G, 3.6, 3.16.
-- **Enforced by:** `hands_are_6_5_or_4_and_the_rest_is_left_out`, `the_draft_keeps_one_more_card_each_pass_and_ends_with_full_hands`, `the_map_is_symmetric_with_five_regions_of_three`, `the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked`, `trophies_first_claim_takes_bigger_pile_second_claim_smaller_half_its_sway_to_winner`, `tied_first_claims_collect_nothing_and_both_piles_go_back_a_lone_player_takes_both`, `a_true_tie_wipes_both_sides_scorches_and_rewards_no_one`, `on_aligned_ground_the_aligned_faction_wins_a_tie`.
+- **Enforced by:** `hands_are_6_5_or_4_and_the_rest_is_left_out`, `the_draft_keeps_one_more_card_each_pass_and_ends_with_full_hands`, `the_map_is_symmetric`, `the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked`, `trophies_first_claim_takes_bigger_pile_second_claim_smaller_half_its_sway_to_winner`, `tied_first_claims_collect_nothing_and_both_piles_go_back_a_lone_player_takes_both`, `a_true_tie_wipes_both_sides_scorches_and_rewards_no_one`, `on_aligned_ground_the_aligned_faction_wins_a_tie`.
 - **Status:** trial
 - **Date:** 2026-10-06 (the first draft); recorded as a decision 2026-11-08
 
@@ -1454,6 +1452,15 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Status:** trial
 - **Date:** 2026-12-20
 
+#### D53. No regions
+
+- **Decided (designer, 2026-12-20):** regions leave the rules. No card refers to them (The Big Chase's "across any region" only said it wasn't limited, and goes); the island is locations and their neighbours. The prototype board's art keeps its five clusters of three as a look only, never named to players or in the rules (designer's choice).
+- **Why (designer):** regions no longer serve any mechanic; they were geography for cards that have since left the deck.
+- **Affects:** CN3, D19, D48, 3.1, Appendix B (Region removed), F, G.1, G.2, the tutorial.
+- **Enforced by:** `the_map_has_no_regions`.
+- **Status:** trial
+- **Date:** 2026-12-20
+
 ### A.2 Changelog
 
 Actual changes to mechanisms and game structure.
@@ -1462,6 +1469,7 @@ Actual changes to mechanisms and game structure.
 |---|---|---|
 | 2026-12-20 | Five old rule options removed from the code (designer): passing (D29), the single count after the last round (D51), nightfall after the last round (D41), a threshold per player (D42) and the other starting layouts (D33) | Play identical over 251 bot games, old engine against new; fingerprints re-recorded because the saved state changed shape |
 | 2026-12-20 | The eight redesigned cards are the deck (D52, designer); their old versions, the switches and Steal Their Playbook's retired play-it-now use removed from the code | Fingerprints re-recorded; play identical to the version measured the same day |
+| 2026-12-20 | No regions (D53, designer): removed from the rules, the spec's map, the tutorial and the table; The Big Chase loses "across any region"; the board art keeps its clusters as a look only | Play unchanged: the engine never read regions |
 | 2026-09-30 | Decisions D1–D2 recorded |  |
 | 2026-09-30 | Player count set to 3–5 (D3) |  |
 | 2026-10-02 | Candidate ideas added for combat, trophies, sway at locations, growth, the map, seeding, timing and turn order. No decisions recorded | Ruled out: fights with three or more sides; combat by fixed damage per piece; combat that removes every token at the location; a map with no connections; connections by shared archetype symbol. Set aside: first claim picking a pile first in every fight |
@@ -1594,7 +1602,7 @@ Actual changes to mechanisms and game structure.
 
 | Term | Meaning |
 |---|---|
-| **Adjacent** | *(First draft.)* Two locations whose hexes share a border. |
+| **Adjacent** | *(First draft.)* Two locations whose hexes share a border. The island has no regions (D53). |
 | **Affinity** | *(Idea.)* The edge that comes from sharing an archetype. A slayer group has affinity for its linked archetype's faction and for that archetype's three locations. A faction has affinity for its archetype's three locations. |
 | **Ahead on votes** | *(Term, designer, 2026-11-01; for now.)* Under rounds as votes (RV1), the side (the island or the invaders) that has won more of the rounds' votes so far. |
 | **Archetype** | One of five groups of three related factions: Nocturnals ◐, 80's Sci-Fi ↂ, Sentients ⏏, Undead ☾, Demons ⎈. Each has a symbol and three aligned locations. |
@@ -1637,7 +1645,6 @@ Actual changes to mechanisms and game structure.
 | **Presence** | *(Idea.)* The number of invader tokens on the board. A faction's presence is the number of its own tokens on the board. |
 | **Presence threshold** | *(Idea.)* The level of total invader presence, checked at game end, that decides which win condition applies. |
 | **Pulled** | *(Prototype only.)* A card marked pulled in `spec.json`: still built in the engine, but never dealt in the playtesting deck (designer, 2026-10-15). |
-| **Region** | *(Idea.)* A group of locations on the island: geography that cards refer to, such as "a region" or "neighbouring regions". Factions never move on their own; every move comes from a card. |
 | **Round** | One full cycle of the phases. |
 | **Ruleset** | A sample selection of candidates that could be played together, built to show one character of game, such as the lightest rules. Listed in Appendix E. |
 | **Scorched earth** | *(Idea.)* A location removed from play for the rest of the game after a true tie there. Everything on it returns to its supply. |
@@ -2257,7 +2264,7 @@ The **Pick** column says how candidates in a slot relate:
 | Location limit (LL) | One | `LL1` | Two-faction limit | 3.1 |
 | Connections (CN) | One | `CN1` | Fixed connections | 3.1 |
 |  |  | `CN2` | Connections built by players |  |
-|  |  | `CN3` | Regions |  |
+|  |  | `CN3` | Regions (dropped, D53) |  |
 | Tie effects on the map (TM) | Any | `TM1` | Scorched earth | 3.1 |
 |  |  | `TM2` | Burned connections (needs CN2) |  |
 | Location control (LC) | Any | `LC1` | Factions control locations; players never do | 3.2 |
@@ -2822,12 +2829,11 @@ The page a player sees. It is one script with no framework and no build step.
 - **Light only.** A landing place brightens briefly; nothing changes borders or draws outside the art. Reduced-motion settings switch the flights off.
 - **Always lands.** Both ends of every flight are measured again each frame, so a page that scrolls mid-flight still lands each piece on its place.
 
-#### Cards that reach a whole region
+#### Targeting and waiting
 
 - **Why an action can't be played (designer, 2026-10-28):** when a card's whole reading can't be played, the card itself lists what that reading needs, each condition met (✓) or not (✗), for the candidate that comes closest; when the action can be played but a clicked location or group can't be taken, a tooltip by the click lists that choice's conditions the same way, for 3 seconds, with a close button. The conditions come from the engine (`rust/src/why.rs`); built first for Spoof the Signal, the other cards to follow once the format is agreed.
 - **Marking by location (designer, 2026-10-28):** a marking card's location reading (Spill Blood on the Altar, Study the Bodies) is picked by location, in the location spotlight; the faction whose standing pays is asked only where more than one could.
 - **Who is thinking (designer, 2026-10-28):** the bar says whom the table waits on and what for, with animated dots: a bot "is picking a card", "choosing a play", "choosing where it grows" or "deciding at nightfall"; people are waited for; a move being sent says so.
-- **The region is lit (designer):** while targeting a card that acts on a whole region (Lock Down the Town, Reroute the Power Grid, Reprogram the Traffic Lights' location reading, Open the Pit) or on the neighbouring regions (Draw a Summoning Circle), hovering a candidate location lights every location the card will touch, in the hexes' hover art. Regions stay in the rules as geography that cards refer to (D19); the tutorial says briefly what a region is next to a location.
 
 #### Where the next click is
 
@@ -3154,7 +3160,7 @@ How the prototype looks. The working detail, the asset list, and the art tools a
 - **Player sway:** tokens in the player's seat colour, seen from above: a square top face with the near and right sides showing.
 - **Archetype symbols:** drawn as pixel art: a moon and star for the Nocturnals, an alien head for 80's Sci-Fi, a power symbol for the Sentients, a skull for the Undead, and horns for the Demons. The characters ◐ ↂ ⏏ ☾ ⎈ remain as text shorthand in this document.
 - **Board hexes:** each location is a flat hex tile with a border in its archetype's colours, its building at the top, its archetype's symbol at the bottom over the border, and the space between kept clear for presence tokens and sway cubes.
-- **Prototype board, for testing only:** five regions of three locations, each region mixing three archetypes: Mountains (Weather Station, Ski Resort, Mine), Coast (Lighthouse, Shipping Docks, Fallout Bunker), Woods (State Park, Sawmill, The Lake House), Old Town (Beach City, Graveyard, Occult Camp), Badlands (Military Facility, Junkyard, Caves). The regions form a ring round a central lake, each touching exactly two others. This arrangement exists so the prototype has a board to play on. The designer accepted it as the first draft's map (2026-10-04); it is still not a decision and does not settle map design.
+- **Prototype board, for testing only:** the art draws the 15 locations in five clusters of three, a look only and not a rule (D53: no regions; designer, 2026-12-20: keep it as art), each cluster mixing three archetypes: Mountains (Weather Station, Ski Resort, Mine), Coast (Lighthouse, Shipping Docks, Fallout Bunker), Woods (State Park, Sawmill, The Lake House), Old Town (Beach City, Graveyard, Occult Camp), Badlands (Military Facility, Junkyard, Caves). The clusters form a ring round a central lake, each touching exactly two others. This arrangement exists so the prototype has a board to play on. The designer accepted it as the first draft's map (2026-10-04); it is still not a decision and does not settle map design.
 - **Slayer group art:** each group has a 16x16 emblem and a 160x64 banner for its player card. Banners are mood scenes with no people.
 - **Prototype board art, for testing only:** the board is drawn as one island round the hexes, inside a framed rectangle of sea, and shown at night so the pieces stand out, with moonlight from the west. Details in `assets/README.md`.
 - **Review:** the assets page shows the prototype board, every hex, token and token, every sprite against the content it draws, the player cards, and the palette.
@@ -3184,7 +3190,7 @@ A guided walkthrough at `/tutorial`, for learning the first draft (Appendix G). 
 - **The draft (designer, 2026-10-11):** drafting is familiar to the players this game is for, so the tutorial doesn't illustrate how drafting works, only what's particular to this one.
 - **Other seats' turns and the round's end (designer, 2026-10-11):** each screen sets how other seats' turns play (a Turns button cycles Instant, Very fast, Normal, Normal + guide, Slow + guide, Very slow + guide; never applied to your own moves, which start the moment you click). With a guide, a turn is told on the table with pauses and no buttons: the seat and the card (its way of playing and its text; a rival's face-down play shows only where its tokens went), each step of its target lit in the order a player would click it, the pieces moving, then what changed. When a round's play ends, a frame lists every fight with its numbers (sides, a face-down token if any, the bids); each fight then plays on the board one at a time (the tussle, the dead flying) and its row fills in with the result and the piles taken (public under IN2; totals stay secret), then growth. The server sends each move with its view, as each seat may see it, and the fights at a round's end (`public/guide.js`). A forced pass (no cards left) is made automatically, and a sent move shows "Sending…" at once. If you scroll yourself while other seats' turns or the round's end are being told, the telling stops scrolling the page until your next move (the bots carry on as normal). The table's tools (turn speed, hints, log, table talk) sit in the top bar.
 - **Marks on the board (designer, 2026-10-11):** a scorched location shows rubble centred on it, with its dimming, and no label. Hidden tokens show the icon of their card on the back (D20); the owner sees the face (the icon on cardboard, struck through for a bluff). Each effect a card leaves on a location for the round (a truce, a doubled fight, Wake the Dead, a back door, the swarm, lockdown) shows as a round token with its icon. Hidden and effect tokens sit in a column at the location's side, apart from its groups and sway. The icons and rubble are printed pixel art (`assets/sprites.py` MARKS). *Idea (designer, not decided):* a scorched variant of each location's art.
-- **Hands-on round 1 and hints (designer, 2026-10-11):** from round 1 the learner makes every move on the real table (draft picks, card plays); nothing is played for them, and any legal move is taken, the narration following what actually happens. Next on any step that asks for their move (the overlay's own Next, or the right arrow key) plays the hint's move as if they had clicked it, and the overlay names that move exactly, with its main reason ("Next: Spend Night Terrors for sway with the Vampires"); each move the learner makes is itself a narration step, beside the hand with the table free, saying what that moment teaches and then that line, with Back and Next. Enter and the right arrow are Next on every step (designer, 2026-12-20). The tutorial has one voice, its narration, and no hint panel (designer, 2026-12-20: "i dont need multiple systems in play here"): the move it names is the one the deal was chosen around, its reason in the hint's own words, and the bots' dice run as before whatever the learner plays, so pressing Next on every move replays the scripted round exactly (tested). The tutorial has its own focus, apart from hints (designer, 2026-12-20): the move its narration names is lit on the table in the tutorial's gold, click by click (the card, its way of playing, then each target, a location marked HERE), the same clicks a hint follows but with no HINT tabs or panel. Hints: the Hints button works in any game with one human seat (not multiplayer): the suggestion is the strongest bot's move, full search included and set up as the table's bots are; it may use what any bot sees (designer: fine, since the words reveal nothing), while the reasons are measured with rivals' face-down tokens left out. The panel is concise (the move in a few words and its main reason) and opens on hover or tap to the full move, every reason, the plan, the rule and other options; it sits beside what it suggests, as the tutorial's tooltip does, and the suggested card wears a cyan HINT tab (not the gold of a ticked card) naming how to play it (LOC, FAC or its +N), with that button outlined in cyan. The Hints button cycles three modes: off; marks only (the card, its way of playing and the locations on the table); marks and the panel. The panel's × drops to marks only. The marks follow every click needed to play the hint: the card and its way of playing first, then, as the target is built, the next location (a cyan HINT badge inside the hex), group, faction row, arrow or Done, until it plays; a pass marks the » button. Every reason reports something the bot's value counts (trophies from this round's fights, sway with a faction, the monster count against the mark), measured before and after the move; the words are the prototype's (`public/hints.js`), the reasons the bot's. Prototype tooling, not rules.
+- **Hands-on round 1 and hints (designer, 2026-10-11):** from round 1 the learner makes every move on the real table (draft picks, card plays); nothing is played for them, and any legal move is taken, the narration following what actually happens. Next on any step that asks for their move (the overlay's own Next, or the right arrow key) plays the hint's move as if they had clicked it, and the overlay names that move exactly, with its main reason ("Next: Spend Night Terrors for sway with the Vampires"); each move the learner makes is itself a narration step, beside the hand with the table free, saying what that moment teaches and then that line, with Back and Next. Enter and the right arrow are Next on every step (designer, 2026-12-20). The tutorial has one voice, its narration, and no hint panel (designer, 2026-12-20: "i dont need multiple systems in play here"): the move it names is the one the deal was chosen around, its reason in the hint's own words, and the bots' dice run as before whatever the learner plays, so pressing Next on every move replays the scripted round exactly (tested). The tutorial has its own focus, apart from hints (designer, 2026-12-20): the move its narration names is lit on the table in the tutorial's gold, click by click (the card, its way of playing, then each target, a location marked HERE), the same clicks a hint follows but with no HINT tabs or panel. The tutorial's spotlight follows those marks: the rest of the table dims, with the marked card or target and the bar cut out, and the dimming never blocks a click (designer, 2026-12-20). Hints: the Hints button works in any game with one human seat (not multiplayer): the suggestion is the strongest bot's move, full search included and set up as the table's bots are; it may use what any bot sees (designer: fine, since the words reveal nothing), while the reasons are measured with rivals' face-down tokens left out. The panel is concise (the move in a few words and its main reason) and opens on hover or tap to the full move, every reason, the plan, the rule and other options; it sits beside what it suggests, as the tutorial's tooltip does, and the suggested card wears a cyan HINT tab (not the gold of a ticked card) naming how to play it (LOC, FAC or its +N), with that button outlined in cyan. The Hints button cycles three modes: off; marks only (the card, its way of playing and the locations on the table); marks and the panel. The panel's × drops to marks only. The marks follow every click needed to play the hint: the card and its way of playing first, then, as the target is built, the next location (a cyan HINT badge inside the hex), group, faction row, arrow or Done, until it plays; a pass marks the » button. Every reason reports something the bot's value counts (trophies from this round's fights, sway with a faction, the monster count against the mark), measured before and after the move; the words are the prototype's (`public/hints.js`), the reasons the bot's. Prototype tooling, not rules.
 - **Few words (designer):** a short title and at most a couple of short sentences per step; visual equations made of the real pieces. Players are never in command (1.4): sway is the pull a group's gambits (bait, traps, plans) have on a faction, never control of it.
 - **Cover each kind once, then fast-forward (designer).** In play, the walkthrough stops the first time each kind of card play comes up (spending for sway, moving monsters, an unsuited card) and fast-forwards the other seats' other turns. The first fight is shown step by step, the others summed up in one, then the vote and nightfall.
 - **Then jump ahead.** The learner skips to the last round's fights (the bots play the rounds between, unseen), or plays the rest themselves against the bots. Either way the end is explained from the real result: the count against the threshold, each score, and any tie.
@@ -3203,7 +3209,7 @@ The rules in force: everything adopted at Trial or above (1.1, confidence levels
 
 *Decisions: D3, D5, D12, D14, D24, D46.*
 
-- **The board (D48 · trial):** one island (BD1) of 15 locations in five regions of three, ring-shaped round a central lake (layout D, the prototype map).
+- **The board (D48 · trial):** one island (BD1) of 15 locations, ring-shaped round a central lake (layout D, the prototype map). There are no regions (D53).
   - Mountains: Weather Station, Ski Resort, Mine. Badlands: Military Facility, Junkyard, Caves. Coast: Fallout Bunker, Shipping Docks, Lighthouse. Old Town: Graveyard, Beach City, Occult Camp. Woods: State Park, Sawmill, The Lake House.
   - Borders: Mountains–Badlands, Badlands–Coast, Coast–Old Town, Old Town–Woods, Woods–Mountains.
   - Each location is aligned with one archetype (D1).
@@ -3238,7 +3244,7 @@ The rules in force: everything adopted at Trial or above (1.1, confidence levels
 - **Cards only shift tokens (D48 · trial):** a card never removes a faction's tokens from the board outright; it moves them, or brings them back (the way back, D50). Tokens leave the board only as fight casualties, or when a location is scorched.
 - **A player's cubes** are always in one of three places: their supply, their standing with a faction (public sway), or on a location (sway there) (D18).
 - **Two-faction limit (LL1, D48 · trial):** a location holds at most two factions. No action may bring a third faction into a location.
-- **No generic movement (D19 · trial):** factions move only by a card, which says where (adjacent locations, a region, neighbouring regions, anywhere). No move may enter a scorched location or bring in a third faction.
+- **No generic movement (D19 · trial):** factions move only by a card, which says where (next door, within so many steps, anywhere). There are no regions (D53). No move may enter a scorched location or bring in a third faction.
 - **Control (LC1, LC2, D48 · trial):** factions control locations; players never do. A faction controls a location when it has the most tokens there. If two factions are tied there, the one aligned with the location controls it; otherwise no one does.
 - **Moving factions (D15 · trial):** any player can take an action that affects any faction's presence, paying the sway it places from their standing with the faction affected. No one moves another player's sway (D13 · trial).
 - **Common card rules (D23 · trial):** unless a card says otherwise:
@@ -3353,7 +3359,7 @@ Every card idea, in one format. Entries are ideas for the first draft, not decis
 - **Target (round 7 on):** every suit card's effect names its target. The player picks a *location target* (one of the suit's locations, any faction) or a *faction target* (the suit's faction, any location) (3.7, principle 14). Entries from round 7 give both readings.
 - **(response)** entries are response ideas not yet attached to a card.
 - **Round:** the revision round the idea came from.
-- **Adjacent** (or "next to"): two locations are adjacent when their hexes share a border. On the prototype map that is always within a region or across the border of a neighbouring region (see G.1).
+- **Adjacent** (or "next to"): two locations are adjacent when their hexes share a border (see G.1).
 
 - **Fight math:** every fight-modifier card is a hidden action: it places a face-down token on its target, which flips when that fight resolves (IN1, HT1). The token goes on a location: a suit location, or a location holding the suit's faction.
 
@@ -4232,7 +4238,7 @@ Every card built in the prototype (`public/spec.json`): the first-draft deck and
 | Wake the Dead (first Raise the Dead) | ☾ Undead | Signature | Test | The Watch chases the fight into the old cemetery, and the dead rise: as many from the Undead supply as you choose, up to the card's sway. At a ☾ location they rise as a group of their own, and if two factions are already fighting there, as a third side. Each one risen places 1 of your sway there. *Location:* any ☾ location. *Faction:* any location holding the Undead; the risen join them. |
 | Plough Through | ◐ Nocturnals | Shift | Test | The Slayerettes plough a truck straight through the middle of the brawl. Every side leaves by half, rounded up, split as you choose among its neighbours, never two sides to the same location. You choose which side pays at the fight. Target: the fight. *Location:* a fight at a ◐ location. *Faction:* a fight the Nocturnals are in. |
 | Draw Them Away (was the ◐ shift Crash the Party) | ☾ Undead | Shift | Test | The Watch sets out distractions all round the location, and one of the dead shambles off to check each. A lone group sends 1 token to each of at least two neighbours; the rest stay. Target: the group. *Location:* a lone group at a ☾ location. *Faction:* a lone Undead group anywhere. |
-| The Big Chase | ↂ 80's Sci-Fi | Shift | Test | The Kids on Bikes lead a lone group on a chase from neighbour to neighbour, across any region, through empty ground, lone rivals, its own kind and fights it's part of. Every location it passes keeps 1 token; the rest, at least 1, arrive wherever you end it. Target: the group chased. *Location:* a lone group at an ↂ location. *Faction:* a lone Sci-Fi group anywhere. |
+| The Big Chase | ↂ 80's Sci-Fi | Shift | Test | The Kids on Bikes lead a lone group on a chase from neighbour to neighbour through empty ground, lone rivals, its own kind and fights it's part of. Every location it passes keeps 1 token; the rest, at least 1, arrive wherever you end it. Target: the group chased. *Location:* a lone group at an ↂ location. *Faction:* a lone Sci-Fi group anywhere. |
 | Light of the Cross | ⎈ Demons | Shift | Test | The cross is raised and the target group falls back from its light, split evenly between two neighbours. A group of 1 can't be split. Target: the group. *Location:* any group at a ⎈ location. *Faction:* a Demon group anywhere. |
 | Light Every Lamp | ⎈ Demons | Shift | Yes | At a contested location, the target faction is driven to an adjacent location of your choice, so the fight there doesn't happen. Target: the faction driven out. |
 | Light Every Lamp (either side) | ⎈ Demons | Shift | Test | At a contested location, either faction is driven to an adjacent location of your choice, so the fight there doesn’t happen. Target: the faction driven out. |

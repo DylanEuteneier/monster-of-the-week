@@ -1339,9 +1339,11 @@ function display(show) {
     /** @type {HTMLElement | null} */ (el.modal.querySelector('.btn-primary'))?.focus({ preventScroll: true });
     return;
   }
-  lit = Array.isArray(show.target) ? show.target : [show.target];
+  // The learner's move: the spotlight follows the focus marks click by click, the bar's prompt and buttons lit too;
+  // the dimming never blocks a click (designer, 2026-12-20).
+  lit = show.type === 'wait' ? ['#hand .card.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
   if (R.mode !== 'play') void focusOn(lit);
-  el.dim.toggleAttribute('hidden', R.mode === 'play' || show.type === 'wait'); // the learner's move: nothing dimmed
+  el.dim.toggleAttribute('hidden', R.mode === 'play');
   el.tip.hidden = false;
   el.tip.classList.toggle('is-caption', R.mode === 'play');
   el.tip.classList.toggle('is-turn', show.type === 'wait'); // the learner's move: clear of the hand on a phone

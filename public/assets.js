@@ -8,7 +8,6 @@
 import { spec } from './rules.js';
 import art from './assets/sprites.json' with { type: 'json' };
 import { tokenHtml, cubeHtml, hexHtml, SEAT_COLOURS } from './pieces.js';
-import { LAYOUT_SUGGESTIONS } from './layout-suggestions.js';
 import { cardHtml } from './cards.js';
 import { NOUNS, VERBS, verbDiagram } from './icons.js';
 
@@ -78,12 +77,11 @@ function render() {
     + fig(tokenHtml(f.id, 2, 'candidate'), '2× candidate')));
   const cubeCards = SEAT_COLOURS.map((colour, i) => card(`Seat ${i + 1} <span class="mono muted">${esc(colour)}</span>`,
     [12, 16, 22].map((size) => fig(cubeHtml(colour, size), `${size}px`)).join('')));
-  const neighbours = Object.values(LAYOUT_SUGGESTIONS)[0]?.neighbours ?? {};
 
   $('pieces').innerHTML = [
     panel('Player cards', 'header and emblem, shown at 2×', `<p class="small muted">Each slayer group's card: a header scene and its emblem.</p><div class="player-cards">${playerCards.join('')}</div>`),
     panel('The board', 'layout D, chosen for prototyping', `
-      <p class="small muted">Five regions of three (CN3), each mixing three archetypes so every archetype's locations are spread across the island (AL1). The island is drawn round the tiles: land takes the ground of its nearest tile, forest grows round the Woods, peaks rise in the north, and the gap in the ring is a lake. Neighbours: ${Object.entries(neighbours).map(([region, n]) => `${esc(region)} ${n}`).join(' · ')}. Hover a tile to see its region.</p>
+      <p class="small muted">Every archetype's locations are spread across the island (AL1). The art draws the 15 locations in five clusters of three, a look only, not a rule. The island is drawn round the tiles: land takes the ground of its nearest tile, forest grows round the Woods, peaks rise in the north, and the gap in the ring is a lake.</p>
       <p class="small muted">Choosing a target: mark one or more suits as candidates and their three locations are spotlit, as a card's location target allows. A hovered candidate is in full daylight; click it to choose it.</p>
       <div class="inline" id="target-controls"></div>
       <p class="small" id="target-status"></p>
@@ -151,7 +149,7 @@ cards();
 
 /** The interactive board on /assets: candidates are spotlit, hovered ones are in daylight, and a click picks the target. */
 function targeting() {
-  const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, region: string, x: number, y: number }[] } | undefined} */ (art.board);
+  const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, x: number, y: number }[] } | undefined} */ (art.board);
   if (!board) return;
   const S = 2;
   const name = new Map(spec.locations.map((loc) => [loc.id, loc.name]));
@@ -164,7 +162,7 @@ function targeting() {
   const draw = () => {
     const tiles = board.tiles.map((t) => {
       const state = chosen === t.loc ? 'hovered' : (!chosen && filter(t.loc) ? 'candidate' : '');
-      return `<div class="board-tile" data-loc="${esc(t.loc)}" title="${esc(name.get(t.loc) ?? t.loc)} · ${esc(t.region)}" style="position:absolute;left:${t.x * S}px;top:${t.y * S}px">${hexHtml(t.loc, S, '', /** @type {import('./pieces.js').TargetState} */ (state))}</div>`;
+      return `<div class="board-tile" data-loc="${esc(t.loc)}" title="${esc(name.get(t.loc) ?? t.loc)}" style="position:absolute;left:${t.x * S}px;top:${t.y * S}px">${hexHtml(t.loc, S, '', /** @type {import('./pieces.js').TargetState} */ (state))}</div>`;
     });
     $('target-board').innerHTML = `<div class="board" style="width:${board.width * S}px;height:${board.height * S}px">
       <img class="sprite" src="${esc(board.src)}" width="${board.width * S}" height="${board.height * S}" alt="The island" style="position:absolute;left:0;top:0">${tiles.join('')}</div>`;

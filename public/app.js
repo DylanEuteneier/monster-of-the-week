@@ -659,7 +659,7 @@ function leadOn(asked = false) {
 function renderBoard() {
   const view = ui.view;
   if (!view) return;
-  const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, region: string, x: number, y: number }[] } | undefined} */ (art.board);
+  const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, x: number, y: number }[] } | undefined} */ (art.board);
   const S = 2;
   const lit = picks();
   const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['altar', 'study', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
@@ -668,7 +668,7 @@ function renderBoard() {
     const place = shown[t.loc];
     const on = lit.spots.includes(t.loc);
     const state = on ? 'candidate' : ui.choosing && chosen.has(t.loc) ? 'hovered' : '';
-    return `<div class="board-tile${place.scorched ? ' is-scorched' : ''}" data-tile="${esc(t.loc)}"${on ? ` data-action="pick-location" data-location="${esc(t.loc)}"` : ''} title="${esc(locationById(t.loc).name)} · ${esc(t.region)}" style="position:absolute;left:${t.x * S}px;top:${t.y * S}px">${hexHtml(t.loc, S, place.scorched ? `<span class="rubble">${markImg('rubble', S)}</span>` : piecesAt(t.loc, lit, shown), /** @type {import('./pieces.js').TargetState} */ (state))}<div class="hex-preview" aria-hidden="true"></div></div>`;
+    return `<div class="board-tile${place.scorched ? ' is-scorched' : ''}" data-tile="${esc(t.loc)}"${on ? ` data-action="pick-location" data-location="${esc(t.loc)}"` : ''} title="${esc(locationById(t.loc).name)}" style="position:absolute;left:${t.x * S}px;top:${t.y * S}px">${hexHtml(t.loc, S, place.scorched ? `<span class="rubble">${markImg('rubble', S)}</span>` : piecesAt(t.loc, lit, shown), /** @type {import('./pieces.js').TargetState} */ (state))}<div class="hex-preview" aria-hidden="true"></div></div>`;
   });
   const total = Object.values(view.board).reduce((n, pl) => n + Object.values(pl.tokens).reduce((a, b) => a + b, 0), 0);
   // Display tables are never narrower than the map (they may be wider).

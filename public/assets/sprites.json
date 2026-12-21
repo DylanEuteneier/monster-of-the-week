@@ -966,91 +966,76 @@
   "tiles": [
    {
     "loc": "military-facility",
-    "region": "Badlands",
     "x": 206,
     "y": 45
    },
    {
     "loc": "junkyard",
-    "region": "Badlands",
     "x": 180,
     "y": 91
    },
    {
     "loc": "caves",
-    "region": "Badlands",
     "x": 233,
     "y": 91
    },
    {
     "loc": "graveyard",
-    "region": "Old Town",
     "x": 125,
     "y": 186
    },
    {
     "loc": "beach-city",
-    "region": "Old Town",
     "x": 178,
     "y": 186
    },
    {
     "loc": "state-park",
-    "region": "Old Town",
     "x": 152,
     "y": 232
    },
    {
     "loc": "fallout-bunker",
-    "region": "Coast",
     "x": 207,
     "y": 139
    },
    {
     "loc": "shipping-docks",
-    "region": "Coast",
     "x": 260,
     "y": 139
    },
    {
     "loc": "lighthouse",
-    "region": "Coast",
     "x": 233,
     "y": 185
    },
    {
     "loc": "occult-camp",
-    "region": "Woods",
     "x": 71,
     "y": 92
    },
    {
     "loc": "sawmill",
-    "region": "Woods",
     "x": 44,
     "y": 138
    },
    {
     "loc": "lake-house",
-    "region": "Woods",
     "x": 97,
     "y": 138
    },
    {
     "loc": "weather-station",
-    "region": "Mountains",
     "x": 98,
     "y": 44
    },
    {
     "loc": "ski-resort",
-    "region": "Mountains",
     "x": 151,
     "y": 44
    },
    {
     "loc": "mine",
-    "region": "Mountains",
     "x": 125,
     "y": 90
    }

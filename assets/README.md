@@ -277,7 +277,7 @@ Mark each row keep, cut, or later. **Required** rows are confirmed.
 
 Assets that depend on rules not yet settled wait for them: action cards (card
 design is deferred), trophies, hidden tokens, and anything the board topology
-decides (connections, regions).
+decides (connections).
 
 ### 3. The location card
 

@@ -188,7 +188,7 @@ fn the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked() {
 }
 
 #[test]
-fn the_map_is_symmetric_with_five_regions_of_three() {
+fn the_map_is_symmetric() {
     // Enforces D48 (design document, Appendix A).
     let raw = &spec().raw["map"]["locations"];
     let map = raw.as_object().unwrap();
@@ -197,10 +197,15 @@ fn the_map_is_symmetric_with_five_regions_of_three() {
             assert!(map[a.as_str().unwrap()]["adjacent"].as_array().unwrap().iter().any(|y| y == loc), "{loc}–{a}");
         }
     }
-    let regions: Vec<&str> = map.values().map(|x| x["region"].as_str().unwrap()).collect();
-    for r in &regions {
-        assert_eq!(regions.iter().filter(|x| *x == r).count(), 3);
-    }
+    assert_eq!(map.len(), 15);
+}
+
+#[test]
+fn the_map_has_no_regions() {
+    // Enforces D53 (design document, Appendix A).
+    let map = &spec().raw["map"];
+    assert!(map.get("regions").is_none());
+    assert!(map["locations"].as_object().unwrap().values().all(|x| x.get("region").is_none()));
 }
 
 // Setup --------------------------------------------------------------------
