@@ -2206,7 +2206,10 @@ function onCardClick(event) {
   const id = /** @type {HTMLElement} */ (el).dataset.card ?? '';
   const mode = /** @type {HTMLElement} */ (el).dataset.cardMode;
   if (mode === 'keep') {
-    ui.keep = ui.keep.includes(id) ? ui.keep.filter((c) => c !== id) : [...ui.keep, id];
+    // Never more ticked than the pass keeps (designer, 2026-12-20): a card ticked when they're full takes the place of
+    // the last one ticked, so a change of mind is one click.
+    const need = (view.me.kept.length ?? 0) + 1;
+    ui.keep = ui.keep.includes(id) ? ui.keep.filter((c) => c !== id) : [...(ui.keep.length >= need ? ui.keep.slice(0, need - 1) : ui.keep), id];
     return renderPhase();
   }
   if (mode === 'act') {
