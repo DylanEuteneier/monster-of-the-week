@@ -777,8 +777,8 @@ button.card-opt:hover { background: #f6cca1; }
    hanging from the fan's centre-bottom. Cards move only by transform, from
    --x, --y, --r and --nudge. The states, each overriding the one before:
      resting       cards overlap and tilt; only their tops (--peek) show
-     .is-hovering  the pointer is over the hand (watchHand in app.js): they
-                   spread and straighten a little
+     .is-hovering  the pointer is over the hand (watchHand in app.js): the
+                   whole fan rises into view, cards slightly overlapping
      .is-active    the card last touched (watchHand) rises fully; its
                    neighbours shuffle aside
      .is-lead      the tutorial's card: risen the same way, unless another
@@ -807,7 +807,11 @@ button.card-opt:hover { background: #f6cca1; }
   transform: translate(calc(-50% + var(--x) + var(--nudge)), var(--y)) rotate(var(--r));
   transition: transform 140ms ease-out 80ms;
 }
-.hand.is-hovering .card { --x: calc(var(--off) * var(--gap)); --y: calc(100% - var(--peek) + 6px); --r: calc(var(--off) * 2deg); transition-delay: 0ms; }
+/* Hovering the hand fans it fully into view, cards slightly overlapping as held (designer, 2026-12-20); the touched card on top, a little higher. */
+.hand.is-hovering .card { --x: calc(var(--off) * min(170px, calc((100vw - 240px) / var(--n, 1)))); --y: 10px; --r: calc(var(--off) * 2deg); transition-delay: 0ms; }
+.hand.is-hovering .card.is-active { --y: -6px; }
+.hand.is-hovering .card.is-active ~ .card { --nudge: 24px; }
+.hand.is-hovering .card:has(~ .card.is-active) { --nudge: -24px; }
 .hand .card.is-active { --y: 0px; --r: 0deg; z-index: 50; }
 /* The tutorial's card (.is-lead): risen like the touched card, until another card is touched. */
 .hand:not(:has(.card.is-active:not(.is-lead))) .card.is-lead { --y: 0px; --r: 0deg; z-index: 50; }

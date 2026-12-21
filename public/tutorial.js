@@ -697,7 +697,8 @@ const waitStep = (say) => () => {
   if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
   ahead();
   const { target = [], title, html } = say?.() ?? { title: 'Your turn', html: '' };
-  hooks.focus(ahead().move); // the move it names, lit on the table click by click
+  // The move it names, lit on the table click by click, only while round 1 is taught: playing on is the learner's own.
+  hooks.focus(R.mode === 'guided' ? ahead().move : null);
   return { type: 'wait', target: [target].flat(), title, html: html + nextSays() };
 };
 

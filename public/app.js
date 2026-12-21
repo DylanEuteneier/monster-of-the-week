@@ -1711,7 +1711,8 @@ function markHint() {
   for (const x of document.querySelectorAll('#hand .card[data-hint]')) x.removeAttribute('data-hint');
   const hint = ui.hints.on ? ui.hints.hint : null;
   // The tutorial's focus follows the same clicks as a hint, in its own gold and with no HINT tabs (designer, 2026-12-20).
-  const h = hint ?? (ui.focus ? { keep: ui.focus.type === 'pick' ? ui.focus.keep : [], tiles: [], move: ui.focus } : null);
+  // In the draft the focus marks only the new pick, not the cards already kept.
+  const h = hint ?? (ui.focus ? { keep: ui.focus.type === 'pick' ? ui.focus.keep.filter((c) => !ui.view?.me.kept.includes(c)) : [], tiles: [], move: ui.focus } : null);
   if (!h) return;
   const ON = hint ? 'is-suggested' : 'is-focus', NEXT = hint ? 'is-hint-next' : 'is-focus-next';
   const q = (/** @type {string} */ sel) => document.querySelector(sel);

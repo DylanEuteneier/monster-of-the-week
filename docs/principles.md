@@ -95,3 +95,5 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - In the tutorial's round, the intended action is focused the tutorial's own way, apart from hints: its marks and the dimming spotlight cut out around them (2026-12-20).
 - When a card has several actions and a hint or the tutorial points at one, that exact action is focused from the start, never the card first and its action after (2026-12-20).
 - When the tutorial's turn names a card, that card stands up in the hand, visible and focused, never left hidden in the fan (2026-12-20).
+- Hovering the hand while choosing an action fans every card into view, slightly overlapping like a real hand, the hovered card fully visible (2026-12-20).
+- The tutorial guides only while it narrates: no focus marks once the learner plays on (2026-12-20).
