@@ -896,6 +896,10 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   - Out of the first draft: it needs playtest evidence, or a clear reason, for overtaking to have an effect.
   - *Open:* what the extra cost is, given bids aren't paid with a resource.
   - *Open:* what the compensation is.
+- **Standing from the board (designer's seed, 2026-12-21; variant `nightStanding`, testing, off by default):** standing must keep growing through the game, earned by what players do, never handed out (not from actions or fights; principles, 2026-12-21): an economy to use on those factions next round. After each round's fights, before nightfall's tokens (not after the last round), each of a player's sway on a location holding a faction earns 1 standing with that faction; the sway stays. Every location holding a faction counts, fought or quiet; at a fought one, first claim's sway has already left (AF3). The cubes come from the supply while it lasts; the supply doesn't limit it, for now (designer, 2026-12-21).
+  - *Why (2026-12-21, the strength run of 2026-12-20):* standing, not cubes, limits play: players end with a median of 12–14 cubes unspent, while a play that could swing 4+ is in hand on 26–32% of turns, 41–52% if sway were free.
+  - *Also considered (designer, 2026-12-21):* more sway from spending a card (variant `cardSway`).
+  - *If adopted:* a second way to gain standing beside spending a card, so D16's core loop (step 3) is amended.
 
 #### 3.15 Victory · *Ideas*
 

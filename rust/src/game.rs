@@ -401,6 +401,9 @@ fn close_round(s: &mut GameState) {
     }
     // The last round's monsters don't grow (D41; designer, 2026-10-31): the game ends after its fights.
     let last = s.round >= s.options.rounds;
+    if s.options.night_standing && !last {
+        night_standing(s);
+    }
     if s.options.nightfall && !last {
         nightfall_tokens(s, &fought);
         let brought = total_presence(s) - after_fights;
@@ -414,6 +417,34 @@ fn close_round(s: &mut GameState) {
         p.terror = None;
     }
     end_round(s);
+}
+
+/// Standing from the board (variant nightStanding; designer's seed, 2026-12-21: earned, continual, an economy to use
+/// next round): after the fights, before nightfall's tokens, each player's sway on a location holding a faction earns
+/// 1 standing with that faction per sway. The sway stays where it is. Taken from the player's supply while it lasts;
+/// the supply doesn't limit it (designer, 2026-12-21: "not limit supply for now").
+fn night_standing(s: &mut GameState) {
+    let n = s.players.len();
+    let mut gained = vec![0; n];
+    for l in 0..s.board.len() {
+        if s.board[l].scorched {
+            continue;
+        }
+        let Some(f) = s.board[l].tokens.iter().find(|e| e.1 > 0).map(|e| e.0) else { continue };
+        for p in 0..n {
+            let k = s.board[l].sway.get(p as u8);
+            if k <= 0 {
+                continue;
+            }
+            s.players[p].standing[f as usize] += k;
+            s.players[p].supply -= k.min(s.players[p].supply.max(0));
+            gained[p] += k;
+        }
+    }
+    let total: i32 = gained.iter().sum();
+    if total > 0 {
+        log_line(s, |_| format!("Nightfall: sway on the board earns {total} standing."));
+    }
 }
 
 /// Nightfall tokens (D38, GR6; designer, 2026-10-30): each location where there was no fight gains 1 of its own

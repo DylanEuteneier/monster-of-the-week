@@ -189,6 +189,9 @@ pub struct Options {
     pub way_back: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
+    /// Standing from the board at nightfall (variant nightStanding; designer's seed, 2026-12-21): each of a player's sway
+    /// on a location holding a faction after the fights earns 1 standing with that faction.
+    pub night_standing: bool,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -251,6 +254,7 @@ impl Options {
             nightfall,
             way_back: get("wayBack") != "off",
             card_sway: num("cardSway"),
+            night_standing: get("nightStanding") == "on",
             unpaid: std::cell::OnceCell::new(),
             raw,
         }

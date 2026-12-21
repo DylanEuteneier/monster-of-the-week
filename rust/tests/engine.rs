@@ -1509,6 +1509,44 @@ fn d38_at_nightfall_each_location_without_a_fight_gains_its_own_faction_per_sway
 }
 
 #[test]
+fn night_standing_each_sway_on_a_location_with_a_faction_earns_1_standing_with_it() {
+    // The nightStanding switch (designer's seed, 2026-12-21): after the fights, each sway on a location holding a
+    // faction earns 1 standing with that faction; the sway stays; an empty location earns nothing.
+    let d = draft_all(&game(1));
+    let s0 = clear(&d);
+    let all = locs();
+    let (held, arch) = all[0].clone();
+    let own = of_arch(&s0, &arch);
+    let other = all.iter().find(|l| l.0 != held && !adjacent(&held).contains(&l.0)).unwrap().0.clone();
+    let empty = all.iter().find(|l| l.0 != held && l.0 != other && !adjacent(&held).contains(&l.0) && !adjacent(&other).contains(&l.0)).unwrap().0.clone();
+    let fs: Vec<String> = factions(&s0).into_iter().filter(|x| *x != own).collect();
+    let turn = s0.seating[s0.turn].clone();
+    let rest: Vec<String> = s0.seating.iter().filter(|p| **p != turn).cloned().collect();
+    let (ann, bob) = (rest[0].clone(), rest[1].clone());
+    for (mode, gain) in [("off", 0), ("on", 1)] {
+        let s = edit(&s0, |x| {
+            x["options"]["nightStanding"] = json!(mode);
+            last_card(x, &turn, "invite-in"); // spent for sway, it ends the round
+            x["opened"] = json!(true);
+            x["board"][&held]["tokens"] = obj(&[(&own, 2)]);
+            x["board"][&held]["sway"] = obj(&[(&ann, 2), (&bob, 1)]);
+            x["board"][&other]["tokens"] = obj(&[(&fs[0], 1)]);
+            x["board"][&other]["sway"] = obj(&[(&bob, 3)]);
+            x["board"][&empty]["sway"] = obj(&[(&ann, 1)]);
+        });
+        let g = apply(&s, &turn, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
+        let (sv, gv) = (v(&s), v(&g));
+        let delta = |p: &str, f: &str| gv["players"][p]["standing"][f].as_i64().unwrap_or(0) - sv["players"][p]["standing"][f].as_i64().unwrap_or(0);
+        assert_eq!(delta(&ann, &own), 2 * gain, "{mode}: 2 sway where {own} holds");
+        assert_eq!(delta(&bob, &own), gain, "{mode}: 1 sway where {own} holds");
+        assert_eq!(delta(&bob, &fs[0]), 3 * gain, "{mode}: 3 sway where {} holds", fs[0]);
+        let others: i64 = factions(&s0).iter().filter(|f| **f != own).map(|f| delta(&ann, f)).sum();
+        assert_eq!(others, 0, "{mode}: the empty location earns nothing");
+        assert_eq!(gv["board"][&held]["sway"][&ann], 2, "{mode}: the sway stays");
+    }
+}
+
+#[test]
 fn rounds_as_votes_each_close_is_a_vote_and_early_ends_on_a_majority() {
     // Enforces D51 (design document, Appendix A).
     for (mode, early) in [("on", false), ("early", true)] {

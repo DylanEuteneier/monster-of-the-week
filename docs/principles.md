@@ -55,6 +55,7 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **A strike helps its player gather sway** at the location where it concentrates a fight (2026-12-19).
 - **Moving a faction costs 1 sway with that faction, placed at the location it left,** more or less always: it's the requirement for making the move (2026-12-20). It also places 1 where they land, for strikes and shifts alike (2026-12-20).
 - **Sway placement keeps feeding quiet places.** The growth that sway brings to quiet locations is liked, and an empty board is bad (2026-12-20).
+- **Standing keeps growing through the game.** Players need more sway with the factions for agency: a continual source, not a one-time boost, and earned by what players do, never handed out automatically (2026-12-21).
 
 ## Tuning
 
