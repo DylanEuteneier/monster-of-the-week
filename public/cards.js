@@ -74,7 +74,7 @@ export function cardHtml(id, o = {}) {
   // What each reading targets, under the effect; once one is chosen the other fades.
   const r = 'readings' in c ? c.readings : undefined;
   // A reading that can't be played lists what it needs, met (✓) or not (✗) (designer, 2026-10-28).
-  const why = (/** @type {'location' | 'faction'} */ m) => o.why?.[m]?.length ? `<ul class="card-why">${(o.why[m] ?? []).map((x) => `<li class="${x.met ? 'is-met' : 'is-unmet'}">${x.met ? '✓' : '✗'} ${esc(x.label)}</li>`).join('')}</ul>` : '';
+  const why = (/** @type {'location' | 'faction'} */ m) => o.why?.[m]?.length ? `<ul class="card-why"><li class="card-why-head">Can't play this way now:</li>${(o.why[m] ?? []).map((x) => `<li class="${x.met ? 'is-met' : 'is-unmet'}">${x.met ? '✓' : '✗'} ${esc(x.label)}</li>`).join('')}</ul>` : '';
   const reading = (/** @type {'location' | 'faction'} */ m, /** @type {string} */ label, /** @type {string} */ text) => `<div class="card-reading${o.reading ? (o.reading === m ? ' is-on' : ' is-off') : ''}"><dt>${label}</dt><dd>${esc(text)}${why(m)}</dd></div>`;
   const readings = r ? `<dl class="card-readings small">${reading('location', 'LOC', r.location)}${reading('faction', 'FAC', `${r.faction}${sf ? ` (${fname(sf)})` : ''}`)}</dl>` : '';
   // A card with uses (Choose one. Standing: … Sway: …) reads as a list, one row per use, not a paragraph

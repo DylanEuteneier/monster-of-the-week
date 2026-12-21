@@ -1160,7 +1160,8 @@ function renderTargeting(cardId) {
     handAction('back', { tip: ui.undo.length ? 'Undo the last pick' : 'Put the card down' });
   }
   // A reading with nothing to target says what it needs, on the card.
-  const why = Object.fromEntries(empty.map((m) => [m, readingConditions(/** @type {any} */ (view), view.you, cardId, m)]).filter(([, c]) => c));
+  // Only while the way to play it is still being chosen: once one is chosen, the other's list would read as this one's.
+  const why = t.mode ? {} : Object.fromEntries(empty.map((m) => [m, readingConditions(/** @type {any} */ (view), view.you, cardId, m)]).filter(([, c]) => c));
   toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit && empty.length < 2, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty, why } : { dim: true })), false);
 }
 
