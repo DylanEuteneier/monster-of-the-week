@@ -49,7 +49,7 @@ import art from './assets/sprites.json' with { type: 'json' };
  * What a step shows. A step that shows nothing runs and the next one follows.
  * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, buttons?: { label: string, primary?: boolean, run: () => void }[] }
  *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean }
- *   | { type: 'wait', target: string | string[], title: string, html: string }} Show
+ *   | { type: 'wait', target: string[], title: string, html: string }} Show
  * @typedef {() => (Show | null | Promise<Show | null>)} Step
  */
 
@@ -654,7 +654,7 @@ function drive() {
   if (actor === YOU) {
     // The learner moves on the table, the narration naming a good move (designer, 2026-10-11 and 2026-12-20); the controls explained the first time.
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
-    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(...boardTip(), waitStep(), drive);
+    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(waitStep(boardTip), drive);
     return null;
   }
   if (R.mode === 'guided') {
@@ -690,15 +690,15 @@ function fastStep(pid, move) {
 /**
  * The learner's move: a narration step like any other, beside what it's about, but with the table free to play. It
  * says what this moment teaches, if anything, then exactly the move its Next plays (designer, 2026-12-20).
- * @param {() => { target?: string | string[], title: string, html: string }} [say] @returns {Step}
+ * @param {() => ({ target?: string | string[], title: string, html: string } | null)} [say] @returns {Step}
  */
 const waitStep = (say) => () => {
   R.waiting = true;
   if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
   ahead();
-  const { target = SEL.hand, title, html } = say?.() ?? { title: 'Your turn', html: '' };
+  const { target = [], title, html } = say?.() ?? { title: 'Your turn', html: '' };
   hooks.focus(ahead().move); // the move it names, lit on the table click by click
-  return { type: 'wait', target, title, html: html + nextSays() };
+  return { type: 'wait', target: [target].flat(), title, html: html + nextSays() };
 };
 
 /**
@@ -724,34 +724,34 @@ function draftSteps() {
     R.taught.draftIntro = true;
     return { title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better.</p>` };
   };
-  return [...(first ? [chapter('Round 1')] : draftTip()), waitStep(first ? intro : undefined), () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
+  return [...(first ? [chapter('Round 1')] : []), waitStep(first ? intro : draftTip), () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
 }
 
-/** What's particular to the draft, one thing a pass, on the cards in front of the learner. @returns {Step[]} */
+/** What's particular to the draft, one thing a pass, on the cards in front of the learner: said on that pass's own step. */
 function draftTip() {
-  if (R.mode !== 'guided') return [];
+  if (R.mode !== 'guided') return null;
   const st = R.table.state;
   const cards = [...st.players[YOU].batch, ...st.players[YOU].hand];
   const wild = cards.find((id) => !cardById(id).suit);
-  if (wild && once('wild')) return [spot(SEL.hand, 'Suits', `${eq(...cards.filter((id) => cardById(id).suit).slice(0, 2).map((id) => miniCard(id)), miniCard(wild))}<p>A suited card works on its own faction or at its own locations. An <b>unsuited</b> card lists its own uses, or gives 2 sway with any one faction.</p>`)];
-  if (once('deck')) return [spot(SEL.hand, 'The draft', `${eq(...cards.slice(0, 2).map((id) => miniCard(id)), op('→'), chip('play them all'))}<p>You'll play every card you keep. Each round drafts the whole deck again, with ${plural(st.leftOut.length, 'card')} left out unseen.</p>`)];
-  return [];
+  if (wild && once('wild')) return { target: SEL.hand, title: 'Suits', html: `${eq(...cards.filter((id) => cardById(id).suit).slice(0, 2).map((id) => miniCard(id)), miniCard(wild))}<p>A suited card works on its own faction or at its own locations. An <b>unsuited</b> card lists its own uses, or gives 2 sway with any one faction.</p>` };
+  if (once('deck')) return { target: SEL.hand, title: 'The draft', html: `${eq(...cards.slice(0, 2).map((id) => miniCard(id)), op('→'), chip('play them all'))}<p>You'll play every card you keep. Each round drafts the whole deck again, with ${plural(st.leftOut.length, 'card')} left out unseen.</p>` };
+  return null;
 }
 
-/** What the board adds, one thing a turn, on the board as it stands. @returns {Step[]} */
+/** What the board adds, one thing a turn, on the board as it stands: said on that turn's own step. */
 function boardTip() {
   const v = view();
   if (once('control')) {
     const held = Object.keys(v.board).map((loc) => { const n = Object.entries(v.board[loc].tokens).filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]); return { loc, n }; })
       .filter(({ n }) => n.length && (n.length === 1 || n[0][1] > n[1][1])).sort((a, b) => b.n.length - a.n.length || b.n[0][1] - a.n[0][1])[0];
-    if (held) return [spot(SEL.hex(held.loc), 'Control', `${eq(held.n.map(([f, k]) => tokens(f, k)).join(op('vs')), op('→'), `the ${F(held.n[0][0])} control it`)}<p>The most monsters at a location control it. At most two factions share one, unless a card says otherwise.</p>`)];
+    if (held) return { target: SEL.hex(held.loc), title: 'Control', html: `${eq(held.n.map(([f, k]) => tokens(f, k)).join(op('vs')), op('→'), `the ${F(held.n[0][0])} control it`)}<p>The most monsters at a location control it. At most two factions share one, unless a card says otherwise.</p>` };
   }
-  return [];
+  return null;
 }
 
 /** The learner's first turn in the play phase: the controls. */
 function yourTurn() {
-  return { title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>` };
+  return { title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click the row on a card that says what to do, then a lit target. Or click its sway button.</p>` };
 }
 
 /**
@@ -1342,7 +1342,7 @@ function display(show) {
   // The learner's move: the spotlight follows the focus marks click by click, the bar's prompt and buttons lit too;
   // the dimming never blocks a click (designer, 2026-12-20).
   // In the draft every card stays lit: the choice is among them all, the suggested keeps marked in gold.
-  lit = show.type === 'wait' ? [...(R.table.state.phase === 'draft' ? [SEL.hand] : []), '.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
+  lit = show.type === 'wait' ? [...(R.table.state.phase === 'draft' ? [SEL.hand] : []), ...show.target, '.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
   if (R.mode !== 'play' && show.type !== 'wait') void focusOn(lit); // the learner's move keeps the hand where play puts it
   el.dim.toggleAttribute('hidden', R.mode === 'play');
   el.tip.hidden = false;
