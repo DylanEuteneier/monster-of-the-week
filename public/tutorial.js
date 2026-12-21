@@ -47,8 +47,8 @@ import art from './assets/sprites.json' with { type: 'json' };
 /**
  * What a step shows. A step that shows nothing runs and the next one follows.
  * @typedef {{ type: 'modal', title: string, html: string, scene?: { from: Scene, to: Scene, focus?: string[], fight?: string }, stage?: { key: string, n: number }, buttons?: { label: string, primary?: boolean, run: () => void }[] }
- *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean, act?: boolean }
- *   | { type: 'wait' }} Show
+ *   | { type: 'spot', target: string | string[], title: string, html: string, dwell?: number, auto?: boolean }
+ *   | { type: 'wait', target: string | string[], title: string, html: string }} Show
  * @typedef {() => (Show | null | Promise<Show | null>)} Step
  */
 
@@ -488,7 +488,7 @@ function loopScenes(faction, rival, mark) {
 }
 
 /**
- * The whole game on one screen, before any rule in detail; cards first, as the only way to act, and their two ways apart (designer, 2026-12-20) (designer, 2026-12-20): sway's flow round to points, then how
+ * The whole game on one screen, before any rule in detail; cards first, as the only way to act, and their two ways apart (designer, 2026-12-20): sway's flow round to points, then how
  * each ending is won (designer: no screens of their own for winning; this one carries it). Each
  * Next focuses a step: it opens in full under its own moving picture, and the one before condenses to its line.
  * @returns {Step[]}
@@ -653,7 +653,7 @@ function drive() {
   if (actor === YOU) {
     // The learner moves on the table, with a hint (designer, 2026-10-11); the controls explained the first time.
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
-    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(yourTurn, waitStep, drive); } else next(...boardTip(), waitStep, drive);
+    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(...boardTip(), waitStep(), drive);
     return null;
   }
   if (R.mode === 'guided') {
@@ -686,13 +686,18 @@ function fastStep(pid, move) {
   };
 }
 
-/** The learner's move, in play mode. @type {Step} */
-function waitStep() {
+/**
+ * The learner's move: a narration step like any other, beside what it's about, but with the table free to play. It
+ * says what this moment teaches, if anything, then exactly the move its Next plays (designer, 2026-12-20).
+ * @param {() => { target?: string | string[], title: string, html: string }} [say] @returns {Step}
+ */
+const waitStep = (say) => () => {
   R.waiting = true;
   if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
   ahead();
-  return { type: 'wait' };
-}
+  const { target = SEL.hand, title, html } = say?.() ?? { title: 'Your turn', html: '' };
+  return { type: 'wait', target, title, html: html + nextSays() };
+};
 
 /**
  * The scripted move for the learner's decision now, worked out while they
@@ -712,12 +717,13 @@ function ahead() {
 /** The draft: the first pass taught in round 1, the rest fast-forwarded; in play mode, the learner picks. @returns {Step[]} */
 function draftSteps() {
   // The learner drafts by hand, hints on (designer, 2026-10-11); the draft's rules came just before.
-  const intro = R.mode === 'guided' && !R.taught.draftIntro ? [chapter('Round 1'), () => {
+  const first = R.mode === 'guided' && !R.taught.draftIntro;
+  const intro = () => {
     R.taught.draftIntro = true;
     hooks.hints(true, tutorialHint);
-    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', act: true, html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move.</p>${nextSays()}` });
-  }] : [];
-  return [...intro, ...(intro.length ? [] : draftTip()), waitStep, () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
+    return { target: ['#hint-overlay', SEL.hand], title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move.</p>` };
+  };
+  return [...(first ? [chapter('Round 1')] : draftTip()), waitStep(first ? intro : undefined), () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
 }
 
 /** What's particular to the draft, one thing a pass, on the cards in front of the learner. @returns {Step[]} */
@@ -748,10 +754,9 @@ function boardTip() {
   return [];
 }
 
-/** The learner's first turn in the play phase: the controls. @type {Step} */
+/** The learner's first turn in the play phase: the controls. */
 function yourTurn() {
-  hooks.ui.note = null;
-  return { type: 'spot', target: SEL.hand, title: 'Your turn', act: true, html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>${nextSays()}` };
+  return { title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>` };
 }
 
 /**
@@ -1201,7 +1206,6 @@ function build() {
 }
 
 function hideAll() {
-  el.tip.classList.remove('is-waiting');
   el.dim.toggleAttribute('hidden', true);
   el.tip.hidden = true;
   el.wrap.hidden = true;
@@ -1293,13 +1297,7 @@ function display(show) {
   if (show.type === 'wait') hooks.hand('rest');
   if (show.type === 'wait') {
     hideAll();
-    // Waiting on the learner's move: the overlay stays as a caption naming the move its Next plays (designer, 2026-12-20).
-    if (R.mode !== 'guided') return;
-    el.tip.hidden = false;
-    el.tip.classList.add('is-caption', 'is-waiting');
-    el.tip.style.left = ''; el.tip.style.top = '';
-    el.tip.innerHTML = `<h3>Your move</h3><div class="tut-body">${nextSays()}</div>${nav()}`;
-    return;
+    if (R.mode !== 'guided') return; // watching or playing on: the table alone
   }
   if (show.type === 'modal') {
     el.wrap.hidden = false;
@@ -1347,11 +1345,12 @@ function display(show) {
   }
   lit = Array.isArray(show.target) ? show.target : [show.target];
   if (R.mode !== 'play') void focusOn(lit);
-  el.dim.toggleAttribute('hidden', R.mode === 'play');
+  el.dim.toggleAttribute('hidden', R.mode === 'play' || show.type === 'wait'); // the learner's move: nothing dimmed
   el.tip.hidden = false;
   el.tip.classList.toggle('is-caption', R.mode === 'play');
+  el.tip.classList.toggle('is-turn', show.type === 'wait'); // the learner's move: clear of the hand on a phone
   const box = el.tip.querySelector('.tut-textbox');
-  if (before?.type === 'spot' && box && R.mode !== 'play') {
+  if ((before?.type === 'spot' || before?.type === 'wait') && box && R.mode !== 'play') {
     // Spot after spot: the tooltip glides to its new place and its text cross-fades.
     swapTitle(el.tip.querySelector('h3'), show.title.replace(/<[^>]+>/g, ''));
     swapText(box, show.html);
@@ -1362,7 +1361,7 @@ function display(show) {
     el.tip.innerHTML = `<h3>${show.title}</h3><div class="tut-body"><div class="tut-textbox"><div class="tut-text">${show.html}</div></div></div>${R.mode === 'play' ? '' : nav()}`;
   }
   place();
-  if ((R.mode !== 'guided' || show.auto) && !R.paused) R.timer = setTimeout(() => void go(), show.dwell ?? DWELL[R.mode]);
+  if (show.type === 'spot' && (R.mode !== 'guided' || show.auto) && !R.paused) R.timer = setTimeout(() => void go(), show.dwell ?? DWELL[R.mode]);
 }
 
 /** The phone layout (app.css's phone block). */
@@ -1411,10 +1410,9 @@ function place() {
 // Start
 // ---------------------------------------------------------------------------
 
-/** Next: on a step that waits for the learner's move, or tells them it's theirs, it plays the move it names. */
+/** Next: on a step that waits for the learner's move, it plays the move it names. */
 function advance() {
   if (R.shown?.type === 'wait') autoPlay();
-  else if (R.shown?.type === 'spot' && R.shown.act) void go().then(autoPlay);
   else void go();
 }
 

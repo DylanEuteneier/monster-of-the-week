@@ -946,7 +946,6 @@ button.card-opt:hover { background: #f6cca1; }
 .tut-tip h3 { color: var(--color-accent); }
 .tut-tip.is-caption { left: 50%; top: 56px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); pointer-events: none; }
 .tut-next { margin: 0; }
-.tut-tip.is-waiting { pointer-events: auto; width: min(380px, calc(100vw - 32px)); }
 .tut-wrap { position: fixed; inset: 0; z-index: var(--z-tut); display: grid; place-items: center; padding: var(--space-4); background: rgba(48, 43, 45, 0.78); }
 .tut-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); box-shadow: var(--shadow); }
 .tut-body > * + * { margin-top: var(--space-2); }
@@ -1220,6 +1219,7 @@ button.card-opt:hover { background: #f6cca1; }
 
   /* The tutorial's tooltip: a sheet along the bottom; the subject scrolls to the top. */
   .tut-tip:not(.is-caption) { left: var(--space-2); right: var(--space-2); top: auto; bottom: var(--space-2); width: auto; max-height: 45vh; }
+  .tut-tip.is-turn:not(.is-caption) { top: 56px; bottom: auto; max-height: 30vh; } /* the hand is played below it */
   .tut-card .card { zoom: 0.75; }
   /* The tutorial's pictures fit the phone, the words under them in view: the cast and the locations shrink, each row keeps to a line or two. */
   .tut-wrap { padding: var(--space-2); }
