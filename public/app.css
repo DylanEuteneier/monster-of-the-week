@@ -651,6 +651,7 @@ body { min-width: calc(var(--map-width, 0px) + 2 * var(--space-3) + 4px + 2 * va
   background: #e0f2f4; color: var(--ink); border: 2px solid var(--ink); box-shadow: 1px 1px 0 var(--ink);
 }
 .card-opt b { font-size: 13px; }
+.card-opt .opt-wild { margin-left: 4px; } /* the wild sway's number clear of the button's left edge */
 button.card-opt { cursor: pointer; }
 button.card-opt:hover { background: #f6cca1; }
 .card-opt.is-off { opacity: 0.55; box-shadow: none; }
@@ -944,6 +945,7 @@ button.card-opt:hover { background: #f6cca1; }
 }
 .tut-tip h3 { color: var(--color-accent); }
 .tut-tip.is-caption { left: 50%; top: 56px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); pointer-events: none; }
+.tut-next { margin: 0; }
 .tut-tip.is-waiting { pointer-events: auto; width: min(380px, calc(100vw - 32px)); }
 .tut-wrap { position: fixed; inset: 0; z-index: var(--z-tut); display: grid; place-items: center; padding: var(--space-4); background: rgba(48, 43, 45, 0.78); }
 .tut-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); box-shadow: var(--shadow); }

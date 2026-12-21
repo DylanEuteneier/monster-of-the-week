@@ -715,7 +715,7 @@ function draftSteps() {
   const intro = R.mode === 'guided' && !R.taught.draftIntro ? [chapter('Round 1'), () => {
     R.taught.draftIntro = true;
     hooks.hints(true, tutorialHint);
-    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', act: true, html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move; take it, or press <b>Next</b> to have it played.</p>` });
+    return /** @type {Show} */ ({ type: 'spot', target: ['#hint-overlay', SEL.hand], title: 'Your turn now', act: true, html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move.</p>${nextSays()}` });
   }] : [];
   return [...intro, ...(intro.length ? [] : draftTip()), waitStep, () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
 }
@@ -751,7 +751,7 @@ function boardTip() {
 /** The learner's first turn in the play phase: the controls. @type {Step} */
 function yourTurn() {
   hooks.ui.note = null;
-  return { type: 'spot', target: SEL.hand, title: 'Your turn', act: true, html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name. Next plays the hint.</p>` };
+  return { type: 'spot', target: SEL.hand, title: 'Your turn', act: true, html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click a card, then its location or faction row, then a lit target. Or click the sway button by its name.</p>${nextSays()}` };
 }
 
 /**
@@ -1183,17 +1183,18 @@ function build() {
     if (!b) return;
     const what = /** @type {HTMLElement} */ (b).dataset.tut;
     // Next on a step that asks for a move on the table plays the hint's move for the learner (designer, 2026-12-20).
-    if (what === 'next') { if (R.shown?.type === 'wait') autoPlay(); else if (R.shown?.type === 'spot' && R.shown.act) void go().then(autoPlay); else void go(); }
+    if (what === 'next') advance();
     if (what === 'back') void back();
     if (what === 'pause') { R.paused = !R.paused; if (R.paused) clearTimer(); else void go(); renderTipNav(); }
     if (what === 'leave' && confirm('Leave the tutorial?')) location.href = '/host';
     if (what?.startsWith('button:')) R.shown?.type === 'modal' && R.shown.buttons?.[Number(what.slice(7))]?.run();
   });
   document.addEventListener('keydown', (event) => {
-    if (R.shown?.type === 'wait') { if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) { event.preventDefault(); autoPlay(); } return; }
     if (R.shown?.type === 'modal' && R.shown.buttons) return;
-    if (event.key === 'ArrowRight' || event.key === 'Enter') { event.preventDefault(); void go(); }
-    if (event.key === 'ArrowLeft') { event.preventDefault(); void back(); }
+    // Enter on a focused button is that button's click; anywhere else, Enter and → are Next, the same on every step.
+    if (event.target instanceof HTMLInputElement || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return;
+    if (event.key === 'ArrowRight' || event.key === 'Enter') { event.preventDefault(); advance(); }
+    if (event.key === 'ArrowLeft' && R.mode === 'guided') { event.preventDefault(); void back(); }
   });
   const follow = () => { place(); requestAnimationFrame(follow); };
   requestAnimationFrame(follow);
@@ -1292,12 +1293,12 @@ function display(show) {
   if (show.type === 'wait') hooks.hand('rest');
   if (show.type === 'wait') {
     hideAll();
-    // Waiting on the learner's move: the overlay stays as a caption, its Next playing the hint (designer, 2026-12-20).
+    // Waiting on the learner's move: the overlay stays as a caption naming the move its Next plays (designer, 2026-12-20).
     if (R.mode !== 'guided') return;
     el.tip.hidden = false;
     el.tip.classList.add('is-caption', 'is-waiting');
     el.tip.style.left = ''; el.tip.style.top = '';
-    el.tip.innerHTML = `<h3>Your move</h3><div class="tut-body"><p class="small">Play it on the table, or press Next to play the hint.</p></div>${nav()}`;
+    el.tip.innerHTML = `<h3>Your move</h3><div class="tut-body">${nextSays()}</div>${nav()}`;
     return;
   }
   if (show.type === 'modal') {
@@ -1409,6 +1410,32 @@ function place() {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
+
+/** Next: on a step that waits for the learner's move, or tells them it's theirs, it plays the move it names. */
+function advance() {
+  if (R.shown?.type === 'wait') autoPlay();
+  else if (R.shown?.type === 'spot' && R.shown.act) void go().then(autoPlay);
+  else void go();
+}
+
+/** The move Next would make, in words. @param {Move | null} m */
+function moveSaid(m) {
+  if (!m) return '';
+  if (m.type === 'pick') { const n = m.keep.map((id) => esc(cardById(id).name)); return `Keep ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]}`; }
+  if (m.type !== 'play') return '';
+  const c = cardById(m.card);
+  const v = view();
+  if (m.use === 'sway') {
+    const f = c.suit ? v.factions.find((x) => factionById(x).archetype === c.suit) : m.target?.faction;
+    return `Spend ${esc(c.name)} for ${v.printed?.[c.id] ?? printedOf(c.id)} sway with the ${F(String(f))}`;
+  }
+  if (m.use === 'return') return `Play ${esc(c.name)} to bring its faction back`;
+  if (!m.target) return `Play ${esc(c.name)} for no effect`;
+  return `Play ${esc(c.name)}: ${esc(describeTarget(c.id, m.target).replace(/ \((faction|location) target\)/, '').replace('standing with', 'sway with'))}`;
+}
+
+/** The line under a step that asks for a move: exactly what Next plays. */
+const nextSays = () => { const said = moveSaid(ahead().move); return said ? `<p class="tut-next">Next: <b>${said}</b></p>` : ''; };
 
 /** Next, while round 1 waits on the learner: their move is the hint's, made as if they had clicked it. */
 function autoPlay() {
