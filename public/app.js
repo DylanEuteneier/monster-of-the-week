@@ -1707,7 +1707,7 @@ function placeHint(fresh = false) {
  * a group, a faction, an arrow, or Done), step by step until it plays.
  */
 function markHint() {
-  for (const x of document.querySelectorAll('.is-suggested, .is-hint-next, .is-focus, .is-focus-next')) x.classList.remove('is-suggested', 'is-hint-next', 'is-focus', 'is-focus-next');
+  for (const x of document.querySelectorAll('.is-suggested, .is-hint-next, .is-focus, .is-focus-next, .is-lead')) x.classList.remove('is-suggested', 'is-hint-next', 'is-focus', 'is-focus-next', 'is-lead');
   for (const x of document.querySelectorAll('#hand .card[data-hint]')) x.removeAttribute('data-hint');
   const hint = ui.hints.on ? ui.hints.hint : null;
   // The tutorial's focus follows the same clicks as a hint, in its own gold and with no HINT tabs (designer, 2026-12-20).
@@ -1725,6 +1725,7 @@ function markHint() {
   const use = m.use === 'action' ? /** @type {string | undefined} */ (m.target?.use) : undefined;
   // The exact action is marked from the start (designer, 2026-12-20): its row or button; the hint's tab stays on its card.
   if (hint) card?.classList.add(ON);
+  else card?.classList.add('is-lead'); // the tutorial's card stands up in the hand, in full view (designer, 2026-12-20)
   // The tab names the way to play it; the button or row itself is lit too.
   if (hint && card instanceof HTMLElement) card.dataset.hint = mode === 'sway' ? ' · SWAY' : mode === 'faction' ? ' · FACTION' : mode === 'location' ? ' · LOCATION' : '';
   if (ui.choosing !== m.card || m.use === 'sway') {

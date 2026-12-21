@@ -1342,7 +1342,7 @@ function display(show) {
   // The learner's move: the spotlight follows the focus marks click by click, the bar's prompt and buttons lit too;
   // the dimming never blocks a click (designer, 2026-12-20).
   // In the draft every card stays lit: the choice is among them all, the suggested keeps marked in gold.
-  lit = show.type === 'wait' ? [...(R.table.state.phase === 'draft' ? [SEL.hand] : []), ...show.target, '.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
+  lit = show.type === 'wait' ? [...(R.table.state.phase === 'draft' ? [SEL.hand] : []), ...show.target, '#hand .card.is-lead', '.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
   if (R.mode !== 'play' && show.type !== 'wait') void focusOn(lit); // the learner's move keeps the hand where play puts it
   el.dim.toggleAttribute('hidden', R.mode === 'play');
   el.tip.hidden = false;
