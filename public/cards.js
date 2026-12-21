@@ -127,10 +127,13 @@ function laidOut(c, o, k) {
     const words = m === 'location' ? (l.loc ?? k.r.location) : (l.fac ?? `${k.r.faction}${k.sf ? ` (${fname(k.sf)})` : ''}`);
     const state = o.reading ? (o.reading === m ? ' is-on' : ' is-off') : '';
     const label = m === 'location' ? 'Location reading' : 'Faction reading';
-    const inner = `<b title="${label}">${mark}</b>${text(words)}`;
+    // What a way that can't be played needs sits inside its own row, never between rows (designer, 2026-12-20: a list
+    // under one row read as the next row's).
+    const why = k.live ? k.why(m) : '';
+    const inner = `<b title="${label}">${mark}</b>${why ? `<span class="lay-row-main">${text(words)}${why}</span>` : text(words)}`;
     const empty = o.empty?.includes(m) ? ' is-empty' : '';
     return k.live
-      ? `<button class="lay-row lay-row-ic${state}${o.next ? ' is-next' : ''}${empty}" data-action="set-mode" data-card="${esc(k.id)}" data-mode="${m}" aria-label="${label}">${inner}</button>${k.why(m)}`
+      ? `<button class="lay-row lay-row-ic${state}${o.next ? ' is-next' : ''}${empty}" data-action="set-mode" data-card="${esc(k.id)}" data-mode="${m}" aria-label="${label}">${inner}</button>`
       : `<div class="lay-row lay-row-ic${state}" aria-label="${label}">${inner}</div>`;
   };
   const markOf = (/** @type {string} */ m) => NOUNS[m]?.svg ?? '';

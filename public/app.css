@@ -1304,6 +1304,10 @@ button.lay-row { width: 100%; padding: 0; text-align: left; font: inherit; color
 .lay-row.is-off { opacity: 0.45; }
 .lay-row.is-next { background: var(--color-accent); }
 .lay-row.is-empty { opacity: 0.5; text-decoration: line-through; }
+/* A struck row carrying what it needs: the words struck and faint, the list beneath them in the row, readable. */
+.lay-row.is-empty:has(.card-why) { opacity: 1; text-decoration: none; }
+.lay-row.is-empty:has(.card-why) > b, .lay-row.is-empty .lay-row-main > :first-child { opacity: 0.5; text-decoration: line-through; }
+.lay-row-main { display: flex; flex-direction: column; }
 /* The tutorial's focus (designer, 2026-12-20): the move its narration names, in the tutorial's gold, breathing; the
    next click outlined the same way. Apart from hints' cyan. */
 @keyframes focus-breathe { from { box-shadow: 0 0 0 3px rgb(244 180 26 / 0.25); } to { box-shadow: 0 0 0 7px rgb(244 180 26 / 0.6); } }
