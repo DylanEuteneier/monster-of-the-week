@@ -73,7 +73,7 @@ function roundOne(pick) {
   return table.state;
 }
 
-test('following the tutorial\'s hints replays its scripted round 1 exactly', () => {
+test('pressing Next on every move (the move the narration names) replays the scripted round 1 exactly', () => {
   const scripted = roundOne((t) => autoMove(copyTable(t), YOU));
   const hinted = roundOne((t) => {
     const copy = copyTable(t);

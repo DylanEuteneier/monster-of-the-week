@@ -20,9 +20,10 @@
  *   other turns fast-forward (designer, 2026-10-10: cover the main card
  *   actions, then jump ahead).
  * From round 1 the learner makes every move on the real table (designer,
- * 2026-10-11), with hints on: the hint suggests the move the deal was chosen
- * around (autoMove, as the bots play) and explains it (hints.js), but any
- * legal move is taken and the narration follows what happens.
+ * 2026-10-11): the narration names the move the deal was chosen around
+ * (autoMove, as the bots play) with its reason (hints.js), and Next plays it
+ * (2026-12-20), but any legal move is taken and the narration follows what
+ * happens.
  * After round 1 the learner skips to the last round's fights, or plays on
  * against the bots; either way the game's end is explained from its real
  * result.
@@ -651,7 +652,7 @@ function drive() {
     return null;
   }
   if (actor === YOU) {
-    // The learner moves on the table, with a hint (designer, 2026-10-11); the controls explained the first time.
+    // The learner moves on the table, the narration naming a good move (designer, 2026-10-11 and 2026-12-20); the controls explained the first time.
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
     if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(...boardTip(), waitStep(), drive);
     return null;
@@ -716,12 +717,11 @@ function ahead() {
 
 /** The draft: the first pass taught in round 1, the rest fast-forwarded; in play mode, the learner picks. @returns {Step[]} */
 function draftSteps() {
-  // The learner drafts by hand, hints on (designer, 2026-10-11); the draft's rules came just before.
+  // The learner drafts by hand, the narration naming a good pick (designer, 2026-10-11 and 2026-12-20); the draft's rules came just before.
   const first = R.mode === 'guided' && !R.taught.draftIntro;
   const intro = () => {
     R.taught.draftIntro = true;
-    hooks.hints(true, tutorialHint);
-    return { target: ['#hint-overlay', SEL.hand], title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better. The <b>Hint</b> panel suggests a move.</p>` };
+    return { title: 'Your turn now', html: `<p>Tick a card to keep, then ✓. When the next cards arrive you can put a pick back for something better.</p>` };
   };
   return [...(first ? [chapter('Round 1')] : draftTip()), waitStep(first ? intro : undefined), () => { botPicks(R.table); return null; }, () => present(R.table.state).then(() => null)];
 }
@@ -1416,24 +1416,14 @@ function advance() {
   else void go();
 }
 
-/** The move Next would make, in words. @param {Move | null} m */
-function moveSaid(m) {
-  if (!m) return '';
-  if (m.type === 'pick') { const n = m.keep.map((id) => esc(cardById(id).name)); return `Keep ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]}`; }
-  if (m.type !== 'play') return '';
-  const c = cardById(m.card);
-  const v = view();
-  if (m.use === 'sway') {
-    const f = c.suit ? v.factions.find((x) => factionById(x).archetype === c.suit) : m.target?.faction;
-    return `Spend ${esc(c.name)} for ${v.printed?.[c.id] ?? printedOf(c.id)} sway with the ${F(String(f))}`;
-  }
-  if (m.use === 'return') return `Play ${esc(c.name)} to bring its faction back`;
-  if (!m.target) return `Play ${esc(c.name)} for no effect`;
-  return `Play ${esc(c.name)}: ${esc(describeTarget(c.id, m.target).replace(/ \((faction|location) target\)/, '').replace('standing with', 'sway with'))}`;
-}
-
-/** The line under a step that asks for a move: exactly what Next plays. */
-const nextSays = () => { const said = moveSaid(ahead().move); return said ? `<p class="tut-next">Next: <b>${said}</b></p>` : ''; };
+/**
+ * What Next plays, and why: the hint's own words (hints.js), said by the narration, the tutorial's one voice
+ * (designer, 2026-12-20: one system, not a hint panel beside it).
+ */
+const nextSays = () => {
+  const h = tutorialHint();
+  return h ? `<p class="tut-next">Next: <b>${esc(h.title.replace(/ \((LOC|FAC)\)/, ''))}</b></p>${h.why.slice(0, 1).map((w) => `<p class="small">${esc(w)}</p>`).join('')}` : '';
+};
 
 /** Next, while round 1 waits on the learner: their move is the hint's, made as if they had clicked it. */
 function autoPlay() {

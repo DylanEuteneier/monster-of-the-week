@@ -91,3 +91,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - Teaching sway shows where it comes from and where it goes: card to faction row, faction row to the board (2026-12-20).
 - Cards are taught as the only way to act, and their two ways (spend for sway with a faction, or play the action on the board) are laid out apart (2026-12-20).
 - In the tutorial's round, Next on a step that waits for the learner plays the suggested move and moves on (2026-12-20).
+- The tutorial speaks with one voice, its narration: no second system beside it, such as a hint panel (2026-12-20).
