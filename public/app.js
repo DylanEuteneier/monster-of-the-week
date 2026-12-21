@@ -784,6 +784,10 @@ function renderHand() {
   el.classList.toggle('is-open', (open || ui.raise) && !ui.tuck);
   el.classList.toggle('is-tucked', ui.tuck && !ui.raise);
   el.classList.toggle('is-locked', !!ui.choosing);
+  // Aside (designer, 2026-12-20): once the card's way is chosen and the next click is on the island or a faction row,
+  // the whole hand drops to its top bands, clear of the board; the bar's chip names the card in play.
+  const c = ui.choosing ? currentChoice() : null;
+  el.classList.toggle('is-aside', !!c && ['location', 'group', 'faction'].includes(c.kind));
   el.style.setProperty('--n', String(n));
   markHint();
 }
@@ -1153,7 +1157,10 @@ function renderTargeting(cardId) {
     handAction('step-confirm', { label: 'Confirm', primary: true });
     handAction('step-cancel', { label: 'Cancel', tip: 'Undo this pick' });
   } else {
-    step('turn', esc(said), `${where && !none ? `<button class="bar-btn bar-where" data-action="show-targets" title="Show me where">${where}</button>` : ''}${arrows}`);
+    // The card in play, named in the bar while the hand is aside; hovering or focusing it shows the whole card.
+    const inPlay = ['location', 'group', 'faction'].includes(choice.kind)
+      ? `<button class="bar-btn bar-card" title="The card you're playing">${suitIcon(card.suit ?? '')}${esc(card.name)}<span class="bar-card-full">${cardHtml(cardId, { reading: t.mode, use: t.use ? String(t.use) : undefined })}</span></button> ` : '';
+    step('turn', inPlay + esc(said), `${where && !none ? `<button class="bar-btn bar-where" data-action="show-targets" title="Show me where">${where}</button>` : ''}${arrows}`);
     if ((choice.kind === 'location' || choice.kind === 'group' || choice.kind === 'faction') && 'optional' in choice && choice.optional) handAction('skip', { label: doneLabel(card.action) });
     const dead = none || empty.length === 2;
     handAction('target-none', { primary: dead, tip: 'Play it for no effect' });

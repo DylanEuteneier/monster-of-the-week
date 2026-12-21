@@ -687,6 +687,10 @@ button.card-opt:hover { background: #f6cca1; }
 .bar-who { color: var(--color-muted); }
 .bar-chip { display: inline-block; padding: 1px 8px; border: 2px solid var(--color-border); background: var(--color-panel-2); color: var(--color-text); }
 .bar-chip.is-live { background: var(--color-accent-soft); }
+/* The card in play while the hand is aside: a chip in the bar; hovered or focused, the whole card above it, to the side. */
+.bar-card { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-2); border-color: var(--color-accent); }
+.bar-card-full { display: none; position: absolute; left: 0; bottom: calc(100% + 8px); width: 230px; z-index: var(--z-toast); text-align: left; white-space: normal; }
+.bar-card:is(:hover, :focus-visible) .bar-card-full { display: block; }
 /* Something under way (a bot thinking, a move sending): three dots that light in turn. */
 .dots span { animation: dots 1.2s infinite; opacity: 0.2; }
 .dots span:nth-child(2) { animation-delay: 0.2s; }
@@ -828,6 +832,8 @@ button.card-opt:hover { background: #f6cca1; }
 .hand .card.card-selected:hover, .hand .card.card-selected.card-needs-reading { --y: 0px; }
 .hand.is-open .card.card-selected { --y: 0px; }
 /* Tucked (the tutorial, while it points at something else): collapsed to the cards' top bands, below the map; a selected card stays at rest. */
+.hand.is-aside .card, .hand.is-aside .card.card-selected, .hand.is-aside .card.card-selected:hover, .hand.is-aside .card.is-lead { --x: calc(var(--off) * 46px); --y: calc(100% - var(--tuck)); --r: calc(var(--off) * 2deg); --nudge: 0px; transition-delay: 0ms; }
+.hand.is-aside .card.card-selected { outline: 3px solid var(--color-accent); outline-offset: 0; }
 .hand.is-tucked .card:not(.card-selected) { --x: calc(var(--off) * 46px); --y: calc(100% - var(--tuck)); --r: calc(var(--off) * 2deg); --nudge: 0px; transition-delay: 0ms; }
 
 @media (prefers-reduced-motion: reduce) {

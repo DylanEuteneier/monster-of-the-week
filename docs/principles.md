@@ -98,3 +98,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - Hovering the hand while choosing an action fans every card into view, slightly overlapping like a real hand, the hovered card fully visible (2026-12-20).
 - The tutorial guides only while it narrates: no focus marks once the learner plays on (2026-12-20).
 - In the draft, never more cards ticked than the pass keeps: ticking another when full swaps it in, with no unticking first (2026-12-20).
+- Once a card's action is chosen and the next click is on the board or a faction row, the hand gets out of the board's way, and which card is in play still shows (2026-12-20).
