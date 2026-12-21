@@ -93,3 +93,4 @@ Prototype choices are for testing only, never rules (2026-10-03). Within them:
 - In the tutorial's round, Next on a step that waits for the learner plays the suggested move and moves on (2026-12-20).
 - The tutorial speaks with one voice, its narration: no second system beside it, such as a hint panel (2026-12-20).
 - In the tutorial's round, the intended action is focused the tutorial's own way, apart from hints: its marks and the dimming spotlight cut out around them (2026-12-20).
+- When a card has several actions and a hint or the tutorial points at one, that exact action is focused from the start, never the card first and its action after (2026-12-20).

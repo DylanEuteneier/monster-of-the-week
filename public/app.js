@@ -507,6 +507,14 @@ function currentChoice(t = ui.target) {
   return nextChoice(/** @type {any} */ (view), view.you, ui.choosing, t);
 }
 
+/** The uses of an unsuited card you could pick now, as its first choice (none for a suited card). @param {string} id */
+function usesOf(id) {
+  const view = ui.view;
+  if (!view || cardById(id).suit) return undefined;
+  const c = nextChoice(/** @type {any} */ (view), view.you, id, {});
+  return c?.kind === 'use' && c.key === 'use' ? c.options.map(String) : undefined;
+}
+
 /**
  * What can be clicked on the board and the faction table right now: places,
  * groups (a faction at a location) and factions. While a suit card's reading
@@ -893,7 +901,7 @@ function renderPlay() {
       : me.hand.length === 1 ? '<div class="card-copy small">Your last card: it can only be discarded, for no effect</div>'
       : copyable().length ? `<div class="card-copy small">Can take: <b>${copyable().map((x) => esc(cardById(x).name)).join(', ')}</b></div>` : undefined;
     const spend = myTurn && (!!card.suit || (view.printed?.[c] ?? 0) > 0);
-    return cardHtml(c, { mode, sway: spend, back: myTurn && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
+    return cardHtml(c, { mode, canUse: canAct ? usesOf(c) : undefined, sway: spend, back: myTurn && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
   }), false);
   if (myTurn) {
     // D44: the round's first player opens with any card.
@@ -1714,12 +1722,16 @@ function markHint() {
   if (m?.type !== 'play') return;
   const card = q(`#hand .card[data-card="${CSS.escape(m.card)}"]`);
   const mode = m.use === 'sway' ? 'sway' : m.target?.mode;
-  card?.classList.add(ON);
+  const use = m.use === 'action' ? /** @type {string | undefined} */ (m.target?.use) : undefined;
+  // The exact action is marked from the start (designer, 2026-12-20): its row or button; the hint's tab stays on its card.
+  if (hint) card?.classList.add(ON);
   // The tab names the way to play it; the button or row itself is lit too.
   if (hint && card instanceof HTMLElement) card.dataset.hint = mode === 'sway' ? ' · SWAY' : mode === 'faction' ? ' · FACTION' : mode === 'location' ? ' · LOCATION' : '';
   if (ui.choosing !== m.card || m.use === 'sway') {
     // The way to play it: its LOC, FAC or +N button; an unsuited card has none, so the card itself is the click.
-    if (mode) card?.querySelector(mode === 'sway' ? '[data-action="sway"]' : `[data-action="set-mode"][data-mode="${mode}"]`)?.classList.add(ON);
+    const exact = mode ? card?.querySelector(mode === 'sway' ? '[data-action="sway"]' : `[data-action="set-mode"][data-mode="${mode}"]`)
+      : use ? card?.querySelector(`[data-action="pick-use"][data-use="${CSS.escape(use)}"]`) : null;
+    if (exact) exact.classList.add(ON);
     else card?.classList.add(NEXT);
     return;
   }
@@ -1931,6 +1943,10 @@ function onClick(event) {
   if (ui.choosing && ui.stepper && action === 'step-count') return setCount(Number(target.dataset.n));
   if (ui.choosing && ui.stepper && action === 'step-cancel') { ui.target = ui.stepper.before; ui.undo.pop(); ui.stepper = null; return render(); }
   if (ui.choosing && ui.stepper && action === 'step-confirm') { ui.stepper = null; return currentChoice()?.kind === 'done' ? playTarget() : render(); }
+  // A use clicked straight from the hand: that card is picked, then the use, in one click.
+  if (action === 'pick-use' && target.dataset.card && ui.choosing !== target.dataset.card) {
+    ui.choosing = target.dataset.card; ui.target = {}; ui.payerAt = null; ui.undo = []; ui.stepper = null;
+  }
   if (ui.choosing && ['pick-location', 'pick-group', 'pick-faction', 'pick-use', 'skip'].includes(action ?? '')) {
     // With a count open, the same target again is one more; anything else confirms the count first.
     const st = ui.stepper;

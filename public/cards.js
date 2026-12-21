@@ -24,7 +24,7 @@ export function suitIcon(archetype, scale = 2) {
 const fname = (f) => factionById(f).name;
 
 /**
- * @typedef {{ mode?: '' | 'act' | 'keep', ticked?: boolean, sway?: boolean, back?: boolean, dim?: boolean, selected?: boolean, next?: boolean, raise?: boolean, reading?: string, use?: string, uses?: string[], empty?: string[], why?: Partial<Record<'location' | 'faction', { label: string, met: boolean }[]>>, view?: PlayerView | null, extra?: string }} CardOptions
+ * @typedef {{ mode?: '' | 'act' | 'keep', ticked?: boolean, sway?: boolean, back?: boolean, dim?: boolean, selected?: boolean, next?: boolean, raise?: boolean, reading?: string, use?: string, uses?: string[], canUse?: string[], empty?: string[], why?: Partial<Record<'location' | 'faction', { label: string, met: boolean }[]>>, view?: PlayerView | null, extra?: string }} CardOptions
  */
 
 /** The uses' names on a card, and their short tags. */
@@ -141,8 +141,11 @@ function laidOut(c, o, k) {
         // While a use is being picked, each one you can pay for is a button; one you can't is struck through.
         const inner = `<b title="${esc(u.id)}">${markOf(u.mark)}</b><span>${esc(u.text.charAt(0).toUpperCase() + u.text.slice(1))}</span>`;
         const state = o.use ? (o.use === u.id ? ' is-on' : ' is-off') : o.uses && !o.uses.includes(u.id) ? ' is-empty' : '';
-        return o.uses?.includes(u.id)
-          ? `<button class="lay-row lay-row-ic is-next" data-action="pick-use" data-use="${esc(u.id)}" aria-label="${esc(u.id)}">${inner}</button>`
+        // A use is a button while it's being picked (gold), or straight from the hand on your turn (plain): clicking it
+        // picks the card and that use at once (designer, 2026-12-20: the exact action, no card click first).
+        const live = o.uses?.includes(u.id) || o.canUse?.includes(u.id);
+        return live
+          ? `<button class="lay-row lay-row-ic${o.uses ? ' is-next' : ''}" data-action="pick-use" data-card="${esc(k.id)}" data-use="${esc(u.id)}" aria-label="${esc(u.id)}">${inner}</button>`
           : `<div class="lay-row lay-row-ic${state}" aria-label="${esc(u.id)}" data-use="${esc(u.id)}">${inner}</div>`;
       }).join('')}</div>`
       : `<div class="lay-target"><div class="lay-label">Target: ${esc(l.target)}</div><div class="lay-row lay-row-ic"><b>${markOf(l.single ?? 'group')}</b><span>${esc(l.target.charAt(0).toUpperCase() + l.target.slice(1))}</span></div></div>`;

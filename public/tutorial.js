@@ -1341,7 +1341,7 @@ function display(show) {
   }
   // The learner's move: the spotlight follows the focus marks click by click, the bar's prompt and buttons lit too;
   // the dimming never blocks a click (designer, 2026-12-20).
-  lit = show.type === 'wait' ? ['#hand .card.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
+  lit = show.type === 'wait' ? ['.is-focus', '.is-focus-next', SEL.bar] : Array.isArray(show.target) ? show.target : [show.target];
   if (R.mode !== 'play') void focusOn(lit);
   el.dim.toggleAttribute('hidden', R.mode === 'play');
   el.tip.hidden = false;
