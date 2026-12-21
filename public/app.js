@@ -10,10 +10,11 @@
  * are chosen on the board one step at a time: each step's candidates are
  * spotlit (hexes) or lit gold (tokens), and the server checks the result.
  */
-import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, returnRoom, readingConditions, pickConditions, describeTarget } from './rules.js';
+import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, returnRoom, readingConditions, pickConditions, describeTarget, listTargets } from './rules.js';
 import art from './assets/sprites.json' with { type: 'json' };
 import { SEAT_COLOURS, tokenHtml, cubeHtml, hexHtml, effectHtml, markImg, EFFECTS } from './pieces.js';
 import { cardHtml as baseCardHtml, suitIcon } from './cards.js';
+import { NOUNS, suitedMark } from './icons.js';
 import { planFlights, fly } from './motion.js';
 import { targetSteps } from './guide.js';
 import { tussleOn } from './fx.js';
@@ -600,7 +601,7 @@ function factionTable(lit) {
     return `<div class="faction-row${on ? ' is-candidate' : ''}" data-faction="${esc(f)}"${on ? ' data-action="pick-faction"' : ''}>
       <span class="faction-id cell-id">${tokenHtml(f, 2, on ? 'candidate' : '')}<span><b>${esc(faction.name)}</b><span class="small muted suit-line">${suitIcon(arch?.id)} ${esc(arch?.name ?? '')}</span></span></span>
       <span class="faction-cell cell-supply" data-label="Supply">${view.supply[f] >= 500 ? `<span class="supply-row" title="Unlimited supply">${tokenHtml(f, 1)}<b class="pile-count">×∞</b></span>` : `<span class="supply-row" title="${view.supply[f]} in supply">${pile(view.supply[f], () => tokenHtml(f, 1))}</span>`}</span>
-      <span class="faction-cell cell-sway" data-label="Sway"><span class="standing-row">${sway || '<span class="small muted">—</span>'}</span></span>
+      <span class="faction-cell cell-sway" data-label="Sway"><span class="standing-row">${sway || '<span class="small muted">—</span>'}</span><span class="row-preview"></span></span>
     </div>`;
   });
   return `<div class="faction-table">
@@ -702,6 +703,107 @@ function renderBoard() {
 
 /** A card, as the table shows it (cards.js), with the current view. @param {string} id @param {import('./cards.js').CardOptions} [o] */
 const cardHtml = (id, o = {}) => baseCardHtml(id, { ...o, view: ui.view });
+
+/** Per view and card: its legal finished targets (for previews). @type {WeakMap<object, Map<string, import('./rules.js').Target[]>>} */
+const targetsMemo = new WeakMap();
+/**
+ * The first legal finished target agreeing with every pick in a partial one: each key it sets is the same, and each
+ * list it has begun begins the same way. @param {PlayerView} view @param {string} id @param {import('./rules.js').Target} part
+ */
+function completionOf(view, id, part) {
+  let memo = targetsMemo.get(view);
+  if (!memo) { memo = new Map(); targetsMemo.set(view, memo); }
+  let all = memo.get(id);
+  if (!all) { try { all = listTargets(/** @type {any} */ (view), view.you, id, 300).targets; } catch { all = []; } memo.set(id, all); }
+  const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
+  return all.find((full) => Object.entries(part).every(([k, v]) => {
+    const w = /** @type {Record<string, unknown>} */ (full)[k];
+    if (v === undefined || (Array.isArray(v) && !v.length)) return true;
+    return Array.isArray(v) && Array.isArray(w) ? v.every((x, i) => same(x, w[i])) : same(v, w);
+  })) ?? null;
+}
+
+/** The frame's card now, and for which view. @type {{ id: string | null, view: object | null }} */
+const framed = { id: null, view: null };
+
+/**
+ * The card frame (designer, 2026-12-20): for a hovered card in your hand, or a picked one whose way is being chosen,
+ * each way to play it, what it could target and who could pay with your sway (or what it's missing), and its spend;
+ * the places it could target light faintly on the board. Cards carry none of this. @param {string | null} id
+ */
+function cardFrame(id) {
+  const view = ui.view;
+  const show = !!id && !!view && view.phase === 'play' && myDecision(view) && view.me.hand.includes(id);
+  if (show && framed.id === id && framed.view === view) return;
+  framed.id = show ? id : null; framed.view = view;
+  let el = document.getElementById('card-frame');
+  if (!el) { el = document.createElement('aside'); el.id = 'card-frame'; el.className = 'panel card-frame'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  for (const x of document.querySelectorAll('#board .board-tile.is-could')) x.classList.remove('is-could');
+  el.hidden = !show;
+  if (!show || !view || !id) return;
+  const c = cardById(id);
+  const me = view.players[view.you].standing;
+  const sf = c.suit ? view.factions.find((f) => factionById(f).archetype === c.suit) : undefined;
+  // Glanceable (designer, 2026-12-20: not text): each way as the card's own mark, how many it could target, and each
+  // faction that could pay as its token with your cubes.
+  const mark = (/** @type {string} */ svg, /** @type {string} */ title) => `<span class="frame-mark" title="${esc(title)}">${svg}</span>`;
+  const pay = (/** @type {string} */ f) => `<span class="frame-pay" title="Your sway with ${esc(fname(f))}">${tokenHtml(f, 1)}${cubeHtml(colourOf(view.you), 9)}<b>${me[f] ?? 0}</b></span>`;
+  const off = (/** @type {string} */ why) => `<span class="frame-x">✗</span><span class="frame-miss">${esc(why)}</span>`;
+  /** @type {Set<string>} */
+  const could = new Set();
+  const lines = [];
+  if (c.action && c.suit) {
+    for (const mode of /** @type {const} */ (['location', 'faction'])) {
+      const ch = nextChoice(/** @type {any} */ (view), view.you, id, { mode });
+      const opts = 'options' in ch ? ch.options : [];
+      const m = mode === 'location' ? mark(suitedMark('location', c.suit), 'Location way') : mark(suitedMark(/** @type {any} */ (c.layout?.facMark ?? 'group'), c.suit), 'Faction way');
+      if (ch.kind !== 'done' && !opts.length) {
+        const miss = (readingConditions(/** @type {any} */ (view), view.you, id, mode) ?? []).find((x) => !x.met);
+        lines.push(`<li class="is-off">${m}${off(miss?.label ?? "Can't play now")}</li>`);
+        continue;
+      }
+      for (const o of opts) { if (typeof o === 'string' && view.board[o]) could.add(o); else if (o && typeof o === 'object' && 'location' in o) could.add(String(o.location)); }
+      const pays = mode === 'faction' ? (sf ? [sf] : []) : (locationPayers(id) ?? []);
+      lines.push(`<li>${m}<span class="frame-n" title="Targets now">×${ch.kind === 'done' ? 1 : opts.length}</span><span class="frame-pays">${pays.map(pay).join('') || '<span class="frame-miss">no sway to pay</span>'}</span></li>`);
+    }
+  } else if (c.action && c.layout?.uses) {
+    const open = usesOf(id) ?? [];
+    for (const u of c.layout.uses) lines.push(`<li class="${open.includes(u.id) ? '' : 'is-off'}">${mark(NOUNS[u.mark]?.svg ?? '', u.text)}${open.includes(u.id) ? '<span class="frame-ok">✓</span>' : off("can't play now")}</li>`);
+  }
+  const now = view.printed?.[id] ?? c.sway ?? 0;
+  if (sf) lines.push(`<li class="frame-spend">${mark(suitedMark('standing', c.suit ?? ''), 'Spend for sway')}<b>+${now}</b><span class="frame-arrow">→</span>${tokenHtml(sf, 1)}${cubeHtml(colourOf(view.you), 9)}<span>${me[sf] ?? 0} → <b>${(me[sf] ?? 0) + Number(now)}</b></span></li>`);
+  else if (now > 0) lines.push(`<li class="frame-spend">${mark(NOUNS.standing?.svg ?? '', 'Spend for sway')}<b>+${now}</b><span class="frame-arrow">→</span><span class="frame-miss">any one faction</span></li>`);
+  el.innerHTML = `<h4>${esc(c.name)}</h4><ul>${lines.join('')}</ul>`;
+  for (const l of could) document.querySelector(`#board .board-tile[data-tile="${CSS.escape(l)}"]`)?.classList.add('is-could');
+}
+
+/** Per view: each suited card's location payers (worked out once a view). @type {WeakMap<object, Map<string, string[]>>} */
+const payersMemo = new WeakMap();
+/**
+ * The factions a suited card's location reading could spend your sway with now (designer, 2026-12-20): every faction
+ * one of its legal targets charges, from the rules' own preview of each. @param {string} id @returns {string[] | undefined}
+ */
+function locationPayers(id) {
+  const view = ui.view;
+  const c = cardById(id);
+  if (!view || !c.suit || !c.action) return undefined;
+  let memo = payersMemo.get(view);
+  if (!memo) { memo = new Map(); payersMemo.set(view, memo); }
+  const known = memo.get(id);
+  if (known) return known;
+  const pays = new Set();
+  const mine = view.players[view.you].standing;
+  try {
+    for (const t of listTargets(/** @type {any} */ (view), view.you, id, 120).targets) {
+      if (t.mode !== 'location') continue;
+      const after = previewTarget(view, view.you, id, t).players[view.you].standing;
+      for (const f of view.factions) if ((after[f] ?? 0) < (mine[f] ?? 0)) pays.add(f);
+    }
+  } catch { /* a card the preview can't take: no list */ }
+  const out = view.factions.filter((f) => pays.has(f));
+  memo.set(id, out);
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // The bottom bar (2026-10-06): one slim bar along the bottom with your
@@ -1166,10 +1268,7 @@ function renderTargeting(cardId) {
     handAction('target-none', { primary: dead, tip: 'Play it for no effect' });
     handAction('back', { tip: ui.undo.length ? 'Undo the last pick' : 'Put the card down' });
   }
-  // A reading with nothing to target says what it needs, on the card.
-  // Only while the way to play it is still being chosen: once one is chosen, the other's list would read as this one's.
-  const why = t.mode ? {} : Object.fromEntries(empty.map((m) => [m, readingConditions(/** @type {any} */ (view), view.you, cardId, m)]).filter(([, c]) => c));
-  toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit && empty.length < 2, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty, why } : { dim: true })), false);
+  toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit && empty.length < 2, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty } : { dim: true })), false);
 }
 
 function renderNight() {
@@ -1306,6 +1405,8 @@ function render() {
   const fk = focus ? `${focus.card}|${JSON.stringify(focus.target)}` : '';
   if (fk !== hintFocusAsked) { hintFocusAsked = fk; requestHint(); }
   leadOn();
+  // The frame: the picked card while its way is chosen, else the card under the pointer.
+  cardFrame(ui.choosing ? (currentChoice()?.kind === 'mode' ? ui.choosing : null) : /** @type {HTMLElement | null} */ (document.querySelector?.('#hand .card.is-active'))?.dataset.card ?? null);
 }
 
 // ---------------------------------------------------------------------------
@@ -2042,14 +2143,28 @@ function onPreview(event) {
   const el = event.target instanceof HTMLElement ? /** @type {HTMLElement | null} */ (event.target.closest('#board [data-action^="pick-"], #factions [data-action^="pick-"]')) : null;
   if (el === ui.previewing) return;
   ui.previewing = el;
-  for (const box of document.querySelectorAll('#board .hex-preview')) box.innerHTML = '';
+  for (const box of document.querySelectorAll('#board .hex-preview, #factions .row-preview')) box.innerHTML = '';
   const view = ui.view;
   if (!el || !view || !ui.choosing) return;
   const t = structuredClone(ui.target);
   if (!applyPick(t, el.dataset.action ?? '', el)) return;
-  const done = finish(t);
-  if (checkTarget(/** @type {any} */ (view), view.you, cardById(ui.choosing), done)) return;
-  const after = previewTarget(view, view.you, ui.choosing, done).board;
+  // A pick that leaves choices open previews one likely completion (designer, 2026-12-20): the first legal finished
+  // target that agrees with every pick so far, so its cost and effect show before the last questions are answered.
+  let done = finish(t);
+  if (checkTarget(/** @type {any} */ (view), view.you, cardById(ui.choosing), done)) {
+    const likely = completionOf(view, ui.choosing, done);
+    if (!likely) return;
+    done = likely;
+  }
+  const preview = previewTarget(view, view.you, ui.choosing, done);
+  // What it costs, where your sway lives (designer, 2026-12-20): each paying faction's row says what leaves it and what's left.
+  const had = view.players[view.you].standing, left = preview.players[view.you].standing;
+  for (const f of view.factions) {
+    const spent = (had[f] ?? 0) - (left[f] ?? 0);
+    const box = document.querySelector(`#factions .faction-row[data-faction="${CSS.escape(f)}"] .row-preview`);
+    if (spent && box) box.innerHTML = `<span class="preview-chip ${spent > 0 ? 'is-down' : 'is-up'}">${cubeHtml(colourOf(view.you), 8)}${spent > 0 ? '−' : '+'}${Math.abs(spent)}</span><span class="row-preview-left">${had[f] ?? 0} → <b>${left[f] ?? 0}</b> left</span>`;
+  }
+  const after = preview.board;
   const now = view.board;
   for (const [loc, place] of Object.entries(after)) {
     const was = now[loc];
@@ -2271,7 +2386,7 @@ function watchHand() {
     const card = over ? over.closest('#hand .card') : null;
     const onCard = !!card;
     // The raised card keeps its place until another card is touched or the pointer leaves the hand.
-    const activate = (/** @type {Element | null} */ c) => cards.forEach((x) => x.classList.toggle('is-active', x === c));
+    const activate = (/** @type {Element | null} */ c) => { cards.forEach((x) => x.classList.toggle('is-active', x === c)); cardFrame(c instanceof HTMLElement ? c.dataset.card ?? null : null); };
     if (card) activate(card);
     if (!hand.classList.contains('is-hovering')) {
       if (onCard) hand.classList.add('is-hovering');
@@ -2294,6 +2409,7 @@ function watchHand() {
     if (!hand?.classList.contains('is-hovering') || (event.target instanceof Element && event.target.closest('#hand .card'))) return;
     hand.classList.remove('is-hovering');
     hand.querySelectorAll('.card').forEach((x) => x.classList.remove('is-active'));
+    cardFrame(null);
   });
   document.addEventListener('pointermove', (event) => {
     at = { x: event.clientX, y: event.clientY };

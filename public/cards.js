@@ -24,7 +24,7 @@ export function suitIcon(archetype, scale = 2) {
 const fname = (f) => factionById(f).name;
 
 /**
- * @typedef {{ mode?: '' | 'act' | 'keep', ticked?: boolean, sway?: boolean, back?: boolean, dim?: boolean, selected?: boolean, next?: boolean, raise?: boolean, reading?: string, use?: string, uses?: string[], canUse?: string[], empty?: string[], why?: Partial<Record<'location' | 'faction', { label: string, met: boolean }[]>>, view?: PlayerView | null, extra?: string }} CardOptions
+ * @typedef {{ mode?: '' | 'act' | 'keep', ticked?: boolean, sway?: boolean, back?: boolean, dim?: boolean, selected?: boolean, next?: boolean, raise?: boolean, reading?: string, use?: string, uses?: string[], canUse?: string[], empty?: string[], view?: PlayerView | null, extra?: string }} CardOptions
  */
 
 /** The uses' names on a card, and their short tags. */
@@ -73,9 +73,7 @@ export function cardHtml(id, o = {}) {
   const live = !!o.sway;
   // What each reading targets, under the effect; once one is chosen the other fades.
   const r = 'readings' in c ? c.readings : undefined;
-  // A reading that can't be played lists what it needs, met (✓) or not (✗) (designer, 2026-10-28).
-  const why = (/** @type {'location' | 'faction'} */ m) => o.why?.[m]?.length ? `<ul class="card-why"><li class="card-why-head">Can't play this way now:</li>${(o.why[m] ?? []).map((x) => `<li class="${x.met ? 'is-met' : 'is-unmet'}">${x.met ? '✓' : '✗'} ${esc(x.label)}</li>`).join('')}</ul>` : '';
-  const reading = (/** @type {'location' | 'faction'} */ m, /** @type {string} */ label, /** @type {string} */ text) => `<div class="card-reading${o.reading ? (o.reading === m ? ' is-on' : ' is-off') : ''}"><dt>${label}</dt><dd>${esc(text)}${why(m)}</dd></div>`;
+  const reading = (/** @type {'location' | 'faction'} */ m, /** @type {string} */ label, /** @type {string} */ text) => `<div class="card-reading${o.reading ? (o.reading === m ? ' is-on' : ' is-off') : ''}"><dt>${label}</dt><dd>${esc(text)}</dd></div>`;
   const readings = r ? `<dl class="card-readings small">${reading('location', 'LOC', r.location)}${reading('faction', 'FAC', `${r.faction}${sf ? ` (${fname(sf)})` : ''}`)}</dl>` : '';
   // A card with uses (Choose one. Standing: … Sway: …) reads as a list, one row per use, not a paragraph
   // (designer, 2026-10-29: glanceable); the chosen use stays lit. Presentation only: the words are the card's.
@@ -92,7 +90,7 @@ export function cardHtml(id, o = {}) {
     </div>` : '';
   const classes = ['card', `card-suit-${c.suit ?? 'none'}`, o.ticked ? 'card-ticked' : '', o.mode ? `card-${o.mode}` : '', o.dim ? 'card-dim' : '', o.selected ? 'card-selected' : '', o.selected && (o.next || o.raise) ? 'card-needs-reading' : ''].filter(Boolean).join(' ');
   const full = `${c.name}. ${c.text}`;
-  if ('layout' in c && c.layout) return laidOut(c, o, { id, classes, full, band, printed, now, sf, live, opt, why, r, suitName: suit?.name ?? '' });
+  if ('layout' in c && c.layout) return laidOut(c, o, { id, classes, full, band, printed, now, sf, live, opt, r, suitName: suit?.name ?? '' });
   // No title tooltip: the card itself shows the text, and a tooltip only covered it (designer, 2026-10-29).
   return `<div class="${classes}" data-card="${esc(id)}" aria-label="${esc(full)}"${o.mode ? ` data-card-mode="${o.mode}"` : ''}>
     <div class="card-band">${band}</div>
@@ -127,10 +125,7 @@ function laidOut(c, o, k) {
     const words = m === 'location' ? (l.loc ?? k.r.location) : (l.fac ?? `${k.r.faction}${k.sf ? ` (${fname(k.sf)})` : ''}`);
     const state = o.reading ? (o.reading === m ? ' is-on' : ' is-off') : '';
     const label = m === 'location' ? 'Location reading' : 'Faction reading';
-    // What a way that can't be played needs sits inside its own row, never between rows (designer, 2026-12-20: a list
-    // under one row read as the next row's).
-    const why = k.live ? k.why(m) : '';
-    const inner = `<b title="${label}">${mark}</b>${why ? `<span class="lay-row-main">${text(words)}${why}</span>` : text(words)}`;
+    const inner = `<b title="${label}">${mark}</b>${text(words)}`;
     const empty = o.empty?.includes(m) ? ' is-empty' : '';
     return k.live
       ? `<button class="lay-row lay-row-ic${state}${o.next ? ' is-next' : ''}${empty}" data-action="set-mode" data-card="${esc(k.id)}" data-mode="${m}" aria-label="${label}">${inner}</button>`
