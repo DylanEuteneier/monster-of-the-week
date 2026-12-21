@@ -697,6 +697,7 @@ const waitStep = (say) => () => {
   if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
   ahead();
   const { target = SEL.hand, title, html } = say?.() ?? { title: 'Your turn', html: '' };
+  hooks.focus(ahead().move); // the move it names, lit on the table click by click
   return { type: 'wait', target, title, html: html + nextSays() };
 };
 
@@ -740,12 +741,6 @@ function draftTip() {
 /** What the board adds, one thing a turn, on the board as it stands. @returns {Step[]} */
 function boardTip() {
   const v = view();
-  const map = /** @type {{ locations: Record<string, { region: string }> }} */ (/** @type {unknown} */ (spec.map));
-  if (once('region')) {
-    const mine = Object.keys(v.board).find((l) => (v.board[l].sway[YOU] ?? 0) > 0) ?? Object.keys(v.board)[0];
-    const region = Object.keys(map.locations).filter((l) => map.locations[l].region === map.locations[mine].region);
-    return [spot(region.map(SEL.hex), 'Locations and regions', `${eq(...region.map(L), op('='), '1 region')}<p>Three neighbours make a region. Each card says how far it reaches: next door, a region, or anywhere. Hover a target to light it all.</p>`)];
-  }
   if (once('control')) {
     const held = Object.keys(v.board).map((loc) => { const n = Object.entries(v.board[loc].tokens).filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]); return { loc, n }; })
       .filter(({ n }) => n.length && (n.length === 1 || n[0][1] > n[1][1])).sort((a, b) => b.n.length - a.n.length || b.n[0][1] - a.n[0][1])[0];
@@ -1291,6 +1286,7 @@ function display(show) {
   const before = R.shown;
   R.shown = show;
   R.waiting = show.type === 'wait';
+  if (show.type !== 'wait') hooks.focus(null); // the focus lasts while the learner's move is awaited
   el.block.hidden = show.type === 'wait' || R.mode === 'play';
   // The hand stays collapsed unless the step is about it (or it's the learner's move).
   if (show.type === 'modal') hooks.hand('tuck');

@@ -116,17 +116,20 @@ const ui = {
   /** a side stack opened by a tap: 'sway', 'score' or null */
   /** @type {string | null} */
   sideOpen: null,
+  /** The tutorial's focus (designer, 2026-12-20): the move its narration names, lit click by click in the tutorial's
+   * gold, apart from hints. @type {Move | null} */
+  focus: null,
   /**
    * Hints (designer, 2026-10-11): a suggested move with its reasons and the
    * rule it uses, everywhere but multiplayer games. The server answers each
-   * request in order (got catches up with asked); the tutorial supplies its own.
+   * request in order (got catches up with asked). Not in the tutorial.
    * mode (designer, 2026-10-11, cycled by the Hints button): off; marks (the
    * card, its way of playing and the locations marked on the table); full
    * (marks and the panel).
    * want: the position (hint key) a hint was asked for; byKey: the last hint the server sent, by its position
-   * @type {{ on: boolean, mode: 'off' | 'marks' | 'full' | 'ask', hint: import('./hints.js').Hint | null, asked: number, got: number, source: (() => import('./hints.js').Hint | null) | null, want: string, byKey: Record<string, import('./hints.js').Hint | null>, lean: number }}
+   * @type {{ on: boolean, mode: 'off' | 'marks' | 'full' | 'ask', hint: import('./hints.js').Hint | null, asked: number, got: number, want: string, byKey: Record<string, import('./hints.js').Hint | null>, lean: number }}
    */
-  hints: { on: false, mode: 'off', hint: null, asked: 0, got: 0, source: null, want: '', byKey: {}, lean: -0.3 },
+  hints: { on: false, mode: 'off', hint: null, asked: 0, got: 0, want: '', byKey: {}, lean: -0.3 },
   /** the move being shown as it animates (another seat's, or your own): the bar says it in its chip */
   /** @type {{ player: string, move: import('./guide.js').SeenMove } | null} */
   acting: null,
@@ -1532,7 +1535,7 @@ async function tellRoundEnd(before, final, fights, s) {
 function hintsAvailable() {
   const view = ui.view;
   if (!view) return false;
-  if (ui.tutorial) return true;
+  if (ui.tutorial) return false; // the tutorial's narration is its one voice (designer, 2026-12-20)
   return view.seating.filter((id) => !ui.bots.includes(id)).length === 1; // hotseat too, when it's one human against bots
 }
 
@@ -1552,11 +1555,6 @@ function requestHint(asked = false) {
   if (ui.hints.mode === 'ask' && !asked) return renderHint();
   if (!myDecision(view)) return renderHint();
   ui.hints.asked++;
-  if (ui.hints.source) {
-    ui.hints.got = ui.hints.asked;
-    ui.hints.hint = ui.hints.source();
-    return renderHint();
-  }
   if (!ui.socket || ui.socket.readyState !== WebSocket.OPEN) return;
   // The hint follows the player's choice (designer, 2026-10-28): the best play overall, or with the chosen card, its
   // reading and what is picked so far. Each has its own key; a hint is shown only for the choice on screen.
@@ -1584,7 +1582,7 @@ const HINT_LABELS = { off: 'Hints: off', marks: 'Hints: marks', full: 'Hints: fu
 function renderHintAim() {
   const aim = document.getElementById('hint-aim');
   if (!aim) return;
-  aim.hidden = !ui.view || !hintsAvailable() || !ui.hints.on || !!ui.hints.source;
+  aim.hidden = !ui.view || !hintsAvailable() || !ui.hints.on;
   const at = Math.max(0, HINT_LEANS.findIndex(([v]) => v === ui.hints.lean));
   const slider = /** @type {HTMLInputElement | null} */ (document.getElementById('hint-lean'));
   if (slider) { slider.value = String(at); slider.style.setProperty('--aim', `${at * 25}%`); }
@@ -1701,40 +1699,43 @@ function placeHint(fresh = false) {
  * a group, a faction, an arrow, or Done), step by step until it plays.
  */
 function markHint() {
-  for (const x of document.querySelectorAll('.is-suggested, .is-hint-next')) x.classList.remove('is-suggested', 'is-hint-next');
+  for (const x of document.querySelectorAll('.is-suggested, .is-hint-next, .is-focus, .is-focus-next')) x.classList.remove('is-suggested', 'is-hint-next', 'is-focus', 'is-focus-next');
   for (const x of document.querySelectorAll('#hand .card[data-hint]')) x.removeAttribute('data-hint');
-  const h = ui.hints.on ? ui.hints.hint : null;
+  const hint = ui.hints.on ? ui.hints.hint : null;
+  // The tutorial's focus follows the same clicks as a hint, in its own gold and with no HINT tabs (designer, 2026-12-20).
+  const h = hint ?? (ui.focus ? { keep: ui.focus.type === 'pick' ? ui.focus.keep : [], tiles: [], move: ui.focus } : null);
   if (!h) return;
+  const ON = hint ? 'is-suggested' : 'is-focus', NEXT = hint ? 'is-hint-next' : 'is-focus-next';
   const q = (/** @type {string} */ sel) => document.querySelector(sel);
   const tile = (/** @type {string} */ l) => q(`#board [data-tile="${CSS.escape(l)}"]`);
-  for (const id of h.keep ?? []) q(`#hand .card[data-card="${CSS.escape(id)}"]`)?.classList.add('is-suggested');
-  for (const l of h.tiles) tile(l)?.querySelector('.hex')?.classList.add('is-suggested');
+  for (const id of h.keep ?? []) q(`#hand .card[data-card="${CSS.escape(id)}"]`)?.classList.add(ON);
+  for (const l of h.tiles) tile(l)?.querySelector('.hex')?.classList.add(ON);
   const m = h.move;
   if (m?.type !== 'play') return;
   const card = q(`#hand .card[data-card="${CSS.escape(m.card)}"]`);
   const mode = m.use === 'sway' ? 'sway' : m.target?.mode;
-  card?.classList.add('is-suggested');
+  card?.classList.add(ON);
   // The tab names the way to play it; the button or row itself is lit too.
-  if (card instanceof HTMLElement) card.dataset.hint = mode === 'sway' ? ' · SWAY' : mode === 'faction' ? ' · FACTION' : mode === 'location' ? ' · LOCATION' : '';
+  if (hint && card instanceof HTMLElement) card.dataset.hint = mode === 'sway' ? ' · SWAY' : mode === 'faction' ? ' · FACTION' : mode === 'location' ? ' · LOCATION' : '';
   if (ui.choosing !== m.card || m.use === 'sway') {
     // The way to play it: its LOC, FAC or +N button; an unsuited card has none, so the card itself is the click.
-    if (mode) card?.querySelector(mode === 'sway' ? '[data-action="sway"]' : `[data-action="set-mode"][data-mode="${mode}"]`)?.classList.add('is-suggested');
-    else card?.classList.add('is-hint-next');
+    if (mode) card?.querySelector(mode === 'sway' ? '[data-action="sway"]' : `[data-action="set-mode"][data-mode="${mode}"]`)?.classList.add(ON);
+    else card?.classList.add(NEXT);
     return;
   }
   // A card played for no effect (nothing to target): its ⊘ button is the click.
-  if (!m.target) { q('[data-action="target-none"]')?.classList.add('is-hint-next'); return; }
+  if (!m.target) { q('[data-action="target-none"]')?.classList.add(NEXT); return; }
   const next = hintNext(m.target);
   if (!next) return;
-  if (next.kind === 'tile') tile(next.location)?.classList.add('is-hint-next');
-  if (next.kind === 'group' && marking(currentChoice())) (ui.payerAt ? q(`#board .token-stack[data-location="${CSS.escape(next.location)}"][data-faction="${CSS.escape(next.faction)}"]`) : tile(next.location))?.classList.add('is-hint-next');
-  else if (next.kind === 'group') q(`#board .token-stack[data-location="${CSS.escape(next.location)}"][data-faction="${CSS.escape(next.faction)}"]`)?.classList.add('is-hint-next');
+  if (next.kind === 'tile') tile(next.location)?.classList.add(NEXT);
+  if (next.kind === 'group' && marking(currentChoice())) (ui.payerAt ? q(`#board .token-stack[data-location="${CSS.escape(next.location)}"][data-faction="${CSS.escape(next.faction)}"]`) : tile(next.location))?.classList.add(NEXT);
+  else if (next.kind === 'group') q(`#board .token-stack[data-location="${CSS.escape(next.location)}"][data-faction="${CSS.escape(next.faction)}"]`)?.classList.add(NEXT);
   if (next.kind === 'faction') {
-    q(`#factions .faction-row[data-faction="${CSS.escape(next.faction)}"]`)?.classList.add('is-hint-next');
-    for (const x of document.querySelectorAll(`#board .token-stack[data-faction="${CSS.escape(next.faction)}"][data-action="pick-faction"]`)) x.classList.add('is-hint-next');
+    q(`#factions .faction-row[data-faction="${CSS.escape(next.faction)}"]`)?.classList.add(NEXT);
+    for (const x of document.querySelectorAll(`#board .token-stack[data-faction="${CSS.escape(next.faction)}"][data-action="pick-faction"]`)) x.classList.add(NEXT);
   }
-  if (next.kind === 'use') for (const x of document.querySelectorAll(`[data-action="pick-use"][data-use="${CSS.escape(next.use)}"]`)) x.classList.add('is-hint-next');
-  if (next.kind === 'skip') q('[data-action="skip"]')?.classList.add('is-hint-next');
+  if (next.kind === 'use') for (const x of document.querySelectorAll(`[data-action="pick-use"][data-use="${CSS.escape(next.use)}"]`)) x.classList.add(NEXT);
+  if (next.kind === 'skip') q('[data-action="skip"]')?.classList.add(NEXT);
 }
 
 /**
@@ -2291,8 +2292,8 @@ const tableHooks = {
   setKeep: (keep) => { ui.keep = keep.slice(); ui.keepFor = ui.view?.me.kept.length ?? -1; renderPhase(); },
   /** Select a card with a finished target (shown as chosen), or put it down. @param {string | null} card @param {import('./rules.js').Target} [target] */
   choose: (card, target = {}) => { ui.choosing = card; ui.target = structuredClone(target); ui.undo = []; render(); },
-  /** Hints on or off, and where they come from (the tutorial's own). @param {boolean} on @param {(() => import('./hints.js').Hint | null)} [source] */
-  hints: (on, source) => { if (source) ui.hints.source = source; setHints(on ? 'full' : 'off'); },
+  /** The tutorial's focus: the move its narration names, lit click by click, or none. @param {Move | null} move */
+  focus: (move) => { ui.focus = move; markHint(); },
 };
 
 function main() {
