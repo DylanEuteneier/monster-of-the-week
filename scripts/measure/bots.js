@@ -130,7 +130,7 @@ export function botReport(games, opt = {}) {
         const rank = (xs) => 1 + xs.filter((x) => x > xs[i]).length;
         rec.rounds.push({
           goalInv: now.goal === 'invaders' ? 1 : 0,
-          pInv: now.pInvaders,
+          pInv: now.pForecast ?? now.pInvaders,
           plays: plays.length,
           uses: Object.fromEntries(['action', 'sway', 'return'].map((u) => [u, plays.filter((p) => p.use === u).length])),
           verbs: plays.filter((p) => p.use === 'action').map((p) => verbOf[p.card] ?? p.card),

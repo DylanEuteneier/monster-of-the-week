@@ -93,10 +93,13 @@ const seatIdx = (s) => Number(s.slice(1)) - 1;
 const measureAt = (g, r) => g.rounds[r - 1]?.seats.map((s) => (g.side === 'invaders' ? sum(winIdx(g).map((i) => s.standing[i] - s.trophies[i])) : Math.min(...s.trophies)));
 /** Did the player in front after round r win? Players tied in front count by share (3 tied, one of them won: ⅓). */
 const inFrontWins = (g, r) => { const m = measureAt(g, r); if (!m) return NaN; const top = Math.max(...m); const tied = m.filter((x) => x === top).length; return g.winners.filter((w) => m[seatIdx(w)] === top).length / tied; };
-const forecasts = (g, r) => g.rounds[r - 1]?.seats.map((s) => s.pInvaders) ?? [];
+/** A seat's chance of the invaders' ending as the bot itself reads it (pForecast, the end-of-round reading its goal
+ *  choice uses); older logs only carry the plain projection (pInvaders). */
+const pRead = (s) => s.pForecast ?? s.pInvaders;
+const forecasts = (g, r) => g.rounds[r - 1]?.seats.map(pRead) ?? [];
 const nonClosing = (gs) => gs.flatMap((g) => g.plays.filter((p) => !p.closed));
 /** Forecast calibration: forecasts binned by tenths, the weighted gap between said and seen. */
-const calibration = (gs) => { const bins = Array.from({ length: 10 }, () => [0, 0]); for (const g of gs) for (const r of g.rounds) for (const s of r.seats) { const b = Math.min(9, Math.floor(s.pInvaders * 10)); bins[b][0] += s.pInvaders - (g.side === 'invaders' ? 1 : 0); bins[b][1]++; } const n = sum(bins.map((b) => b[1])); return sum(bins.map((b) => Math.abs(b[0]))) / n; };
+const calibration = (gs) => { const bins = Array.from({ length: 10 }, () => [0, 0]); for (const g of gs) for (const r of g.rounds) for (const s of r.seats) { const p = pRead(s); const b = Math.min(9, Math.floor(p * 10)); bins[b][0] += p - (g.side === 'invaders' ? 1 : 0); bins[b][1]++; } const n = sum(bins.map((b) => b[1])); return sum(bins.map((b) => Math.abs(b[0]))) / n; };
 /** Brier skill after round r: 1 − Brier / the base rate's Brier. */
 const skill = (gs, r) => { const rate = share(gs, (g) => g.side === 'invaders'); const base = rate * (1 - rate); const b = mean(gs.flatMap((g) => forecasts(g, r).map((p) => (p - (g.side === 'invaders' ? 1 : 0)) ** 2))); return base ? 1 - b / base : NaN; };
 /** The swing diagnosis (logged with swing=1): one entry per turn of play. */

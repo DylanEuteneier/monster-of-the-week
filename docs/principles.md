@@ -68,6 +68,7 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **Cards first, endings later.** While the cards are being worked on, a shift in who wins is noted, not fixed (2026-12-19).
 - **Presence and the ending split are balanced together.** Raising presence pushes the split toward the invaders (1.7, 2026-10-29).
 - **Bots are the instrument, not the target.** Bots play to win, as strongly and as naturally (human-like) as we can make them. Choose bot settings only by play quality, never toward the endings we hope to see; a strong, natural bot that shows bad dynamics is a finding about the game (2026-11-05). Marginally suboptimal, human choices are fine (2026-11-06). Bots may see hidden information in play-outs (2026-10-26).
+- **Herding is fine for now.** When every seat converges on one ending, that's accepted; variety among players comes from the bots' dials (nerve, loyalty, sharpness), not from blurring how well they read the game (2026-12-21).
 - **Remove weak bots** as soon as they measure clearly worse; a weak bot skews every card measurement (2026-10-09).
 - **Data quality over speed**, so bots search as deep as helps. The limit is a live game against bots in the browser getting too slow to play (2026-11-05). No numbers taken from past tests are hard-coded into bot maths where the game itself can supply them.
 

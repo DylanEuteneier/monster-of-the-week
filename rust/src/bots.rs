@@ -661,10 +661,13 @@ fn goal_value(s: &GameState, pid: Pid, goal: Goal, p: &Persona) -> f64 {
 
 /// The chance of the invaders' ending as this seat reads it (end_read), for measuring the
 /// forecast's calibration (the round logs' pForecast).
-pub fn forecast(s: &GameState, pid: Pid) -> f64 {
+pub fn forecast(s: &GameState, pid: Pid, profile: &str) -> f64 {
     let proj = project_fights_cached(s);
     let mut c = chances_after(&proj, pid);
     end_read_into(s, &mut c, &proj);
+    if let Some(p) = persona_of(profile) {
+        judge_mix(s, &mut c, &p);
+    }
     c.p_invaders
 }
 
@@ -840,6 +843,9 @@ fn choose_goal_seen(s: &GameState, pid: Pid, p: &Persona, memory: Option<&mut Bo
     let reach_inv = invaders_reach_by(s, c.projected, c.threshold, push, trend);
     let reach_isl = 1.0 - invaders_reach_by(s, c.projected, c.threshold, -push, trend);
     let settled = c.settled;
+    // jmix: the judge's chance of the invaders' ending (learned from games, so it expects the table to push back
+    // where the hand formula carries the round's tide straight on); the lean still tilts the score below.
+    let (reach_inv, reach_isl) = if on(p.jmix) && crate::judge::weights().is_some() { (c.p_invaders, 1.0 - c.p_invaders) } else { (reach_inv, reach_isl) };
     let mut evidence = reach_inv * c.as_invaders - reach_isl * c.as_island;
     if on(p.judge) {
         if let Some(w) = crate::judge::weights() {
