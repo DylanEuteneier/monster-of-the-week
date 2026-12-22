@@ -41,15 +41,16 @@ export function botReport(games, opt = {}) {
   const leader = (presence) => presence.indexOf(Math.max(...presence));
 
   // Each of a seat's plays, with what it led to that round (needs logs with the plays' mv and the fights' colours):
-  // standing and trophies it took directly; trophies (by faction) and standing from the fights where it had placed
+  // standing and trophies it took directly; trophies (by faction) from the fights where it had placed
   // sway, shared over the seat's plays that added sway there since that location's last fight; and the nightfall tokens
   // its sway brought, shared the same way. Credit by outcome, not intent.
   function effortOf(g, i) {
     const name = Object.keys(g.seats)[i];
     if (!g.plays.length || g.plays[0].mv === undefined || !g.fightLog.every((f) => f.took)) return null;
-    // A play that closes the round counts its fights' trophies and standing too: those are credited by sway below.
+    // A play that closes the round counts its fights' trophies too: those are credited by sway below. Fights pay no
+    // standing (D55).
     const fightsAt = (mv) => g.fightLog.filter((f) => f.mv === mv);
-    const direct = (p, key, fk) => p[key].map((x, f) => Math.max(0, x - sum(fightsAt(p.mv).map((F) => (fk === 'took' ? F.took[i][f] : F.winner === f ? F.gotStanding?.[i] ?? 0 : 0)))));
+    const direct = (p, key, fk) => p[key].map((x, f) => Math.max(0, x - (fk === 'took' ? sum(fightsAt(p.mv).map((F) => F.took[i][f])) : 0)));
     const mine = g.plays.filter((p) => p.seat === name).map((p) => ({ r: p.r, mv: p.mv, use: p.use, troph: direct(p, 'dTrophies', 'took'), stand: direct(p, 'dStanding', 'standing'), grew: 0, card: p.card }));
     const byMv = new Map(mine.map((m) => [m.mv, m]));
     // Sway placed before play (the opening placement) isn't in the sway log: what it earned goes to its own bucket.
@@ -75,7 +76,7 @@ export function botReport(games, opt = {}) {
     for (const e of events) {
       if (e.k === 'sway') { if (!pending.has(e.loc)) pending.set(e.loc, []); pending.get(e.loc).push(e); continue; }
       if (e.k === 'night') { share(e.loc, e.nt.sway[i], (m, w) => (m.grew += w * e.nt.n)); continue; }
-      if (e.f.sway[i] > 0) share(e.loc, e.f.sway[i], (m, w) => { e.f.took[i].forEach((t, f) => (m.troph[f] += w * t)); if (e.f.winner >= 0) m.stand[e.f.winner] += w * (e.f.gotStanding?.[i] ?? 0); });
+      if (e.f.sway[i] > 0) share(e.loc, e.f.sway[i], (m, w) => e.f.took[i].forEach((t, f) => (m.troph[f] += w * t)));
       if (!(e.f.left?.[i] > 0)) pending.delete(e.loc);
     }
     // The seat's fewest-held colours at each round's start (what island scoring counts).

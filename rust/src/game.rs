@@ -317,11 +317,10 @@ pub struct FightRec {
     /// Each seat's sway left at the location after the fight (AF3: all but first claim's; none when scorched).
     pub left: [i32; 5],
     /// Each pile's faction (with piles), the winning faction (-1 when scorched), each seat's trophies taken by faction
-    /// (piles and Study the Bodies), and the standing first claim took in the winner (measuring aids, bot-focus).
+    /// (piles and Study the Bodies) (measuring aids, bot-focus).
     pub colours: Vec<i32>,
     pub winner: i32,
     pub took: [[i32; 5]; 5],
-    pub standing: [i32; 5],
 }
 
 /// One nightfall arrival (a measuring aid, `motw tournament`, designer 2026-11-04): the round, the location, the
@@ -410,7 +409,8 @@ fn close_round(s: &mut GameState) {
     log_line(s, |_| format!("Round's vote: presence {total} is {} {bar}: {}. Invaders {a}, island {b}.", if over { "more than" } else { "not more than" }, if over { "the invaders" } else { "the island" }));
     // The last round's monsters don't grow (D41; designer, 2026-10-31): the game ends after its fights.
     let last = s.round >= s.options.rounds;
-    if s.options.night_choose && !last {
+    // Standing from the board (D55): each player owed some chooses how much to take, from their own supply.
+    if !last {
         let owed = owed_standing(s);
         for (p, o) in owed.iter().enumerate() {
             if o.iter().sum::<i32>() > 0 && s.players[p].supply <= 0 {
@@ -423,9 +423,6 @@ fn close_round(s: &mut GameState) {
             log_line(s, |_| "Nightfall: each player chooses the standing they take from the board.".to_string());
             return;
         }
-    }
-    if s.options.night_standing && !last {
-        night_standing(s);
     }
     finish_night(s, &fought, last);
 }
@@ -450,31 +447,8 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
     end_round(s);
 }
 
-/// Standing from the board (variant nightStanding; designer's seed, 2026-12-21: earned, continual, an economy to use
-/// next round): after the fights, before nightfall's tokens, each player's sway on a location holding a faction earns
-/// 1 standing with that faction per sway. The sway stays where it is. Taken from the player's supply while it lasts;
-/// the supply doesn't limit it (designer, 2026-12-21: "not limit supply for now").
-fn night_standing(s: &mut GameState) {
-    let owed = owed_standing(s);
-    let mut total = 0;
-    for (p, o) in owed.iter().enumerate() {
-        if o.iter().sum::<i32>() == 0 {
-            continue;
-        }
-        note_earn(s, p as Pid, *o, *o);
-        for f in 0..5 {
-            s.players[p].standing[f] += o[f];
-            s.players[p].supply -= o[f].min(s.players[p].supply.max(0));
-            total += o[f];
-        }
-    }
-    if total > 0 {
-        log_line(s, |_| format!("Nightfall: sway on the board earns {total} standing."));
-    }
-}
-
 /// The standing each seat is owed from the board at nightfall, by faction slot: 1 for each of its sway on an unscorched
-/// location holding a faction (nightStanding).
+/// location holding a faction (D55).
 pub fn owed_standing(s: &GameState) -> Vec<[i32; 5]> {
     let mut owed = vec![[0; 5]; s.players.len()];
     for b in &s.board {
@@ -493,7 +467,7 @@ fn can_earn(s: &GameState, owed: &[[i32; 5]], p: usize) -> bool {
     owed[p].iter().sum::<i32>() > 0 && s.players[p].supply > 0
 }
 
-/// A player takes standing at nightfall (nightStanding = choose), from their own supply; the next player owed some
+/// A player takes standing at nightfall (D55), from their own supply; the next player owed some
 /// chooses, and once none is left the round's close goes on.
 fn earn(s: &mut GameState, pid: Pid, take: &[i32; 5]) {
     let me = pid as usize;
@@ -694,7 +668,7 @@ fn fight(s: &mut GameState, loc: Loc, joined: Option<Loc>) {
         s.board[li].scorched = true;
         if !s.quiet {
             let lost: i32 = s.board[li].tokens.iter().map(|e| e.1).sum::<i32>();
-            FIGHT_LOG.with(|f| f.borrow_mut().push(FightRec { round: s.round, loc, sway: sway0, piles: vec![], scorched: lost.max(0), supply: supply0, hand: hand0, mv: 0, left: [0; 5], colours: vec![], winner: -1, took: [[0; 5]; 5], standing: [0; 5] }));
+            FIGHT_LOG.with(|f| f.borrow_mut().push(FightRec { round: s.round, loc, sway: sway0, piles: vec![], scorched: lost.max(0), supply: supply0, hand: hand0, mv: 0, left: [0; 5], colours: vec![], winner: -1, took: [[0; 5]; 5] }));
         }
         let all = if sides.len() > 2 { "Every side is" } else { "Both sides are" };
         log_line(s, |_| { let name = fight_name(loc, other); format!("  {name}: a true tie. {all} wiped out and {name} is scorched.") });
@@ -780,17 +754,12 @@ fn fight(s: &mut GameState, loc: Loc, joined: Option<Loc>) {
         }
     }
     if !s.quiet {
-        FIGHT_LOG.with(|f| f.borrow_mut().push(FightRec { round: s.round, loc, sway: sway0, piles: taken, scorched: 0, supply: supply0, hand: hand0, mv: 0, left: [0; 5], colours, winner: winner as i32, took: std::array::from_fn(|p| s.players.get(p).map_or([0; 5], |x| std::array::from_fn(|f| x.trophies[f] - trophies0[p][f]))), standing: [0; 5] }));
+        FIGHT_LOG.with(|f| f.borrow_mut().push(FightRec { round: s.round, loc, sway: sway0, piles: taken, scorched: 0, supply: supply0, hand: hand0, mv: 0, left: [0; 5], colours, winner: winner as i32, took: std::array::from_fn(|p| s.players.get(p).map_or([0; 5], |x| std::array::from_fn(|f| x.trophies[f] - trophies0[p][f]))) }));
     }
-    // Sway after the fight (AF3 adjusted, AS1).
+    // Sway after the fight (AF3, D55; AS1): first claim's sway all goes back to their supply.
     if let Some(first) = places.first().copied().flatten() {
         let n = s.board[li].sway.get(first);
-        let half = if s.options.fight_sway_supply { 0 } else { n.div_euclid(2) };
-        s.players[first as usize].standing[winner as usize] += half;
-        if !s.quiet {
-            FIGHT_LOG.with(|f| if let Some(r) = f.borrow_mut().last_mut() { if r.loc == loc { r.standing[first as usize] = half; } });
-        }
-        s.players[first as usize].supply += n - half;
+        s.players[first as usize].supply += n;
         s.board[li].sway.remove(first);
     }
     for p in tied_first {

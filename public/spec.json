@@ -1203,27 +1203,6 @@
       ]
     },
     {
-      "id": "nightStanding",
-      "label": "Standing from the board",
-      "description": "Designer's seed (2026-12-21): standing keeps growing, earned, as an economy to use next round. After each round's fights (not the last round's), each of your sway on a location holding a faction earns 1 standing with that faction; the sway stays. off: none; on: all of it, from your supply while it lasts, unlimited; choose (D55, the rule): take as many as you want, paid only from your own supply.",
-      "default": "choose",
-      "choices": [
-        { "id": "off", "label": "Off", "description": "No standing from the board." },
-        { "id": "on", "label": "On", "description": "Each sway on a location holding a faction after the fights earns 1 standing with it." },
-        { "id": "choose", "label": "Chosen, from your supply", "description": "Designer's seed (2026-12-21): the same standing, a hard limit and a choice. Each player takes as much of it as they want, cube by cube, paid only from their own supply; nothing is made beyond it. Standing taken stays until an action changes it." }
-      ]
-    },
-    {
-      "id": "fightSway",
-      "label": "Fight winner's sway",
-      "description": "Where first claim's sway goes when it leaves a fight's location (AF3). Designer's seed (2026-12-21): all of it back to the player's supply, so fights pay trophies and the board pays standing (D55, the rule). half: the first draft's half to standing with the winners.",
-      "default": "supply",
-      "choices": [
-        { "id": "half", "label": "Half to standing", "description": "Half of it, rounded down, becomes standing with the faction that won the fight; the rest goes back to the player's supply (AF3, first draft)." },
-        { "id": "supply", "label": "All to supply", "description": "All of it goes back to the player's own supply; none becomes standing." }
-      ]
-    },
-    {
       "id": "cardSway",
       "label": "Extra card sway",
       "description": "Designer (2026-10-29): bump up sway values, to make more card actions payable (the game feel tuning, 1.7). Added to every suited card's sway: a strike's and shift's printed sway, and a signature's hand size (designer, 2026-11-01: signatures get it too); unsuited cards have none. The amount is being measured. Designer (2026-10-29): stays as a switch at +0.",

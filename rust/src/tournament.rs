@@ -57,7 +57,7 @@ pub struct Game {
     pub pre_fights: Vec<(i32, Vec<[i32; 5]>, Vec<[i32; 5]>)>,
     /// Every nightfall arrival, with the sway that brought it.
     pub night_log: Vec<crate::game::NightRec>,
-    /// Standing from the board at each nightfall (nightStanding).
+    /// Standing from the board at each nightfall (D55).
     pub earn_log: Vec<crate::game::EarnRec>,
     /// Every change of a seat's sway at a location during play: (move, round, location, mover, sway before, after).
     pub sway_log: Vec<SwayChange>,

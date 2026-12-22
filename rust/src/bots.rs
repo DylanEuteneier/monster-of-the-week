@@ -1605,7 +1605,7 @@ fn best_plays(s: &GameState, pid: Pid, ci: CardIx, rng: Rng, ev: &dyn Fn(&GameSt
 }
 
 /// Night Terrors' nightfall: every choice at one mark.
-/// The standing a bot weighs taking at nightfall (nightStanding = choose): for every set of the factions it is owed
+/// The standing a bot weighs taking at nightfall (D55): for every set of the factions it is owed
 /// standing with, all of it with those, up to its supply (the factions with the most monsters on the island filled
 /// first), and nothing at all.
 fn earn_moves(s: &GameState, pid: Pid) -> Vec<Move> {

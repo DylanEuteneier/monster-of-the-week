@@ -62,7 +62,7 @@ const ui = {
   /** Night Terrors' nightfall (Nocturnal signature): the flight being chosen at the current mark */
   /** @type {{ faction?: string, to?: string }} */
   flee: {},
-  /** Standing from the board at nightfall (nightStanding = choose): how much to take with each faction */
+  /** Standing from the board at nightfall (D55): how much to take with each faction */
   /** @type {Record<string, number> | null} */
   earn: null,
   /** an unsuited card being spent for sway: the faction is picked next (D45) */
@@ -1260,7 +1260,7 @@ function renderTargeting(cardId) {
 }
 
 /**
- * Standing from the board (nightStanding = choose): one row of counts per faction you're owed standing with, from 0 to
+ * Standing from the board (D55): one row of counts per faction you're owed standing with, from 0 to
  * what you're owed, never past your supply; it starts at all of it, the factions in order, as far as the cubes go.
  * @param {PlayerView} view
  */

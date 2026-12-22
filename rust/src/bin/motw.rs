@@ -238,7 +238,7 @@ fn tournament(args: &[String]) {
                 "positions": x.positions,
                 "preFights": x.pre_fights.iter().map(|(r, g, w)| serde_json::json!({ "r": r, "tokens": g, "sway": w.iter().map(|v| &v[..x.seats.len()]).collect::<Vec<_>>() })).collect::<Vec<_>>(),
                 "fightLog": x.fight_log.iter().map(|f| serde_json::json!({
-                    "r": f.round, "loc": f.loc, "sway": &f.sway[..x.seats.len()], "piles": f.piles.iter().map(|p| serde_json::json!([p.0, p.1])).collect::<Vec<_>>(), "wiped": f.scorched, "colours": &f.colours, "winner": f.winner, "took": f.took[..x.seats.len()].iter().map(|t| t.to_vec()).collect::<Vec<_>>(), "gotStanding": &f.standing[..x.seats.len()],
+                    "r": f.round, "loc": f.loc, "sway": &f.sway[..x.seats.len()], "piles": f.piles.iter().map(|p| serde_json::json!([p.0, p.1])).collect::<Vec<_>>(), "wiped": f.scorched, "colours": &f.colours, "winner": f.winner, "took": f.took[..x.seats.len()].iter().map(|t| t.to_vec()).collect::<Vec<_>>(),
                     "supply": &f.supply[..x.seats.len()], "hand": &f.hand[..x.seats.len()], "mv": f.mv, "left": &f.left[..x.seats.len()],
                 })).collect::<Vec<_>>(),
                 "earnLog": x.earn_log.iter().map(|e| serde_json::json!({ "r": e.round, "seat": e.seat, "owed": e.owed, "took": e.took, "supply": e.supply })).collect::<Vec<_>>(),

@@ -91,7 +91,7 @@ export { spec };
  * @property {boolean} opened      the first player has opened with their marked card
  * @property {{ pid: string, card: string, use: string }[]} roundPlays  this round's plays, in order (Steal Their Playbook, unsuited, 2026-10-24)
  * @property {{ player: string, left: string[] } | null} [night]  Night Terrors (◐ signature): nightfall, before the fights; the player's marks still to decide
- * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]  nightStanding = choose (designer's seed, 2026-12-21): after the fights, the standing each player is owed from the board, and who chooses now
+ * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]  D55 (designer, 2026-12-22; seed of 2026-12-21): after the fights, the standing each player is owed from the board, and who chooses now
  * @property {{ invaders: number, island: number }} votes  rounds as votes (D51): the votes cast so far
  * @property {RoundLog[]} log
  * @property {{ side: 'island' | 'invaders', factions: string[], players: string[], scores: Record<string, number>, placings?: string[] } | null} result

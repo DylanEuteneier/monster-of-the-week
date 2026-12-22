@@ -509,7 +509,7 @@ pub fn game_of(s: &GameState) -> Value {
     if !v["votes"].is_null() {
         lean["votes"] = v["votes"].clone();
     }
-    // Only while a nightfall's standing is being chosen (nightStanding = choose).
+    // Only while a nightfall's standing is being chosen (D55).
     if !v["earn"].is_null() {
         lean["earn"] = v["earn"].clone();
     }
