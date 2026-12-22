@@ -1072,6 +1072,11 @@
           "description": ""
         },
         {
+          "id": "22",
+          "label": "22",
+          "description": ""
+        },
+        {
           "id": "25",
           "label": "25",
           "description": ""
@@ -1079,11 +1084,21 @@
         {
           "id": "26",
           "label": "26",
-          "description": "Designer (2026-12-21): to test with the hard limit on standing from the board (nightStanding = choose)."
+          "description": ""
+        },
+        {
+          "id": "28",
+          "label": "28",
+          "description": ""
         },
         {
           "id": "30",
           "label": "30",
+          "description": ""
+        },
+        {
+          "id": "34",
+          "label": "34",
           "description": ""
         }
       ]
