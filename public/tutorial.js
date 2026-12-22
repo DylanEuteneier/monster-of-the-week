@@ -65,11 +65,13 @@ const R = {
   table: newTable(),
   /** @type {Step[]} */
   queue: [],
-  /** @type {{ table: import('./tutorial-game.js').Table, queue: Step[], taught: Record<string, boolean>, chapter: string }[]} */
+  /** @type {{ table: import('./tutorial-game.js').Table, queue: Step[], taught: Record<string, boolean>, chapter: string, night: { round: number, before: GameState } | null }[]} */
   history: [],
   /** @type {Record<string, boolean>} things explained once, the first time they happen */
   taught: {},
   chapter: '',
+  /** @type {{ round: number, before: GameState } | null} the board after a round's fights, kept while players take standing from it, so nightfall is told once they have (D55) */
+  night: null,
   /** guided: Next by hand, the learner's moves played for them; play: runs itself, the learner moves */
   mode: /** @type {'guided' | 'play'} */ ('guided'),
   paused: false,
@@ -81,7 +83,7 @@ const R = {
   shown: null,
 };
 
-const snapshot = () => ({ table: copyTable(R.table), queue: R.queue.slice(), taught: { ...R.taught }, chapter: R.chapter });
+const snapshot = () => ({ table: copyTable(R.table), queue: R.queue.slice(), taught: { ...R.taught }, chapter: R.chapter, night: R.night && { round: R.night.round, before: clone(R.night.before) } });
 
 // ---------------------------------------------------------------------------
 // Words
@@ -583,7 +585,7 @@ function chapterRound() {
   return [
     chapter('Round 1'),
     modal('Now a real round', `<div class="tut-hand">${st.players[YOU].batch.map((id) => miniCard(id)).join('')}</div>
-      <ol class="tut-list"><li><b>Draft</b> ${hand} cards: keep one, pass the rest.</li><li><b>Play</b> every card, one a turn.</li><li><b>Resolve:</b> ${CLASH} fights, the vote, nightfall.</li></ol>`),
+      <ol class="tut-list"><li><b>Draft</b> ${hand} cards: keep one, pass the rest.</li><li><b>Play</b> every card, one a turn.</li><li><b>Resolve:</b> ${CLASH} fights, the vote, standing from the board, nightfall.</li></ol>`),
     spot([`${SEL.faction(faction)}`, ...ground_.map(SEL.hex)], 'Where you start', `${eq(cubes(YOU, v.players[YOU].standing[faction]), op('→'), tokenHtml(faction, 1))}<p>${v.players[YOU].standing[faction]} sway with the ${F(faction)}, ${v.players[YOU].standing[other]} with each other faction, and ${v.board[ground_[0]]?.sway[YOU] ?? 0} on each ${suitIcon(arch.id)} location.</p>`),
   ];
 }
@@ -603,7 +605,7 @@ export async function lessonsShown(stub) {
 const finePrint = () => more('The fine print', `<ul class="tut-list small">
   <li><b>Tied for most sway:</b> a group on its own archetype's ground wins the tie; otherwise nobody tied collects.</li>
   <li><b>Only one bidder:</b> they take both piles. <b>None:</b> the dead go back to their supplies.</li>
-  <li><b>After a fight:</b> half of the top bidder's sway, rounded down, joins their sway with the winners; the rest goes home. Everyone else's stays.</li>
+  <li><b>After a fight:</b> the top bidder's sway all goes home, to their supply. Everyone else's stays.</li>
   <li><b>Equal groups:</b> the one on its own ground wins. If neither is, both are wiped out, nobody collects, and the location is gone.</li>
   <li><b>Tied factions at the end:</b> the one controlling more locations wins.</li>
   <li><b>Tied players:</b> on sets, compare the next-fewest colour; on sway, fewest trophies of the winner, then affinity.</li></ul>`);
@@ -628,6 +630,7 @@ function kindOf(move) {
 /** The driver: decides what comes next from the game itself. @type {Step} */
 function drive() {
   const s = R.table.state;
+  if (R.night && s.phase !== 'night') { const n = R.night; R.night = null; next(nightfallStep(n), drive); return null; }
   if (s.phase === 'ended') { next(...endSteps()); return null; }
   if (s.round === 2 && !R.taught.roundOneDone) {
     R.taught.roundOneDone = true;
@@ -653,7 +656,8 @@ function drive() {
   if (actor === YOU) {
     // The learner moves on the table, the narration naming a good move (designer, 2026-10-11 and 2026-12-20); the controls explained the first time.
     if (hooks.ui.note) { hooks.ui.note = null; hooks.render(); }
-    if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(waitStep(boardTip), drive);
+    if (s.phase === 'night' && s.earn) next(waitStep(earnTip), drive);
+    else if (R.mode === 'guided' && !R.taught.yourTurn) { R.taught.yourTurn = true; next(waitStep(yourTurn), drive); } else next(waitStep(boardTip), drive);
     return null;
   }
   if (R.mode === 'guided') {
@@ -749,6 +753,11 @@ function boardTip() {
   return null;
 }
 
+/** The learner's choice of standing from the board (D55): what they're owed, and the control. */
+function earnTip() {
+  return { target: SEL.factions, title: 'Take your standing', html: '<p>Pick how many to take with each faction, then Take. Cubes you leave stay in your supply, to spend later.</p>' };
+}
+
 /** The learner's first turn in the play phase: the controls. */
 function yourTurn() {
   return { title: 'Your turn', html: `${eq(chip('location'), chip('faction'), chip('sway'))}<p>Click the row on a card that says what to do, then a lit target. Or click its sway button.</p>` };
@@ -813,6 +822,13 @@ function narrate(pid, move, a, b) {
     const body = (pid === YOU && R.taught.yourTurn) ? '' : `<div class="tut-card">${cardHtml(c.id, { view: playerView(b, YOU) })}</div><p>${esc(what.replace(/\.$/, ''))}${ch.locs.length || !said || /no effect/.test(what) || b.factions.some((f) => b.players[pid].standing[f] !== a.players[pid].standing[f]) ? '' : ': no effect'}.</p>`;
     return { type: 'spot', target: ch.locs.length ? ch.locs.map(SEL.hex) : SEL.seat(pid), title: `${who(pid)} ${verb(pid, 'plays')} ${esc(c.name)}`,
       html: `${body}${teach}` || '<p>Done: see the board.</p>', auto: pid !== YOU && !teach, dwell: 3200 };
+  }
+  if (move.type === 'earn') {
+    // Standing from the board (D55): what was taken, with each faction.
+    const took = b.factions.map((f) => [f, b.players[pid].standing[f] - a.players[pid].standing[f]]).filter(([, n]) => Number(n) > 0);
+    const n = took.reduce((t, [, k]) => t + Number(k), 0);
+    return { type: 'spot', target: took.length ? took.map(([f]) => SEL.faction(String(f))) : SEL.seat(pid), title: `${who(pid)} ${verb(pid, 'takes', 'take')} ${n ? plural(n, 'standing') : 'no standing'}`,
+      html: took.length ? eq(cubes(pid, n), op('→'), ...took.map(([f, k]) => `${tokenHtml(String(f), 1)}<b>+${k}</b>`)) : '<p>Keeping the cubes for later.</p>', auto: pid !== YOU };
   }
   return { type: 'spot', target: SEL.bar, title: who(pid), html: '' };
 }
@@ -917,20 +933,42 @@ function resolveSteps(pid, move, style) {
   steps.push(() => {
     play(R.table, pid, move);
     const post = R.table.state;
-    // Nightfall on the round that just ended (the new round's deal is shown next); none after the last round (D41).
-    const shown = { ...clone(end), board: clone(post.board), supply: { ...post.supply } };
-    hooks.ui.note = 'Resolve: nightfall';
-    const grew = Object.keys(post.board).filter((l) => post.factions.some((f) => (post.board[l].tokens[f] ?? 0) > (end.board[l].tokens[f] ?? 0)));
-    const lesson = once('nightfall') ? recall('Nightfall: where there was no fight, each sway on a location brings 1 of its own faction.') : '';
     if (post.phase === 'ended') return present(end, { instant: true }).then(() => null);
-    return present(end, { instant: true }).then(() => lead({ type: 'spot', target: grew.length ? grew.map(SEL.hex) : SEL.board, title: 'Nightfall',
-      html: `<p>${grew.length ? `${plural(grew.length, 'quiet location')} gained monsters.` : 'Nightfall brought nothing: no sway on a quiet location.'}</p>${lesson}` }, () => present(shown)));
+    // Standing from the board (D55): each player takes theirs before nightfall, which is told once they have.
+    if (post.phase === 'night' && post.earn) {
+      R.night = { round: post.round, before: clone(post) };
+      hooks.ui.note = 'Resolve: standing';
+      const owed = Object.entries(post.earn.owed[YOU] ?? {}).filter(([, n]) => n > 0);
+      if (!once('earn')) return present(post, { instant: true }).then(() => null);
+      return present(post, { instant: true }).then(() => ({ type: 'spot', target: SEL.board, title: 'Standing from the board',
+        html: `${owed.length ? eq(cubes(YOU, owed.reduce((t, [, n]) => t + n, 0)), op('→'), ...owed.map(([f, n]) => `${tokenHtml(f, 1)}<b>+${n}</b>`)) : ''}<p>Before night falls, each sway on a location with monsters earns 1 standing with that faction, paid from your own supply. Take as many as you like; cubes you keep stay yours to spend later.</p>${recall('The top bidder at a fight took their sway home, so it earns nothing there.')}` }));
+    }
+    return nightfallStep({ round: post.round, before: end })();
   }, () => {
     hooks.ui.note = null;
     const s = R.table.state;
     return present(s).then(() => null);
   });
   return steps;
+}
+
+/**
+ * Nightfall on the round that just closed (the new round's deal is shown next): which quiet locations gained
+ * monsters, against the board as the fights and the standing left it. @param {{ round: number, before: GameState }} n @returns {Step}
+ */
+function nightfallStep(n) {
+  return () => {
+    const post = R.table.state, end = n.before;
+    // The pieces as they stand after everyone took standing, but before the new round's deal.
+    const keep = (/** @type {GameState} */ b) => ({ ...clone(end), board: clone(b.board), supply: { ...post.supply },
+      players: Object.fromEntries(end.seating.map((id) => [id, { ...end.players[id], standing: { ...post.players[id].standing }, supply: post.players[id].supply }])) });
+    const dusk = keep(end), shown = keep(post);
+    hooks.ui.note = 'Resolve: nightfall';
+    const grew = Object.keys(post.board).filter((l) => post.factions.some((f) => (post.board[l].tokens[f] ?? 0) > (end.board[l].tokens[f] ?? 0)));
+    const lesson = once('nightfall') ? recall('Nightfall: where there was no fight, each sway on a location brings 1 of its own faction.') : '';
+    return present(dusk, { instant: true }).then(() => lead({ type: 'spot', target: grew.length ? grew.map(SEL.hex) : SEL.board, title: 'Nightfall',
+      html: `<p>${grew.length ? `${plural(grew.length, 'quiet location')} gained monsters.` : 'Nightfall brought nothing: no sway on a quiet location.'}</p>${lesson}` }, () => present(shown)));
+  };
 }
 
 /**
@@ -1014,7 +1052,7 @@ function firsts(a, b, loc) {
     ['alone', !scorched && bids.length === 1, `Only one bidder, so ${who(bids[0]?.pid ?? YOU)} ${verb(bids[0]?.pid ?? YOU, 'takes', 'take')} both piles.`],
     ['tied', !scorched && bids.length > 1 && bids[0].n === bids[1].n, 'Tied for the most sway: a group on its own archetype\'s ground wins the tie. Otherwise nobody tied collects.'],
     ['level', !scorched && sizes.length === 2 && sizes[0] === sizes[1], 'Equal groups: the one on its own archetype\'s ground wins.'],
-    ['claim', !scorched && bids.some((x) => x.n > (later.sway[x.pid] ?? 0)), 'The top bidder\'s sway leaves: half, rounded down, joins their sway with the winners, and the rest goes home. Everyone else\'s stays.'],
+    ['claim', !scorched && bids.some((x) => x.n > (later.sway[x.pid] ?? 0)), 'The top bidder\'s sway leaves, all of it back to their supply. Everyone else\'s stays.'],
     ['secret', took, 'Everyone sees who takes a pile, but trophy totals stay secret.'],
   ];
   const rule = rules.find(([key, shows]) => shows && !R.taught[key]);
@@ -1147,6 +1185,7 @@ async function back() {
   R.queue = snap.queue.slice();
   R.taught = { ...snap.taught };
   R.chapter = snap.chapter;
+  R.night = snap.night && { round: snap.night.round, before: clone(snap.night.before) };
   hooks.ui.note = null;
   hooks.choose(null);
   await present(R.table.state, { instant: true });

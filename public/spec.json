@@ -1205,8 +1205,8 @@
     {
       "id": "nightStanding",
       "label": "Standing from the board",
-      "description": "Designer's seed (2026-12-21): standing keeps growing, earned, as an economy to use next round. After each round's fights (not the last round's), each of your sway on a location holding a faction earns 1 standing with that faction; the sway stays. From your supply while it lasts; the supply doesn't limit it, for now. Testing.",
-      "default": "off",
+      "description": "Designer's seed (2026-12-21): standing keeps growing, earned, as an economy to use next round. After each round's fights (not the last round's), each of your sway on a location holding a faction earns 1 standing with that faction; the sway stays. off: none; on: all of it, from your supply while it lasts, unlimited; choose (D55, the rule): take as many as you want, paid only from your own supply.",
+      "default": "choose",
       "choices": [
         { "id": "off", "label": "Off", "description": "No standing from the board." },
         { "id": "on", "label": "On", "description": "Each sway on a location holding a faction after the fights earns 1 standing with it." },
@@ -1216,8 +1216,8 @@
     {
       "id": "fightSway",
       "label": "Fight winner's sway",
-      "description": "Where first claim's sway goes when it leaves a fight's location (AF3). Designer's seed (2026-12-21): all of it back to the player's supply, so fights pay trophies and the board pays standing (with nightStanding). Testing.",
-      "default": "half",
+      "description": "Where first claim's sway goes when it leaves a fight's location (AF3). Designer's seed (2026-12-21): all of it back to the player's supply, so fights pay trophies and the board pays standing (D55, the rule). half: the first draft's half to standing with the winners.",
+      "default": "supply",
       "choices": [
         { "id": "half", "label": "Half to standing", "description": "Half of it, rounded down, becomes standing with the faction that won the fight; the rest goes back to the player's supply (AF3, first draft)." },
         { "id": "supply", "label": "All to supply", "description": "All of it goes back to the player's own supply; none becomes standing." }

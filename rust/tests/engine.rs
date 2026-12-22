@@ -366,19 +366,16 @@ fn on_aligned_ground_the_aligned_faction_wins_a_tie() {
 }
 
 #[test]
-fn trophies_first_claim_takes_bigger_pile_second_claim_smaller_half_its_sway_to_winner() {
+fn trophies_first_claim_takes_bigger_pile_second_claim_smaller() {
     // Enforces D48 (design document, Appendix A).
     let Fx { a, b, neutral, .. } = fx();
     let s = edit(&clear(&game(1)), |x| {
         x["board"][&neutral]["tokens"] = obj(&[(&a, 6), (&b, 4)]);
         x["board"][&neutral]["sway"] = obj(&[("ann", 4), ("bob", 1)]);
     });
-    let (r, x) = (fight(&s, &neutral), v(&s));
+    let r = fight(&s, &neutral);
     assert_eq!(r["players"]["ann"]["trophies"][&b], 4);
     assert_eq!(r["players"]["bob"]["trophies"][&a], 2);
-    assert_eq!(r["players"]["ann"]["standing"][&a].as_i64().unwrap(), x["players"]["ann"]["standing"][&a].as_i64().unwrap() + 2);
-    assert_eq!(r["players"]["ann"]["supply"].as_i64().unwrap(), x["players"]["ann"]["supply"].as_i64().unwrap() + 2);
-    assert_eq!(r["board"][&neutral]["sway"]["bob"], 1);
 }
 
 #[test]
@@ -1215,10 +1212,10 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     assert_eq!(waiting_on(&g), vec![pid(&g, &who)]);
     assert!(!valid(&g, &who, json!({ "type": "flee", "location": loc, "faction": noct, "to": loc })));
     let night = apply(&g, &who, json!({ "type": "flee", "location": loc, "faction": noct, "to": b, "follow": true }));
-    assert_ne!(night.phase, Phase::Night);
+    assert!(night.phase != Phase::Night || night.earn.is_some(), "no flee left pending");
     assert!(v(&night)["board"][&loc]["tokens"][&noct].as_i64().unwrap_or(0) >= 2);
     let calm = apply(&g, &who, json!({ "type": "flee", "location": loc }));
-    assert_ne!(calm.phase, Phase::Night);
+    assert!(calm.phase != Phase::Night || calm.earn.is_some(), "no flee left pending");
 }
 
 /// Study the Bodies paying first or second claim.
@@ -1532,7 +1529,7 @@ fn night_standing_each_sway_on_a_location_with_a_faction_earns_1_standing_with_i
 
 #[test]
 fn night_standing_chosen_each_player_takes_what_they_want_of_it_from_their_own_supply() {
-    // nightStanding = choose (designer's seed, 2026-12-21): a hard limit and a choice. At nightfall each player owed
+    // Enforces D55 (design document, Appendix A). nightStanding = choose: a hard limit and a choice. At nightfall each player owed
     // standing from the board takes as much as they want, cube by cube, paid only from their own supply; a player out of
     // cubes is passed over; once all have chosen the round's close goes on.
     let d = draft_all(&game(1));
@@ -1580,10 +1577,10 @@ fn night_standing_chosen_each_player_takes_what_they_want_of_it_from_their_own_s
 
 #[test]
 fn fight_sway_supply_first_claims_sway_all_goes_back_to_its_supply() {
-    // fightSway = supply (designer's seed, 2026-12-21): first claim's sway leaves as in AF3, but none becomes standing.
+    // Enforces D55 (design document, Appendix A): first claim's sway leaves the location (AF3), all of it back to their
+    // supply; none becomes standing. Everyone else's sway stays.
     let Fx { a, b, neutral, .. } = fx();
     let s = edit(&clear(&game(1)), |x| {
-        x["options"]["fightSway"] = json!("supply");
         x["board"][&neutral]["tokens"] = obj(&[(&a, 6), (&b, 4)]);
         x["board"][&neutral]["sway"] = obj(&[("ann", 4), ("bob", 1)]);
     });

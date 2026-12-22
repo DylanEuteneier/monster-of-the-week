@@ -837,6 +837,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   - `AF2` *One left behind:* first claim or second claim leaves one sway behind, which carries into the next fight there.
   - `AF3` *First claim moves, others stay (first draft, adjusted):* first claim's sway moves to the faction that won the fight, whichever faction it was spent from. Second claim's sway stays at the location, and so does that of players in third place or lower.
     - First draft: only first claim's sway leaves the location. Half of it, rounded down, takes first claim's sway with the faction that won the fight; the rest returns to first claim's own supply. Everyone else's sway stays at the location.
+  - *Adopted (D55, 2026-12-22):* all of first claim's sway returns to their supply; none becomes standing. Fights pay trophies; the board pays standing.
   - `AT1` *(First draft.)* In a tied fight, the sway at the location clears, back to each player's own supply.
   - `AS1` *(First draft.)* In a standing tie between players, the tied players' sway clears off the board, back to each tied player's own supply, and does not go to a faction.
     - First draft: this applies only to players tied for first claim. Players tied for second claim keep their sway at the location, like any other player without first claim.
@@ -870,8 +871,8 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - Lower sway with a faction wins ties for that faction's trophies (PT1, 3.13).
 - If a faction wins the game, a player's trophies of that faction count against their sway with it (EG3, 3.15).
 - **Where a player's cubes are (first draft):** each player's cubes are always in one of three places.
-  - *Supply:* unused cubes. Cubes return here after a fight (first claim's remainder, AF3), from a standing tie (AS1), and from a tied fight (AT1).
-  - *Standing with a faction:* public sway. Cubes arrive from the supply (CA1) or from a location when first claim at a fight converts half (AF3).
+  - *Supply:* unused cubes. Cubes return here after a fight (first claim's sway, all of it, AF3, D55), from a standing tie (AS1), and from a tied fight (AT1).
+  - *Standing with a faction:* public sway. Cubes arrive from the supply: by spending a card (CA1), or taken at nightfall for sway on the board (D55).
   - *On a location:* a bid for that location's trophies. Cubes arrive from standing with a faction (CA2) or from the supply (CA3).
   - The supply limits how much sway a player can ever build. How many cubes each player starts with is left to balancing.
 - `IB1` **Sway as bidding (first draft):** the sway track is an area-control / bidding game in disguise. Players outbid each other for dominance in sway with a faction that appears poised to win the end-game board state check.
@@ -896,14 +897,16 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   - Out of the first draft: it needs playtest evidence, or a clear reason, for overtaking to have an effect.
   - *Open:* what the extra cost is, given bids aren't paid with a resource.
   - *Open:* what the compensation is.
-- **Standing from the board (designer's seed, 2026-12-21; variant `nightStanding`, testing, off by default):** standing must keep growing through the game, earned by what players do, never handed out (not from actions or fights; principles, 2026-12-21): an economy to use on those factions next round. After each round's fights, before nightfall's tokens (not after the last round), each of a player's sway on a location holding a faction earns 1 standing with that faction; the sway stays. Every location holding a faction counts, fought or quiet; at a fought one, first claim's sway has already left (AF3). The cubes come from the supply while it lasts; the supply doesn't limit it, for now (designer, 2026-12-21).
+- **Standing from the board (designer's seed, 2026-12-21; adopted in its chosen form, D55, 2026-12-22; variant `nightStanding`):** standing must keep growing through the game, earned by what players do, never handed out (not from actions or fights; principles, 2026-12-21): an economy to use on those factions next round. After each round's fights, before nightfall's tokens (not after the last round), each of a player's sway on a location holding a faction earns 1 standing with that faction; the sway stays. Every location holding a faction counts, fought or quiet; at a fought one, first claim's sway has already left (AF3). The cubes come from the supply while it lasts; the supply doesn't limit it, for now (designer, 2026-12-21).
   - *Why (2026-12-21, the strength run of 2026-12-20):* standing, not cubes, limits play: players end with a median of 12–14 cubes unspent, while a play that could swing 4+ is in hand on 26–32% of turns, 41–52% if sway were free.
   - *Also considered (designer, 2026-12-21):* more sway from spending a card (variant `cardSway`).
-  - *If adopted:* a second way to gain standing beside spending a card, so D16's core loop (step 3) is amended.
+  - *Adopted (D55):* a second way to gain standing beside spending a card; D16's core loop (step 3) is amended.
   - *Measured (2026-12-21, the old bots, 20 games each at 3/4/5 players, a finding):* more agency and a livelier board (plays only for sway 21% → 13%; plays changing the board 43% → 52%; monsters moved in round 5 18 → 26; backers on the winning faction 41% → 61%), against a snowball and more undoing (comebacks 18% → 2%; round 5 deciding 20% → 8%; resets 7% → 10%; fights lessened 34% → 41%) and fewer invaders' endings (20% → 10%). Supplies run nearly dry by round 3 and the rule makes about 6 extra cubes a player by round 4.
-  - *Chosen and limited (designer's seed, 2026-12-21; variant `nightStanding` = `choose`, testing):* to keep the upsides and lose the downsides. A hard limit: nightly standing comes only from the player's own supply (`playerCubes`, 30), nothing made beyond it. A choice, cube by cube: at nightfall each player takes as many of the standing they're owed, with each faction, as they want, up to their supply, keeping the rest of their cubes for next round. Standing once taken stays until an action changes it. Rejected (designer): standing only where you lead (A); converting sway on the board into standing (B, too much to think about).
-  - *Fight winners' sway all goes back to supply (designer's seed, 2026-12-21; variant `fightSway` = `supply`, testing):* first claim's sway leaves the location as now (AF3), but all of it returns to the player's own supply; no half becomes standing. With the hard limit, fights pay trophies and the board pays standing.
+  - *Chosen and limited (designer's seed, 2026-12-21; variant `nightStanding` = `choose`; the default, D55):* to keep the upsides and lose the downsides. A hard limit: nightly standing comes only from the player's own supply (`playerCubes`, 30), nothing made beyond it. A choice, cube by cube: at nightfall each player takes as many of the standing they're owed, with each faction, as they want, up to their supply, keeping the rest of their cubes for next round. Standing once taken stays until an action changes it. Rejected (designer): standing only where you lead (A); converting sway on the board into standing (B, too much to think about).
+  - *Fight winners' sway all goes back to supply (designer's seed, 2026-12-21; variant `fightSway` = `supply`; the default, D55):* first claim's sway leaves the location as now (AF3), but all of it returns to the player's own supply; no half becomes standing. With the hard limit, fights pay trophies and the board pays standing.
   - *The order at a round's close (designer, 2026-12-21):* the fights first, which send the winner's sway back to their supply; then the round's vote; then each player chooses standing from the board, paid from that supply. The winner's sway has left the fought location, so it earns nothing there; the losers' sway there, and all sway at quiet locations holding a faction, earns. Parking sway at quiet places to earn standing is fine (designer).
+  - *Measured (2026-12-22, today's bots, 100 games each at 3/4/5 players, seed 9301; off · on · chosen with half · chosen with all to supply, 30 cubes · the same, 26 · chosen with half, 26):* invaders' endings 22 · 14 · 17 · 25 · 17 · 17%; comebacks 12 · 8 · 7 · 15 · 9 · 10%; round 5 deciding 14 · 12 · 10 · 16 · 10 · 12%; settled by round 3 71 · 78 · 78 · 68 · 79 · 78%; lowest presence 25.1 · 22.5 · 24.1 · 26.7 · 25.8 · 24.9; plays only for sway 46 · 38 · 40 · 42 · 40 · 37%; plays changing the board 42 · 50 · 48 · 44 · 44 · 47%. Chosen with all to supply at 30 is the only arm meeting the round-5 and comeback targets; it keeps part of the upside (sway-only plays 46 → 42%, board-changing 42 → 44%), not all of it. The bots decline 20–26% of the standing they're owed with cubes in hand.
+  - *The cube limit (2026-12-22; 20 games each at 3/4/5 players, chosen with all to supply):* from 20 to 30 cubes the endings sit on a plateau (invaders 22–25%, comebacks 13–17%); 34 brings back the downsides (invaders 13%, settled by round 3 87%). The count mainly sets the pinch: owed standing cut by the supply 32% at 20, 24% at 25, 16% at 30, 9% at 34; seats at 1 cube or none by round 3 49%, 45%, 31%, 21%. 30 is the real limit that pinches least (designer, 2026-12-22: adopted with D55).
 
 #### 3.15 Victory · *Ideas*
 
@@ -1120,6 +1123,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   1. Increase sway with the faction you want to have the most presence, and avoid taking that faction's trophies.
   2. Keep that faction's tokens from being removed from the board in fights: affect that faction's presence, or take actions on other factions so they can't wipe the chosen faction out.
   3. Repeat.
+- **Amended (D55, 2026-12-22):** step 3 gains a second way to get sway with a faction: at nightfall, standing taken for your sway on the board.
 - **Affects:** 2.1 (core tension), 3.7, 3.13, 3.14, F.9 (the bots' strategy).
 - **Date:** 2026-10-07
 
@@ -1413,7 +1417,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Decided (designer):** the first draft's picks are the working rules: one ruleset, the designer's favourite candidate in each decision area, a close second kept as a variant; written up as the rulebook (Appendix G). A later decision changes a pick where it says so.
 - **The pool (PS1, 3.16):** a fixed pool of 21 unique cards, at every player count: hands of 6, 5 and 4 at 3, 4 and 5 players, the cards not dealt left out unseen (3, 1 and 1). It replaces D7's pool scaled to player count.
 - **Affects:** Appendix G, 3.6, 3.16.
-- **Enforced by:** `hands_are_6_5_or_4_and_the_rest_is_left_out`, `the_draft_keeps_one_more_card_each_pass_and_ends_with_full_hands`, `the_map_is_symmetric`, `the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked`, `trophies_first_claim_takes_bigger_pile_second_claim_smaller_half_its_sway_to_winner`, `tied_first_claims_collect_nothing_and_both_piles_go_back_a_lone_player_takes_both`, `a_true_tie_wipes_both_sides_scorches_and_rewards_no_one`, `on_aligned_ground_the_aligned_faction_wins_a_tie`.
+- **Enforced by:** `hands_are_6_5_or_4_and_the_rest_is_left_out`, `the_draft_keeps_one_more_card_each_pass_and_ends_with_full_hands`, `the_map_is_symmetric`, `the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked`, `trophies_first_claim_takes_bigger_pile_second_claim_smaller`, `tied_first_claims_collect_nothing_and_both_piles_go_back_a_lone_player_takes_both`, `a_true_tie_wipes_both_sides_scorches_and_rewards_no_one`, `on_aligned_ground_the_aligned_faction_wins_a_tie`.
 - **Status:** trial
 - **Date:** 2026-10-06 (the first draft); recorded as a decision 2026-11-08
 
@@ -1473,6 +1477,15 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Enforced by:** `no_card_brings_its_faction_back`.
 - **Status:** trial
 - **Date:** 2026-12-21
+
+#### D55. Standing from the board, chosen and limited; fights pay trophies
+
+- **Decided (designer, 2026-12-22; seeds of 2026-12-21):** at a fight, all of first claim's sway leaves the location back to their own supply; none becomes standing (AF3 amended). After the round's fights and its vote, before nightfall's tokens (not after the last round), each player is owed 1 standing with a faction for each of their sway on a location holding that faction, fought or quiet. Each player takes as many of it as they want, faction by faction, paid from their own supply (30 cubes, D49), which nothing adds to; the rest they keep for later. Standing taken stays until an action changes it. Parking sway at quiet places to earn it is fine.
+- **Why (designer):** standing must keep growing through the game, earned by what players do, never handed out; fights pay trophies and the board pays standing. Every night, unlimited (`nightStanding` = on), gave more agency and a livelier board but snowballed (fewer comebacks, round 5 deciding less, fewer invaders' endings); the limit and the fight sway going home measured best of six arms (3.14, 2026-12-22).
+- **Affects:** 3.13 (AF3), 3.14, D16, G.4, `nightStanding`, `fightSway`, `playerCubes`.
+- **Enforced by:** `night_standing_chosen_each_player_takes_what_they_want_of_it_from_their_own_supply`, `fight_sway_supply_first_claims_sway_all_goes_back_to_its_supply`, `nightStanding=choose`, `fightSway=supply`, `playerCubes=30`.
+- **Status:** trial
+- **Date:** 2026-12-22
 
 ### A.2 Changelog
 
@@ -1608,6 +1621,7 @@ Actual changes to mechanisms and game structure.
 | 2026-11-08 | Rounds as votes is the default (D51, designer: the target ruleset, the one the bots were tuned to): each round's close is a vote at the threshold of 20; the side with more votes wins | Tested from 2026-10-31 but never made the default, so the rulebook, the tutorial and the first baseline followed the single count after the last round. Fingerprints re-recorded; the baseline rebuilt |
 | 2026-12-21 | Switch cleanup (designer): moveRange (neighbours stay), swayPerMove (a move places 1 sway) and the weighted rounds firstVote and lastVote (every round's vote counts 1) removed; `cardSway` stays a switch at +0 | Default play unchanged (fingerprints) |
 | 2026-12-21 | The way back removed (D54, superseding D50; designer: unnecessary with nightfall's growth); slayer groups always dealt at random (D49) and rounds as votes the only way to play (D51): the switches wayBack, groups and roundVotes removed | Play changed (no way back): fingerprints re-recorded; set c now pins the testing switches |
+| 2026-12-22 | Standing from the board, chosen and limited, and the fight winner's sway all back to supply (D55, designer): nightStanding=choose and fightSway=supply the defaults, at 30 cubes | Play changed: fingerprints re-recorded |
 
 ---
 
@@ -1669,6 +1683,7 @@ Actual changes to mechanisms and game structure.
 | **Slot** | A question the game has to answer, such as how a fight resolves. Candidates in the same slot share a two-letter prefix. |
 | **Strongest faction** | *(Term, designer, 2026-11-01; for now.)* The faction with the most presence on the board: the one that would win if the invaders won now. Not **control** (most tokens at one location). |
 | **Supply** | *(First draft.)* Where a cube or token waits off the board. Each colour has one supply: a player's cubes return to that player, to be placed again with later actions; a faction's tokens return to that faction, to be placed again later. No piece is ever removed from the game entirely. |
+| **Standing from the board** | *(D55.)* Standing taken at nightfall, 1 with a faction for each of your sway on a location holding it, as many as you choose, from your own supply. |
 | **Standing tie** | *(Idea.)* A tie between players that is not broken. |
 | **Signature sway** | *(First draft; D24.)* A signature's sway: 1 for each card in your hand, itself included, with no cap. |
 | **Sway** | *(Idea.)* A player's standing with a faction: how much the faction has noticed their group, the pull the group's gambits (bait, traps, plans) have on it, and, for a group that backs the faction, its claim if that faction wins. Public. Held with several factions at once. It can be spent from a faction and placed on a location, where it counts as a bid for the trophies of a fight there. Never control: players don't command factions. |
@@ -3291,7 +3306,7 @@ The rules in force: everything adopted at Trial or above (1.1, confidence levels
 
 ### G.4 The round
 
-*Decisions: D25, D29, D38, D44, D49, D54.*
+*Decisions: D25, D29, D38, D44, D49, D54, D55.*
 
 The game lasts 5 rounds (GL1, D49 · trial). Each round has three phases (RS1, D48 · trial).
 
@@ -3326,11 +3341,13 @@ For each fight:
    - Ties between players: a tied player with affinity for the location wins the tie. Otherwise the tie stands (PT2), and tied players collect nothing (ST1): a tie uses up every place the tied players were in line for. Players tied for first claim use up both places, so both piles return to their factions' supplies. Players tied for second claim use up second place, so the smaller pile returns.
    - If only one player has sway at the location, they collect both piles (UP1). If no player has sway there, both piles return to their factions' supplies.
    - Players cannot decline a pile. Collected trophies are kept secret.
-4. **Sway after the fight (AF3, D48 · trial).** Only first claim's sway leaves the location: half of it, rounded down, becomes their sway with the faction that won; the rest returns to their supply. Everyone else's sway stays. The sway of players tied for first claim returns to their supplies, with nothing gained (AS1); players tied for second claim keep theirs at the location.
+4. **Sway after the fight (AF3, D55 · trial).** Only first claim's sway leaves the location, all of it back to their supply. Everyone else's sway stays. The sway of players tied for first claim returns to their supplies, with nothing gained (AS1); players tied for second claim keep theirs at the location.
 
 **A three-way fight (D48 · trial; only through Wake the Dead):** the largest faction wins and both losers lose all their tokens; the winner loses half the larger loser's number (rounded up, D25); alignment still decides a tie for the most, and if the tied sides aren't aligned it's a true tie (all three wiped out, the location scorched); first claim takes the two larger piles and second claim the smallest.
 
 **Locations that don't fight:** sway there stays into the next round.
+
+**Standing from the board (D55 · trial):** after the fights and the round's vote, each player may take 1 standing with a faction for each of their sway on a location holding that faction, as many as they choose, paid from their own supply. Not after the last round.
 
 **Nightfall (GR6, D38 · trial):** after the fights, every location where there was no fight gains 1 of its own faction's tokens per sway there (all players' sway), if it can. The last round has no nightfall: the game ends after its fights (D41 · trial).
 
