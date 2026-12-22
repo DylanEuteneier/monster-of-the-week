@@ -279,6 +279,27 @@ pub fn take_flow() -> (i32, i32) {
     FLOW.with(|f| f.replace((0, 0)))
 }
 
+thread_local! {
+    static PRE_FIGHTS: std::cell::RefCell<Vec<[i32; 5]>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PRE_SWAY: std::cell::RefCell<Vec<[i32; 5]>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The tokens at each location just before the round's fights, by faction slot (a measuring aid: the runner's
+/// momentum log, designer 2026-12-21, reads a closing play's board before its fights).
+pub fn take_pre_fights() -> Vec<[i32; 5]> {
+    PRE_FIGHTS.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+/// Each seat's sway at each location just before the round's fights (with take_pre_fights).
+pub fn take_pre_sway() -> Vec<[i32; 5]> {
+    PRE_SWAY.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+/// The same, left in place.
+pub fn peek_pre_fights() -> Vec<[i32; 5]> {
+    PRE_FIGHTS.with(|p| p.borrow().clone())
+}
+
 /// Put back what take_flow and take_fights took (the runner's what-if checks play real states).
 pub fn put_back(flow: (i32, i32), fights: Vec<([i32; 5], [i32; 5], usize)>, log: Vec<FightRec>) {
     FLOW.with(|f| f.set(flow));
@@ -370,6 +391,12 @@ fn close_round(s: &mut GameState) {
     let before = total_presence(s);
     let before_by = by_faction(s);
     let due = if s.quiet { 0 } else { fights_due(s).len() };
+    if !s.quiet {
+        let grid: Vec<[i32; 5]> = s.board.iter().map(|p| std::array::from_fn(|f| p.tokens.get(f as Fac))).collect();
+        PRE_FIGHTS.with(|p| *p.borrow_mut() = grid);
+        let sway: Vec<[i32; 5]> = s.board.iter().map(|p| std::array::from_fn(|o| p.sway.get(o as u8))).collect();
+        PRE_SWAY.with(|p| *p.borrow_mut() = sway);
+    }
     let mut fought: Vec<bool> = (0..s.board.len() as Loc).map(|l| !s.board[l as usize].scorched && count_at(s, l) >= 2).collect();
     for l in 0..s.board.len() as Loc {
         if let Some(g) = gate_of(s, l) {

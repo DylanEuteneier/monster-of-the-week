@@ -233,9 +233,10 @@ fn tournament(args: &[String]) {
                 })).collect::<Vec<_>>(),
                 "plays": x.playlog.iter().map(|p| serde_json::json!({
                     "r": p.round, "seat": id(&p.seat), "card": p.card, "use": p.use_, "dPresence": p.d_presence, "dStanding": p.d_standing,
-                    "dTrophies": p.d_trophies, "placed": p.placed, "moved": p.moved, "closed": p.closed, "goal": p.goal, "pInvaders": (p.p_invaders * 1000.0).round() / 1000.0, "mv": p.mv,
+                    "dTrophies": p.d_trophies, "placed": p.placed, "moved": p.moved, "closed": p.closed, "goal": p.goal, "pInvaders": (p.p_invaders * 1000.0).round() / 1000.0, "mv": p.mv, "pre": if p.pre.is_empty() { serde_json::Value::Null } else { serde_json::json!(&p.pre) }, "post": if p.post.is_empty() { serde_json::Value::Null } else { serde_json::json!(&p.post) },
                 })).collect::<Vec<_>>(),
                 "positions": x.positions,
+                "preFights": x.pre_fights.iter().map(|(r, g, w)| serde_json::json!({ "r": r, "tokens": g, "sway": w.iter().map(|v| &v[..x.seats.len()]).collect::<Vec<_>>() })).collect::<Vec<_>>(),
                 "fightLog": x.fight_log.iter().map(|f| serde_json::json!({
                     "r": f.round, "loc": f.loc, "sway": &f.sway[..x.seats.len()], "piles": f.piles.iter().map(|p| serde_json::json!([p.0, p.1])).collect::<Vec<_>>(), "wiped": f.scorched, "colours": &f.colours, "winner": f.winner, "took": f.took[..x.seats.len()].iter().map(|t| t.to_vec()).collect::<Vec<_>>(), "gotStanding": &f.standing[..x.seats.len()],
                     "supply": &f.supply[..x.seats.len()], "hand": &f.hand[..x.seats.len()], "mv": f.mv, "left": &f.left[..x.seats.len()],
@@ -265,6 +266,7 @@ fn tournament(args: &[String]) {
     let board = kv.get("board").is_some_and(|x| x == "1");
     // stopAfter=1: the opening study; each game stops after that round (board=1 and boardRound follow it).
     if kv.get("swing").is_some_and(|x| x == "1") { motw::tournament::SWING.store(true, std::sync::atomic::Ordering::Relaxed); }
+    if kv.get("momentum").is_some_and(|x| x == "1") { motw::tournament::MOMENTUM.store(true, std::sync::atomic::Ordering::Relaxed); }
     if let Some(v) = kv.get("quickvars") { *motw::tournament::QUICK_VARIANTS.lock().unwrap() = v.split('|').map(String::from).collect(); }
     if kv.get("fidelity").is_some_and(|x| x == "1") { motw::tournament::FIDELITY.store(true, std::sync::atomic::Ordering::Relaxed); motw::bots::KEEP_CONSIDERED.store(true, std::sync::atomic::Ordering::Relaxed); }
     // probe=RATE: the strength probe on that share of turns of play (probeSample= cards each, probePlayouts= per side).

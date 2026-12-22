@@ -129,6 +129,10 @@ pub struct Persona {
     pub draft: Option<usize>,
     /// The learned judge (judge.rs, `npm run judge`) in place of the hand formula's chances (0: the hand formula).
     pub judge: f64,
+    /// Testing (designer, 2026-12-21: salvage the judge): the learned judge's three chances (the invaders' ending, and
+    /// winning under each ending) in place of the hand formula's, inside the hand formula, so lean, margins, threat and
+    /// guarding still count (judge=1 replaces the whole value with the chance of winning). 0: off.
+    pub jmix: f64,
     /// The play-out bots (every seat) judge with the learned judge too (designer, 2026-11-03: no quick-and-dirty play-outs).
     pub rjudge: f64,
     /// Testing (designer, 2026-11-04: a hedging bot keeps its options open, building trophies all game; backing a
@@ -172,7 +176,7 @@ pub fn at_lean(lean: f64) -> Persona {
         lean, jitter: 0.15, hold: 0.05, push: 2.0, margin: 3.0, linear: 1.0, threat: mix(3.0, 1.0), enumerate: 1.0, sim: 1.0, combo: 1.0, sets: 2.0,
         commit: mix(0.0, 2.0), protect: mix(0.0, 4.0), top: mix(0.0, 2.0),
         race: mix(0.0, 2.0), keep: Some(mix(12.0, SIM_KEEP as f64).round() as usize), playouts: None, plan_budget: None, plan_depth: None,
-        noise: Some(mix(0.0, SEARCH_NOISE)), draft: None, judge: 0.0, rjudge: 0.0, hedge: 0.0, hguard: 0.5, glass: 0.0, glass_from: 5.0, hfrom: 0.0, gut: 0.0, dials: 1.0, nerve: (0.5 - lean).clamp(0.0, 1.0), loyalty: (0.5 + lean).clamp(0.0, 1.0), sharp: 0.8, vary: 0.25,
+        noise: Some(mix(0.0, SEARCH_NOISE)), draft: None, judge: 0.0, jmix: 0.0, rjudge: 0.0, hedge: 0.0, hguard: 0.5, glass: 0.0, glass_from: 5.0, hfrom: 0.0, gut: 0.0, dials: 1.0, nerve: (0.5 - lean).clamp(0.0, 1.0), loyalty: (0.5 + lean).clamp(0.0, 1.0), sharp: 0.8, vary: 0.25,
     }
 }
 
@@ -245,6 +249,7 @@ fn parse_persona(profile: &str) -> Option<Persona> {
                 "vary" => p.vary = x,
                 "judge" => p.judge = x,
                 "rjudge" => p.rjudge = x,
+                "jmix" => p.jmix = x,
                 _ => {}
             }
         }
@@ -612,11 +617,22 @@ pub fn evaluate(s: &GameState, pid: Pid, profile: &str, goal: Option<Goal>) -> f
     goal_value(s, pid, goal.unwrap_or(Goal::Island), &persona)
 }
 
+/// jmix: the learned judge's chances written into the hand formula's reading (unchanged without fitted weights).
+fn judge_mix(s: &GameState, c: &mut Chances, p: &Persona) {
+    if on(p.jmix) {
+        if let Some(w) = crate::judge::weights() {
+            let (pi, wi, ws) = crate::judge::judge_with(s, c, w);
+            (c.p_invaders, c.as_invaders, c.as_island) = (pi, wi, ws);
+        }
+    }
+}
+
 fn goal_value(s: &GameState, pid: Pid, goal: Goal, p: &Persona) -> f64 {
     // One projection for the chances and the vote reading (looked up once: confirming a hit compares whole states).
     let proj = project_fights_cached(s);
     let mut c = chances_after(&proj, pid);
     end_read_into(s, &mut c, &proj);
+    judge_mix(s, &mut c, p);
     if on(p.judge) {
         if let Some(w) = crate::judge::weights() {
             // The chance of winning, whichever ending comes: what a bot playing to win values.
@@ -787,6 +803,7 @@ fn choose_goal_seen(s: &GameState, pid: Pid, p: &Persona, memory: Option<&mut Bo
     let (now, trend) = seen.or(remembered).unwrap_or_else(|| end_read(s));
     c.projected = now;
     c.p_invaders = invaders_reach_by(s, now, c.threshold, 0.0, trend);
+    judge_mix(s, &mut c, p);
     let mut memory = memory;
     let mut gut_now = false;
     if on(p.hedge) && on(p.glass) {

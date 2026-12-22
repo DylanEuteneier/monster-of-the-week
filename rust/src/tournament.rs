@@ -52,6 +52,9 @@ pub struct Game {
     pub positions: Vec<Vec<f64>>,
     /// Every real fight: who held what sway there and who took which pile (how bots contest fights).
     pub fight_log: Vec<crate::game::FightRec>,
+    /// Each round's tokens by location (by faction slot) and sway by location (by seat) just before its fights
+    /// (`momentum=1`): (round, tokens, sway).
+    pub pre_fights: Vec<(i32, Vec<[i32; 5]>, Vec<[i32; 5]>)>,
     /// Every nightfall arrival, with the sway that brought it.
     pub night_log: Vec<crate::game::NightRec>,
     /// Every change of a seat's sway at a location during play: (move, round, location, mover, sway before, after).
@@ -226,6 +229,16 @@ pub struct PlayLog {
     pub p_invaders: f64,
     /// The move of the game it was (matches the sway log's and fight log's mv).
     pub mv: usize,
+    /// Momentum (designer, 2026-12-21): the tokens at each location before and after the play; a closing play's
+    /// after is the board just before the round's fights.
+    pub pre: Vec<[i32; 5]>,
+    pub post: Vec<[i32; 5]>,
+}
+
+/// The tokens at each location by faction slot (momentum, designer 2026-12-21: where monsters are moved, fights
+/// made then lessened, a play's outcome reset by another player).
+fn tokens_grid(s: &crate::types::GameState) -> Vec<[i32; 5]> {
+    s.board.iter().map(|p| std::array::from_fn(|f| p.tokens.get(f as u8))).collect()
 }
 
 fn by_faction(s: &crate::types::GameState) -> [i32; 5] {
@@ -331,6 +344,8 @@ pub fn play(seed: i64, g: usize, list: &[String], options: &[(String, String)], 
 /// Testing (the opening study): stop every game once this round is over (0: play to the end). The bots play as if
 /// the whole game lies ahead.
 pub static SWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Each play's tokens by location before and after it (MOMENTUM or `momentum=1`; designer, 2026-12-21).
+pub static MOMENTUM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static POSITIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Quick-bot checks (`fidelity=1`, 2026-11-03): at each real play decision, what the quick bot would have played; at
 /// each round's first play, imagined rounds as the full bots' play-outs play them.
@@ -527,6 +542,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     crate::game::take_fight_log();
     crate::game::take_night_log();
     let mut fight_log: Vec<crate::game::FightRec> = Vec::new();
+    let mut pre_fights: Vec<(i32, Vec<[i32; 5]>, Vec<[i32; 5]>)> = Vec::new();
     let mut night_log: Vec<crate::game::NightRec> = Vec::new();
     let mut sway_log: Vec<SwayChange> = Vec::new();
     let mut tie_turns: Vec<TieTurn> = Vec::new();
@@ -550,6 +566,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     let mut round_open = (0, 0.0, 0.0, 0.0);
     let mut swings: Vec<SwingLog> = Vec::new();
     let swing_on = SWING.load(std::sync::atomic::Ordering::Relaxed);
+    let momentum_on = MOMENTUM.load(std::sync::atomic::Ordering::Relaxed);
     let positions_on = POSITIONS.load(std::sync::atomic::Ordering::Relaxed);
     let mut positions: Vec<Vec<f64>> = Vec::new();
     let mut round = s.round;
@@ -728,8 +745,10 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                             let round_now = s.round;
                             let (pres0, me0) = (by_faction(&s), s.players[pid as usize].clone());
                             let (board0, p_inv) = (on_board(&s, pid), crate::bots::win_chances(&s, pid).p_invaders);
+                            let pre = if momentum_on { tokens_grid(&s) } else { Vec::new() };
                             let next = apply_legal(&s, pid, &m);
                             let closes = crate::game::take_fights();
+                            let post = if !momentum_on { Vec::new() } else if closes.is_empty() { tokens_grid(&next) } else { crate::game::peek_pre_fights() };
                             let shifted: i32 = if closes.is_empty() {
                                 (0..s.board.len()).map(|l| (0..5u8).map(|f| (next.board[l].tokens.get(f) - s.board[l].tokens.get(f)).max(0)).sum::<i32>()).sum()
                             } else { 0 };
@@ -742,6 +761,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                                     use_: match use_ { crate::types::PlayUse::Action => "action", crate::types::PlayUse::Sway => "sway", crate::types::PlayUse::Return => "return" },
                                     d_presence: d(pres0, pres1), d_standing: d(me0.standing, me1.standing), d_trophies: d(me0.trophies, me1.trophies),
                                     placed: on_board(&next, pid) - board0, moved: shifted, closed: !closes.is_empty(), goal: goal_name(&memory[pid as usize]), p_invaders: p_inv, mv: moves,
+                                    pre, post,
                                 });
                             }
                             fights_seen.extend(closes);
@@ -769,6 +789,10 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
         {
             // Sway changes this move: at a fought location, compare with its sway just before the fight.
             let mut fought = crate::game::take_fight_log();
+            let (pf, ps) = (crate::game::take_pre_fights(), crate::game::take_pre_sway());
+            if momentum_on && !pf.is_empty() {
+                pre_fights.push((round_before, pf, ps));
+            }
             let mut after = grid(&s);
             for f in fought.iter_mut() {
                 f.mv = moves;
@@ -867,6 +891,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     };
     Game {
         fight_log,
+        pre_fights,
         night_log,
         sway_log,
         tie_turns,

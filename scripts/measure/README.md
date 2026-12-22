@@ -115,6 +115,7 @@ votes on).
 | Do players have agency; can they come back? | *Agency and comebacks* | the leader after rounds 2, 3, 4 going on to win, last place winning, the gap at the top, the lead changing hands |
 | Are games close? | *Close games* | margins, games won by 1 or tied, last place within reach |
 | Is the board alive? | *Dynamic board* | presence and fights per round, locations occupied, monsters moved, fight losses against the refill |
+| Does a round have momentum, and the game an arc? | *Momentum* | plays whose effect on a location's monsters another player resets (being outbid isn't a reset); fights made or grown, then lessened by another player; where arriving monsters go; how much of a round's movement sticks; each location's end of round against its start; each round's ending against the next; where fights recur (hotspots); whether sway converges on the same fights; which cards reset others; and how much these vary between games. Reads each play's tokens by location (`momentum=1`) and each round's pre-fight tokens and sway. Similarity is 1 − (Σ\|a − b\|)/(Σa + Σb): 1 the same, 0 nothing in common |
 | Do the cards matter? | *Cards matter* | plays with no effect, plays that change the board, cards that rarely do (the card report goes further) |
 | Few choices, huge consequences? | *Few choices, huge consequences* | monsters moved per play, big plays (4+), forecasts flipping |
 | Why so few big plays? | *Big plays: why so few* | A too few tokens, B groups too small, C no legal big play or the sway cost, D which held cards could swing 4+ |
@@ -316,7 +317,7 @@ of your own side by side: `logs=a=DIR logs=b=DIR`.
 | `card=` | – | one card in detail |
 | `focus=` | the whole deck | the cards a run is about, e.g. `focus=gate,plough`: the probe tests only them and the card reports list only them (the rest of the deck still sets the ranks); the header names them |
 | `bar=` | spec default | the presence bar the game report reads |
-| `cards=0` `swing=0` `ties=0` | all on | turn a log off for a faster run: the card study, the big-play diagnosis, the tie checks (their rows come out blank) |
+| `cards=0` `swing=0` `ties=0` `momentum=0` | all on | turn a log off for a faster run: the card study, the big-play diagnosis, the tie checks, the momentum log (their rows come out blank) |
 | `think=` | – | extra bot settings for every seat, e.g. `think=playouts=12` (see below) |
 | `profiles=` | – | the seats outright (one count), instead of `players=` |
 

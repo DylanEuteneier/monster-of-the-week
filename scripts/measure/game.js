@@ -103,6 +103,63 @@ const skill = (gs, r) => { const rate = share(gs, (g) => g.side === 'invaders');
 const turnsOf = (gs) => gs.flatMap((g) => g.swings ?? []);
 const swing = (p) => (p.moved ?? 0) + sum(p.dPresence.map((d) => Math.max(0, -d)));
 const isl = (gs) => gs.filter((g) => g.side !== 'invaders');
+
+// Momentum (designer, 2026-12-21): where monsters are moved, fights made then lessened, a play's outcome reset by
+// another player (being outbid is not a reset), how much each round changes where the action is, the arc from one
+// round's ending to the next, and how much all of it varies between games. Each play logs the tokens at every
+// location by faction slot before (pre) and after (post) it; a closing play's post is the board just before the fights.
+const alike = (a, b) => { const d = sum(a.map((x, i) => Math.abs(x - b[i]))); const n = sum(a) + sum(b); return n ? 1 - d / n : 1; };
+const isFight = (v) => v.filter((x) => x > 0).length >= 2;
+const roundPlays = (g, r) => g.plays.filter((p) => p.r === r && Array.isArray(p.pre));
+const startOf = (g, r) => roundPlays(g, r)[0]?.pre;
+const endOf = (g, r) => g.preFights?.find((x) => x.r === r)?.tokens;
+const swayOf = (g, r) => g.preFights?.find((x) => x.r === r)?.sway;
+const flat = (grid) => grid.flat();
+const pctl = (xs, q) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : NaN; };
+const spread = (xs) => (xs.some(Number.isFinite) ? `${pctl(xs, 0.1).toFixed(2)}–${pctl(xs, 0.9).toFixed(2)}` : '–');
+/** Each location's change over a round, its start against its end (occupied at either): 0 unchanged, 1 completely. */
+const locChanges = (g, r) => { const a = startOf(g, r), b = endOf(g, r); if (!a || !b) return []; return a.map((_, l) => l).filter((l) => sum(a[l]) + sum(b[l]) > 0).map((l) => 1 - alike(a[l], b[l])); };
+const roundChange = (g, r) => { const xs = locChanges(g, r); return xs.length ? mean(xs) : NaN; };
+const sd = (xs) => { if (xs.length < 2) return NaN; const m = mean(xs); return Math.sqrt(mean(xs.map((x) => (x - m) ** 2))); };
+/** One round's ending against the next's, the whole board: 0 the same, 1 nothing in common. */
+const arcChange = (g, r) => { const a = endOf(g, r), b = endOf(g, r + 1); return a && b ? 1 - alike(flat(a), flat(b)) : NaN; };
+const fightSet = (grid) => grid.map((v, l) => (isFight(v) ? l : -1)).filter((l) => l >= 0);
+const overlap = (a, b) => { const u = new Set([...a, ...b]); return u.size ? a.filter((x) => b.includes(x)).length / u.size : NaN; };
+/** Per round, every play's location changes, each followed through the rest of the round. */
+function momentum(gs) {
+  const out = { resetBy: {}, changed: 0, reset: 0, made: 0, lessened: 0, arrive: 0, arriveFight: 0, net: [0, 0, 0, 0, 0], gross: [0, 0, 0, 0, 0] };
+  for (const g of gs) for (let r = 1; r <= 5; r++) {
+    const ps = roundPlays(g, r);
+    if (!ps.length) continue;
+    const a = startOf(g, r), b = endOf(g, r);
+    if (a && b) out.net[r - 1] += sum(a.map((v, l) => sum(v.map((x, f) => Math.abs(x - b[l][f])))));
+    ps.forEach((p, i) => {
+      out.gross[r - 1] += sum(p.pre.map((v, l) => sum(v.map((x, f) => Math.abs(x - p.post[l][f])))));
+      if (p.closed) return;
+      const later = ps.slice(i + 1).filter((q) => q.seat !== p.seat);
+      const locs = p.pre.map((_, l) => l).filter((l) => p.pre[l].some((x, f) => x !== p.post[l][f]));
+      if (locs.length) {
+        out.changed++;
+        const by = later.find((q) => locs.some((l) => q.post[l].every((x, f) => x === p.pre[l][f]) && q.pre[l].some((x, f) => x !== p.pre[l][f])));
+        if (by) { out.reset++; out.resetBy[by.card] = (out.resetBy[by.card] ?? 0) + 1; }
+      }
+      for (const l of locs) {
+        const made = isFight(p.post[l]) && (!isFight(p.pre[l]) || sum(p.post[l]) > sum(p.pre[l]));
+        if (made) { out.made++; if (later.some((q) => isFight(q.pre[l]) && (!isFight(q.post[l]) || sum(q.post[l]) < sum(q.pre[l])))) out.lessened++; }
+        const came = sum(p.post[l].map((x, f) => Math.max(0, x - p.pre[l][f])));
+        out.arrive += came;
+        if (isFight(p.post[l])) out.arriveFight += came;
+      }
+    });
+  }
+  return out;
+}
+/** Fights per location over games (each round's pre-fight board). */
+const hotspots = (gs) => { const n = Array(gs[0]?.preFights?.[0]?.tokens.length ?? 15).fill(0); for (const g of gs) for (const x of g.preFights ?? []) x.tokens.forEach((v, l) => { if (isFight(v)) n[l]++; }); return n; };
+/** Share of the sway at a round's fights that sits where two or more seats have sway. */
+const contested = (g, r) => { const w = swayOf(g, r); if (!w) return NaN; const all = sum(w.map(sum)); return all ? sum(w.filter((v) => v.filter((x) => x > 0).length >= 2).map(sum)) / all : NaN; };
+const memo = new WeakMap();
+const mom = (gs) => { if (!memo.has(gs)) memo.set(gs, momentum(gs)); return memo.get(gs); };
 // Fights (fightLog, 2026-11-03): each real fight's sway by seat and its piles ([size, seat or null]).
 const fightsOf = (gs) => gs.flatMap((g) => (g.fightLog ?? []).map((f) => ({ ...f, size: sum(f.piles.map((p) => p[0])) + f.wiped })));
 // Each round's biggest fights: the top third by trophies at stake (at least one), per game and round.
@@ -166,6 +223,25 @@ const MEASURES = [
   ['Dynamic board', 'Locations occupied at round 5\'s end (of 15)', '1.7 the board empties', (gs) => mean(gs.map((g) => g.rounds[4]?.occupied ?? NaN)), num(1), 'occupiedR5'],
   ['Dynamic board', 'Monsters cards moved or brought on per round, R1–R5', '1.7 dynamic', (gs) => list([1, 2, 3, 4, 5].map((r) => mean(gs.map((g) => sum(g.plays.filter((p) => p.r === r).map((p) => p.moved ?? 0)))))), String],
   ['Dynamic board', 'Fight losses / refill per round, R1–R4', '1.7 the refill cancels the fights', (gs) => [0, 1, 2, 3].map((r) => `${mean(gs.map((g) => total(g.rounds[r].beforeFights) - total(g.rounds[r].afterFights))).toFixed(0)}/${mean(gs.map((g) => total(g.rounds[r].end) - total(g.rounds[r].afterFights))).toFixed(0)}`).join(' '), String],
+
+  ['Momentum', 'Plays reset by another player (a location\'s monsters put back as they were)', 'designer 2026-12-21: reset, not outbid', (gs) => { const m = mom(gs); return m.reset / m.changed; }, pct],
+  ['Momentum', 'Fights made or grown, then lessened by another player before the fights', 'designer 2026-12-21: fights made then lessened', (gs) => { const m = mom(gs); return m.lessened / m.made; }, pct],
+  ['Momentum', 'Monsters arriving into a fight (share of all arrivals)', 'designer 2026-12-21: where monsters are moved', (gs) => { const m = mom(gs); return m.arriveFight / m.arrive; }, pct],
+  ['Momentum', 'Movement that sticks: net change over the round / all its plays\' changes, R1–R5', 'designer 2026-12-21: net change each round', (gs) => { const m = mom(gs); return m.net.map((x, i) => (m.gross[i] ? `${Math.round((x / m.gross[i]) * 100)}%` : '–')).join(' / '); }, String],
+  ['Momentum', 'Each location\'s change over the round (0 = unchanged, 1 = completely), R1–R5', 'designer 2026-12-21: how much a round changes', (gs) => [1, 2, 3, 4, 5].map((r) => num(2)(mean(gs.map((g) => roundChange(g, r)).filter(Number.isFinite)))).join(' / '), String],
+  ['Momentum', 'Spread between locations in a round (standard deviation of their change), R1–R5', 'designer 2026-12-21: variance between locations', (gs) => [1, 2, 3, 4, 5].map((r) => num(2)(mean(gs.map((g) => sd(locChanges(g, r))).filter(Number.isFinite)))).join(' / '), String],
+  ['Momentum', 'Locations untouched / completely changed in a round (mean count), R1–R5', 'designer 2026-12-21: variance between locations', (gs) => [1, 2, 3, 4, 5].map((r) => { const cs = gs.map((g) => locChanges(g, r)).filter((xs) => xs.length); return cs.length ? `${num(1)(mean(cs.map((xs) => xs.filter((x) => x === 0).length)))}/${num(1)(mean(cs.map((xs) => xs.filter((x) => x === 1).length)))}` : '–'; }).join(' · '), String],
+  ['Momentum', 'Spread between a game\'s rounds (standard deviation of round change, median)', 'designer 2026-12-21: variance between rounds', (gs) => median(gs.map((g) => sd([1, 2, 3, 4, 5].map((r) => roundChange(g, r)).filter(Number.isFinite))).filter(Number.isFinite)), num(2)],
+  ['Momentum', 'Each round\'s ending against the next round\'s: change (0 = the same), R1→2 … R4→5', 'designer 2026-12-21: the arc of the game', (gs) => [1, 2, 3, 4].map((r) => num(2)(mean(gs.map((g) => arcChange(g, r)).filter(Number.isFinite)))).join(' / '), String],
+  ['Momentum', 'Fight places shared with the previous round\'s (overlap), R2–R5', 'designer 2026-12-21: where the action is, round to round', (gs) => [2, 3, 4, 5].map((r) => num(2)(mean(gs.map((g) => { const a = endOf(g, r - 1), b = endOf(g, r); return a && b ? overlap(fightSet(a), fightSet(b)) : NaN; }).filter(Number.isFinite)))).join(' / '), String],
+  ['Momentum', 'Between games: a game\'s mean round change (10th–90th percentile)', 'designer 2026-12-21: variance between games', (gs) => spread(gs.map((g) => mean([1, 2, 3, 4, 5].map((r) => roundChange(g, r)).filter(Number.isFinite)))), String],
+  ['Momentum', 'Between games: a game\'s mean change from ending to ending (10th–90th percentile)', 'designer 2026-12-21: variance between games', (gs) => spread(gs.map((g) => mean([1, 2, 3, 4].map((r) => arcChange(g, r)).filter(Number.isFinite)))), String],
+  ['Momentum', 'Between games: the same round\'s ending in two games, difference (0 = identical), R1–R5', 'designer 2026-12-21: do games play out alike?', (gs) => [1, 2, 3, 4, 5].map((r) => { const es = gs.map((g) => endOf(g, r)).filter(Boolean).map(flat); const xs = []; for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) xs.push(1 - alike(es[i], es[j])); return num(2)(mean(xs)); }).join(' / '), String],
+  ['Momentum', 'Cards that reset others the most (resets)', 'designer 2026-12-21: the meta', (gs) => Object.entries(mom(gs).resetBy).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c, n]) => `${c} ${n}`).join(', ') || '–', String],
+  ['Momentum', 'Hotspots: share of all fights at the 3 busiest locations (3 of 15 = 20% if even)', 'designer 2026-12-21: the meta (where the action always is)', (gs) => { const n = hotspots(gs); const s = [...n].sort((a, b) => b - a); return sum(n) ? sum(s.slice(0, 3)) / sum(n) : NaN; }, pct],
+  ['Momentum', 'Hotspots within a game: share of its fights at its 3 busiest locations (median)', 'designer 2026-12-21: does the action move around in a game?', (gs) => median(gs.map((g) => { const n = hotspots([g]); const s = [...n].sort((a, b) => b - a); return sum(n) ? sum(s.slice(0, 3)) / sum(n) : NaN; }).filter(Number.isFinite)), pct],
+  ['Momentum', 'Sway at the fights where 2+ seats hold sway (share), R1–R5', 'designer 2026-12-21: do players converge on the same fights?', (gs) => [1, 2, 3, 4, 5].map((r) => pct(mean(gs.map((g) => contested(g, r)).filter(Number.isFinite)))).join(' / '), String],
+  ['Momentum', 'Sway map at each round\'s fights against the next round\'s: change (0 = the same), R1→2 … R4→5', 'designer 2026-12-21: how the sway moves round to round', (gs) => [1, 2, 3, 4].map((r) => num(2)(mean(gs.map((g) => { const a = swayOf(g, r), b = swayOf(g, r + 1); return a && b ? 1 - alike(a.flat(), b.flat()) : NaN; }).filter(Number.isFinite)))).join(' / '), String],
 
   ['Cards matter', 'Plays with no effect at all', 'D43; 1.7 few options', (gs) => share(gs.flatMap((g) => g.plays.filter((p) => !p.closed)), (p) => p.use !== 'sway' && !p.moved && !p.placed && !p.dPresence.some(Boolean) && !p.dStanding.some(Boolean) && !p.dTrophies.some(Boolean)), pct, 'noEffect'],
   ['Cards matter', 'Plays that changed the board (moved, added or removed monsters)', '1.7', (gs) => share(gs.flatMap((g) => g.plays.filter((p) => !p.closed)), (p) => p.moved > 0 || p.dPresence.some(Boolean)), pct],

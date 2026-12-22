@@ -26,7 +26,7 @@
  *                     think=playouts=12,planBudget=900; unset, the bots are the live game's
  *   seed=7101         the run's seed
  *   workers=N         cores in all (default: every core), shared between the counts by their cost
- *   cards=1 swing=1 ties=1   the logs the reports read (all on by default; =0 turns one off: its rows come out blank)
+ *   cards=1 swing=1 ties=1 momentum=1   the logs the reports read (all on by default; =0 turns one off: its rows come out blank)
  *   probe=0.05        the strength probe on that share of turns of play (off by default: it costs about 2 bot
  *                     decisions and their play-outs per card tested); probeSample=4 cards a test, probePlayouts=4
  *   o.<variant>=value a rule variant (as spec.json names it), e.g. o.threshold=22
@@ -113,8 +113,8 @@ async function play() {
   mkdirSync(dir, { recursive: true });
   const seats = tables.map((t) => t.split(';').length);
   // Every log the reports read is on by default (the game report's big-play diagnosis and tie checks, the card study),
-  // so no measure comes out blank; each can be turned off (swing=0, ties=0, cards=0) for a faster run.
-  const flags = [`cards=${kv.cards ?? '1'}`, `swing=${kv.swing ?? '1'}`, `ties=${kv.ties ?? '1'}`, ...(kv.probe ? [`probe=${kv.probe}`] : []), ...(kv.probeSample ? [`probeSample=${kv.probeSample}`] : []), ...(kv.probePlayouts ? [`probePlayouts=${kv.probePlayouts}`] : []), ...(focus.length ? [`probeCards=${focus.join(',')}`] : [])];
+  // so no measure comes out blank; each can be turned off (swing=0, ties=0, cards=0, momentum=0) for a faster run.
+  const flags = [`cards=${kv.cards ?? '1'}`, `swing=${kv.swing ?? '1'}`, `ties=${kv.ties ?? '1'}`, `momentum=${kv.momentum ?? '1'}`, ...(kv.probe ? [`probe=${kv.probe}`] : []), ...(kv.probeSample ? [`probeSample=${kv.probeSample}`] : []), ...(kv.probePlayouts ? [`probePlayouts=${kv.probePlayouts}`] : []), ...(focus.length ? [`probeCards=${focus.join(',')}`] : [])];
   // The run's configuration travels with its logs (run.json), so a report read back later says how it was made.
   const git = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout?.trim();
   const config = { made: new Date().toISOString(), commit: git, games, players: seats, seed: Number(kv.seed ?? 7101), workers: cores, think: kv.think ?? null, probe: kv.probe ? { rate: Number(kv.probe), sample: Number(kv.probeSample ?? 4), playouts: Number(kv.probePlayouts ?? 4) } : null, focus: focus.length ? focus : null, variants: Object.fromEntries(variants.map((v) => v.slice(2).split('='))), cards: (kv.cards ?? '1') !== '0', swing: (kv.swing ?? '1') !== '0', ties: (kv.ties ?? '1') !== '0', profiles: Object.fromEntries(tables.map((t, i) => [`${seats[i]}p`, t])) };
