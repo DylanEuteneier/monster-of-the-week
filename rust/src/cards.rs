@@ -545,7 +545,8 @@ pub fn cross_need(s: &GameState, pid: Pid, loc: Loc, f: Fac) -> usize {
         return 0;
     }
     let open = ring.iter().filter(|&&l| can_enter(s, l, f)).count();
-    let cost = s.options.sway_per_move.max(1) + 1;
+    // 1 sway for the move (CA2) and 1 more for its group's own place in the ring.
+    let cost = 2;
     let budget = if s.options.sway_required { (standing(s, pid, f) / cost).max(0) as usize } else { usize::MAX };
     groups.len().min(open).min(budget)
 }
@@ -606,7 +607,7 @@ fn cross_act(s: &mut GameState, pid: Pid, c: &Card, t: &Target, who: &str) {
         if n <= 0 || !can_enter(s, b, f) {
             continue;
         }
-        let cost = s.options.sway_per_move;
+        let cost = 1; // CA2: 1 sway per move
         if s.options.sway_required && cost > 0 && s.players[pid as usize].standing[f as usize] < cost {
             UNPAID.with(|u| u.set(u.get() + 1));
             continue;

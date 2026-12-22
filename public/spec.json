@@ -968,47 +968,6 @@
       ]
     },
     {
-      "id": "firstVote",
-      "label": "First round's vote",
-      "description": "Designer's seed (2026-11-05; testing): with rounds as votes, the first round's vote counts this many. 0 with lastVote 2: five votes (rounds 2-4 one each, round 5 two), no ties.",
-      "default": "1",
-      "choices": [
-        {
-          "id": "1",
-          "label": "1",
-          "description": ""
-        },
-        {
-          "id": "0",
-          "label": "0",
-          "description": ""
-        }
-      ]
-    },
-    {
-      "id": "lastVote",
-      "label": "Last round's vote",
-      "description": "Designer's seed (2026-11-01; testing): with rounds as votes, the last round's vote counts this many. 2: six votes; the invaders need strictly more, so 3–3 goes to the island (designer). 3: seven votes, no ties.",
-      "default": "1",
-      "choices": [
-        {
-          "id": "1",
-          "label": "1",
-          "description": ""
-        },
-        {
-          "id": "2",
-          "label": "2",
-          "description": ""
-        },
-        {
-          "id": "3",
-          "label": "3",
-          "description": ""
-        }
-      ]
-    },
-    {
       "id": "threshold",
       "label": "Presence threshold",
       "description": "The invaders win if total presence at the end is more than this (TH1): 20 at every player count (D42).",
@@ -1265,24 +1224,6 @@
       ]
     },
     {
-      "id": "swayPerMove",
-      "label": "Sway per move",
-      "description": "Test lever (sway economy, 2026-10-07): sway a move places at each destination, from standing with the faction moved (CA2).",
-      "default": "1",
-      "choices": [
-        {
-          "id": "1",
-          "label": "1",
-          "description": "The first draft."
-        },
-        {
-          "id": "2",
-          "label": "2",
-          "description": "Test lever."
-        }
-      ]
-    },
-    {
       "id": "wayBack",
       "label": "A way back for factions",
       "description": "Designer (2026-10-26), first draft: a suit card may be played to bring its faction back while it has no location with 2 or more of its tokens: up to the card's sway of its tokens at its suit locations or where it is, 1 standing with it each.",
@@ -1373,29 +1314,6 @@
         {
           "id": "hand",
           "label": "hand",
-          "description": ""
-        }
-      ]
-    },
-    {
-      "id": "moveRange",
-      "label": "Card movement range",
-      "description": "Designer's seed (2026-11-01; testing): cards that move monsters to a neighbour reach any location within this many steps instead (through the Gate as usual). The Big Chase and Bait the Herd's trail still move one location at a time (designer). Sway movement, fights, nightfall and growth keep neighbours. 1 by default (neighbours only); the designer keeps neighbours (2026-11-01, measured: distance doesn't make bigger plays).",
-      "default": "1",
-      "choices": [
-        {
-          "id": "1",
-          "label": "1",
-          "description": ""
-        },
-        {
-          "id": "2",
-          "label": "2",
-          "description": ""
-        },
-        {
-          "id": "3",
-          "label": "3",
           "description": ""
         }
       ]

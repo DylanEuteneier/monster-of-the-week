@@ -44,28 +44,10 @@ pub fn count_at(s: &GameState, loc: Loc) -> usize {
     factions_at(s, loc).len()
 }
 
-/// Where a card's monster move may reach from `loc`: its neighbours, or with moveRange above 1 (during play) any location
-/// within that many steps (not `loc` itself). Sway moves, fights, nightfall and growth use `adj`.
+/// Where a card's monster move may reach from `loc`: its neighbours (designer, 2026-11-01: neighbours only; the range
+/// switch was removed 2026-12-21).
 pub fn reach(s: &GameState, loc: Loc) -> Locs {
-    let r = s.options.move_range;
-    if r <= 1 || s.phase != crate::types::Phase::Play {
-        return adj(s, loc);
-    }
-    let mut seen = Locs::new();
-    let mut frontier = vec![loc];
-    for _ in 0..r {
-        let mut next = Vec::new();
-        for &l in &frontier {
-            for n in adj(s, l) {
-                if n != loc && !seen.contains(&n) {
-                    seen.add(n);
-                    next.push(n);
-                }
-            }
-        }
-        frontier = next;
-    }
-    seen
+    adj(s, loc)
 }
 
 /// A location's neighbours. Through an open Gate the two ends are one location.
@@ -256,7 +238,8 @@ pub fn mv(s: &mut GameState, pid: Pid, f: Fac, from: Loc, to: Loc, count: i32, p
     if !can_enter(s, to, f) {
         return 0;
     }
-    let cost = s.options.sway_per_move;
+    // CA2: a move places 1 sway at each destination, from standing with the faction moved.
+    let cost = 1;
     let key = (to, f);
     let has = placed.contains(&key);
     if s.options.sway_required && cost > 0 && !has && s.players[pid as usize].standing[f as usize] < cost {

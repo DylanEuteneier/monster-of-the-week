@@ -66,8 +66,8 @@ const winIdx = (g) => g.wonBy.map((f) => g.factions.indexOf(f));
 
 /** The side each round's close favoured: the vote, or (single count) presence after the fights against the bar. */
 const roundSides = (g) => (isVotes(g) ? g.votes : g.rounds.map((r) => (total(r.afterFights) > defaultBar ? 'invaders' : 'island')));
-/** Each round's vote weight: the last at lastVote, the first at firstVote (0 or 1), the rest 1. */
-const voteWeight = (g, i) => (i === g.votes.length - 1 ? Number(g.lastVote) || 1 : i === 0 ? Number(g.firstVote ?? 1) : 1);
+/** Each round's vote weight: 1 (D51; the weighted-round switches were removed 2026-12-21). */
+const voteWeight = () => 1;
 /** The round after which the side could no longer change (votes: the rounds left, the last at its weight, can't turn
  *  it; the invaders need strictly more, so a tie goes to the island; single count: never before the end). */
 const settledRound = (g) => {

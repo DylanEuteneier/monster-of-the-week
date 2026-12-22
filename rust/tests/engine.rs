@@ -1400,7 +1400,7 @@ fn preview_runs_a_move_with_the_game_options_sway_at_the_destination() {
 
 #[test]
 fn a_game_saved_before_an_option_existed_plays_on_with_its_default() {
-    let s = edit(&game(7), |x| { x["options"].as_object_mut().unwrap().remove("swayPerMove"); });
+    let s = edit(&game(7), |x| { x["options"].as_object_mut().unwrap().remove("cardSway"); });
     let end = play_out(&s, 7);
     assert_eq!(end.phase, Phase::Ended);
 }

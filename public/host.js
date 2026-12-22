@@ -18,7 +18,7 @@ const LEAN = { min: -0.3, max: 0.3, step: 0.05 };
 /** The advanced settings, in small groups (presentation only; every variant in spec.json lands in one). @type {[string, string[]][]} */
 const GROUPS = [
   ['The island and its monsters', ['factionTokens', 'wayBack']],
-  ['Sway and standing', ['startSway', 'startOthers', 'startBoard', 'playerCubes', 'swayPerMove', 'cardSway']],
+  ['Sway and standing', ['startSway', 'startOthers', 'startBoard', 'playerCubes', 'cardSway']],
   ['Rounds and winning', ['rounds', 'threshold', 'groups']],
 ];
 /** A bot's profile in words: its lean, toward backing a faction (+) or the island (−). @param {string} profile */
