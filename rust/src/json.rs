@@ -130,6 +130,7 @@ pub fn move_to_value(factions: &F5, m: &Move) -> Value {
             }
             Value::Object(o)
         }
+        Move::Earn { take } => json!({ "type": "earn", "take": by_fac(factions, take) }),
         Move::Play { card, use_, target, places } => {
             let mut o = Map::new();
             o.insert("type".into(), Value::from("play"));
@@ -157,6 +158,16 @@ pub fn move_from_value(factions: &F5, v: &Value) -> Result<Move, String> {
         "pick" => Move::Pick {
             keep: o.get("keep").and_then(|k| k.as_array()).map(|k| k.iter().map(|c| card(c).unwrap_or(u8::MAX)).collect()).unwrap_or_default(),
         },
+        "earn" => {
+            let mut take = [0; 5];
+            if let Some(t) = o.get("take").and_then(|t| t.as_object()) {
+                for (k, n) in t {
+                    let f = sp.fac_ix(k).and_then(|f| factions.iter().position(|&x| x == f)).ok_or_else(bad)?;
+                    take[f] = n.as_i64().unwrap_or(0) as i32;
+                }
+            }
+            Move::Earn { take }
+        }
         "flee" => Move::Flee {
             location: o.get("location").and_then(loc).unwrap_or(u8::MAX),
             faction: o.get("faction").and_then(|f| id_of(factions, f)).and_then(|i| i.fac()),
@@ -293,6 +304,13 @@ pub fn state_to_value(s: &GameState) -> Value {
         o.insert("lastClose".into(), serde_json::json!(c));
     }
     o.insert("night".into(), night_value(s));
+    if let Some(e) = &s.earn {
+        o.insert("earn".into(), json!({
+            "player": s.seating[e.player as usize],
+            "owed": Value::Object(s.seating.iter().enumerate().map(|(i, id)| (id.clone(), by_fac(&s.factions, &e.owed[i]))).collect()),
+            "fought": e.fought,
+        }));
+    }
     o.insert("log".into(), log_value(s));
     o.insert("result".into(), result_value(s));
     o.insert("roundPlays".into(), plays_value(s));
@@ -358,6 +376,14 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
         Value::Object(n) => Some(Night { player: n["player"].as_str().and_then(pid).ok_or("unknown player")?, left: n["left"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().and_then(|l| sp.loc_ix(l))).collect()).unwrap_or_default() }),
         _ => None,
     };
+    let earn = match &v["earn"] {
+        Value::Object(e) => Some(Earn {
+            player: e["player"].as_str().and_then(pid).ok_or("unknown player")?,
+            owed: seating.iter().map(|id| by_fac(&e["owed"][id])).collect(),
+            fought: e["fought"].as_array().map(|a| a.iter().map(|x| x.as_bool().unwrap_or(false)).collect()).unwrap_or_default(),
+        }),
+        _ => None,
+    };
     let result = match &v["result"] {
         Value::Object(r) => Some(GameResult {
             island: r["side"].as_str() == Some("island"),
@@ -401,6 +427,7 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
         last_close: v["lastClose"].as_array().filter(|a| a.len() == 4).map(|a| std::array::from_fn(|i| a[i].as_i64().unwrap_or(0) as i32)),
         round_plays,
         night,
+        earn,
         log,
         result,
         quiet: false,
@@ -486,6 +513,10 @@ pub fn game_of(s: &GameState) -> Value {
     // Only with rounds as votes, so the hash of every other game is unchanged.
     if !v["votes"].is_null() {
         lean["votes"] = v["votes"].clone();
+    }
+    // Only while a nightfall's standing is being chosen (nightStanding = choose).
+    if !v["earn"].is_null() {
+        lean["earn"] = v["earn"].clone();
     }
     lean
 }

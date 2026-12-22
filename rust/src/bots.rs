@@ -1080,6 +1080,14 @@ fn random_move(s: &GameState, pid: Pid, rng: Rng) -> Option<Move> {
             if legal(s, pid, &m) { Some(m) } else { None }
         }
         Phase::Night => {
+            if let Some(e) = &s.earn {
+                if e.player != pid {
+                    return None;
+                }
+                let mut ms = earn_moves(s, pid);
+                let i = pick(ms.len(), &mut *rng);
+                return Some(ms.swap_remove(i));
+            }
             let n = s.night.as_ref()?;
             if n.player != pid {
                 return None;
@@ -1254,12 +1262,13 @@ fn play_move(s: &GameState, pid: Pid, rng: Rng, profile: &str, memory: Option<&m
             if legal(s, pid, &m) { Some(m) } else { None }
         }
         Phase::Night => {
-            let n = s.night.as_ref()?;
-            if n.player != pid {
-                return None;
-            }
+            let ms = match (&s.earn, &s.night) {
+                (Some(e), _) if e.player == pid => earn_moves(s, pid),
+                (None, Some(n)) if n.player == pid => night_moves(s, n.left[0]),
+                _ => return None,
+            };
             let mut options: Vec<(Move, f64)> = Vec::new();
-            for m in night_moves(s, n.left[0]) {
+            for m in ms {
                 let v = noise(ev(&after(s, pid, &m)), rng);
                 options.push((m, v));
             }
@@ -1612,6 +1621,33 @@ fn best_plays(s: &GameState, pid: Pid, ci: CardIx, rng: Rng, ev: &dyn Fn(&GameSt
 }
 
 /// Night Terrors' nightfall: every choice at one mark.
+/// The standing a bot weighs taking at nightfall (nightStanding = choose): for every set of the factions it is owed
+/// standing with, all of it with those, up to its supply (the factions with the most monsters on the island filled
+/// first), and nothing at all.
+fn earn_moves(s: &GameState, pid: Pid) -> Vec<Move> {
+    let Some(e) = &s.earn else { return Vec::new() };
+    let owed = e.owed[pid as usize];
+    let supply = s.players[pid as usize].supply;
+    let mut order: Vec<usize> = (0..5).filter(|&f| owed[f] > 0).collect();
+    order.sort_by_key(|&f| std::cmp::Reverse(presence_of(s, f as Fac)));
+    let mut out: Vec<Move> = Vec::new();
+    for set in 0u32..(1 << order.len()) {
+        let mut take = [0; 5];
+        let mut left = supply;
+        for (i, &f) in order.iter().enumerate() {
+            if set & (1 << i) != 0 {
+                take[f] = owed[f].min(left);
+                left -= take[f];
+            }
+        }
+        let m = Move::Earn { take };
+        if !out.contains(&m) {
+            out.push(m);
+        }
+    }
+    out
+}
+
 fn night_moves(s: &GameState, loc: Loc) -> Vec<Move> {
     let mut out = vec![Move::Flee { location: loc, faction: None, to: None, follow: None }];
     for (f, tos) in flee_options(s, loc) {
@@ -1669,7 +1705,11 @@ pub fn rank_for_hint(s: &GameState, pid: Pid, memory: &mut BotMemory, profile: &
             worth.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         }
         Phase::Night => {
-            if let Some(n) = &s.night {
+            if let Some(e) = &s.earn {
+                if e.player == pid {
+                    moves = earn_moves(s, pid).into_iter().map(played).collect();
+                }
+            } else if let Some(n) = &s.night {
                 if n.player == pid {
                     moves = night_moves(s, n.left[0]).into_iter().map(played).collect();
                 }

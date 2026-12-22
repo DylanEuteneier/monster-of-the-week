@@ -192,6 +192,12 @@ pub struct Options {
     /// Standing from the board at nightfall (variant nightStanding; designer's seed, 2026-12-21): each of a player's sway
     /// on a location holding a faction after the fights earns 1 standing with that faction.
     pub night_standing: bool,
+    /// nightStanding = choose (designer's seed, 2026-12-21): the same standing, chosen cube by cube by each player and
+    /// paid only from their own supply (a hard limit: nothing made beyond it).
+    pub night_choose: bool,
+    /// Variant fightSway = supply (designer's seed, 2026-12-21): all of first claim's sway at a fight goes back to its
+    /// player's supply; none becomes standing (AF3's half).
+    pub fight_sway_supply: bool,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -255,6 +261,8 @@ impl Options {
             way_back: get("wayBack") != "off",
             card_sway: num("cardSway"),
             night_standing: get("nightStanding") == "on",
+            night_choose: get("nightStanding") == "choose",
+            fight_sway_supply: get("fightSway") == "supply",
             unpaid: std::cell::OnceCell::new(),
             raw,
         }
@@ -304,6 +312,16 @@ pub struct Player {
     pub kept: Hand,
     pub batch: Hand,
     pub picked: bool,
+}
+
+/// A nightfall's standing to choose (nightStanding = choose): each seat's standing owed with each faction (by faction
+/// slot), the player choosing now (seat order; those owed nothing or out of cubes are passed over), and the round's
+/// fought locations, for the nightfall tokens that follow.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Earn {
+    pub player: Pid,
+    pub owed: Vec<[i32; 5]>,
+    pub fought: Vec<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -380,6 +398,8 @@ pub struct GameState {
     pub last_close: Option<[i32; 4]>,
     pub round_plays: Vec<RoundPlay>,
     pub night: Option<Night>,
+    /// nightStanding = choose: the standing each player is owed at this nightfall and who chooses now.
+    pub earn: Option<Earn>,
     pub log: Vec<Rc<RoundLog>>,
     pub result: Option<GameResult>,
     /// Not part of the game: a bot's imagined state writes no log lines (nothing in a search reads them).
@@ -586,4 +606,6 @@ pub enum Move {
     /// `target`: None is an absent target (`target` undefined), Some(None) a null one.
     Play { card: CardIx, use_: PlayUse, target: Option<Option<Target>>, places: Option<Vec<Loc>> },
     Flee { location: Loc, faction: Option<Fac>, to: Option<Loc>, follow: Option<bool> },
+    /// Standing taken at nightfall (nightStanding = choose), by faction slot.
+    Earn { take: [i32; 5] },
 }

@@ -1547,6 +1547,70 @@ fn night_standing_each_sway_on_a_location_with_a_faction_earns_1_standing_with_i
 }
 
 #[test]
+fn night_standing_chosen_each_player_takes_what_they_want_of_it_from_their_own_supply() {
+    // nightStanding = choose (designer's seed, 2026-12-21): a hard limit and a choice. At nightfall each player owed
+    // standing from the board takes as much as they want, cube by cube, paid only from their own supply; a player out of
+    // cubes is passed over; once all have chosen the round's close goes on.
+    let d = draft_all(&game(1));
+    let s0 = clear(&d);
+    let all = locs();
+    let (held, arch) = all[0].clone();
+    let own = of_arch(&s0, &arch);
+    let other = all.iter().find(|l| l.0 != held && !adjacent(&held).contains(&l.0)).unwrap().0.clone();
+    let fs: Vec<String> = factions(&s0).into_iter().filter(|x| *x != own).collect();
+    let turn = s0.seating[s0.turn].clone();
+    let rest: Vec<String> = s0.seating.iter().filter(|p| **p != turn).cloned().collect();
+    let (ann, bob) = (rest[0].clone(), rest[1].clone());
+    let s = edit(&s0, |x| {
+        x["options"]["nightStanding"] = json!("choose");
+        last_card(x, &turn, "invite-in");
+        x["opened"] = json!(true);
+        x["board"][&held]["tokens"] = obj(&[(&own, 2)]);
+        x["board"][&held]["sway"] = obj(&[(&ann, 2), (&bob, 1)]);
+        x["board"][&other]["tokens"] = obj(&[(&fs[0], 1)]);
+        x["board"][&other]["sway"] = obj(&[(&bob, 3)]);
+        x["players"][&ann]["supply"] = json!(1);
+        x["players"][&bob]["supply"] = json!(10);
+    });
+    let g = apply(&s, &turn, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
+    assert_eq!(g.phase, Phase::Night, "nightfall waits for the choice");
+    let gv = v(&g);
+    assert_eq!(gv["earn"]["player"], json!(ann.clone()), "the first player owed standing chooses first");
+    assert_eq!(gv["earn"]["owed"][&ann][&own], 2);
+    assert_eq!(gv["earn"]["owed"][&bob][&fs[0]], 3);
+    assert!(!valid(&g, &ann, json!({ "type": "earn", "take": { &own: 2 } })), "no more than the supply");
+    assert!(!valid(&g, &ann, json!({ "type": "earn", "take": { &fs[0]: 1 } })), "no more than owed with a faction");
+    assert!(!valid(&g, &bob, json!({ "type": "earn", "take": {} })), "one player at a time");
+    let g = apply(&g, &ann, json!({ "type": "earn", "take": { &own: 1 } }));
+    let g = apply(&g, &bob, json!({ "type": "earn", "take": { &own: 1 } }));
+    assert_ne!(g.phase, Phase::Night, "once all have chosen, the round goes on");
+    let (sv, gv) = (v(&s), v(&g));
+    let delta = |p: &str, k: &str, f: &str| gv["players"][p][k][f].as_i64().unwrap_or(0) - sv["players"][p][k][f].as_i64().unwrap_or(0);
+    assert_eq!(delta(&ann, "standing", &own), 1, "ann takes 1 of 2: her supply's last cube");
+    assert_eq!(gv["players"][&ann]["supply"], 0);
+    assert_eq!(delta(&bob, "standing", &own), 1);
+    assert_eq!(delta(&bob, "standing", &fs[0]), 0, "bob declines the 3 he's owed there");
+    assert_eq!(gv["players"][&bob]["supply"], 9, "and keeps those cubes");
+    assert_eq!(gv["board"][&held]["sway"][&ann], 2, "the sway stays");
+}
+
+#[test]
+fn fight_sway_supply_first_claims_sway_all_goes_back_to_its_supply() {
+    // fightSway = supply (designer's seed, 2026-12-21): first claim's sway leaves as in AF3, but none becomes standing.
+    let Fx { a, b, neutral, .. } = fx();
+    let s = edit(&clear(&game(1)), |x| {
+        x["options"]["fightSway"] = json!("supply");
+        x["board"][&neutral]["tokens"] = obj(&[(&a, 6), (&b, 4)]);
+        x["board"][&neutral]["sway"] = obj(&[("ann", 4), ("bob", 1)]);
+    });
+    let (r, x) = (fight(&s, &neutral), v(&s));
+    assert_eq!(r["players"]["ann"]["standing"][&a], x["players"]["ann"]["standing"][&a]);
+    assert_eq!(r["players"]["ann"]["supply"].as_i64().unwrap(), x["players"]["ann"]["supply"].as_i64().unwrap() + 4);
+    assert!(r["board"][&neutral]["sway"]["ann"].is_null());
+    assert_eq!(r["board"][&neutral]["sway"]["bob"], 1);
+}
+
+#[test]
 fn rounds_as_votes_each_close_is_a_vote_and_early_ends_on_a_majority() {
     // Enforces D51 (design document, Appendix A).
     for (mode, early) in [("on", false), ("early", true)] {

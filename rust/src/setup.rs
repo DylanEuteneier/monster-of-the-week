@@ -134,6 +134,7 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
         last_close: None,
         round_plays: vec![],
         night: None,
+        earn: None,
         log: vec![],
         result: None,
         quiet: false,

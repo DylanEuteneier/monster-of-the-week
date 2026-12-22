@@ -149,6 +149,7 @@ function reasons(a, b, pid, goal) {
 
 /** The rule a move uses, as a refresher. @param {GameState} s @param {Move} move */
 function ruleFor(s, move) {
+  if (move.type === 'earn') return 'Standing from the board: each of your sway on a location holding a faction earns 1 standing with it, paid from your own cubes; take as much as you want and keep the rest for next round.';
   if (move.type === 'flee') return 'Night Terrors: at nightfall, 1 monster may flee from each marked location to a neighbour.';
   if (move.type !== 'play') return '';
   const c = cardById(move.card);

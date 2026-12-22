@@ -62,6 +62,9 @@ const ui = {
   /** Night Terrors' nightfall (Nocturnal signature): the flight being chosen at the current mark */
   /** @type {{ faction?: string, to?: string }} */
   flee: {},
+  /** Standing from the board at nightfall (nightStanding = choose): how much to take with each faction */
+  /** @type {Record<string, number> | null} */
+  earn: null,
   /** A way back (2026-10-26): the suit card being played to bring its faction back, and where each token goes */
   /** @type {{ card: string, places: string[] } | null} */
   returning: null,
@@ -860,6 +863,7 @@ const thinkingAbout = (view) => (view.phase === 'draft' ? 'picking a card' : vie
 /** A move in a few words, for the chip ("playing The Gate: …"). @param {import('./rules.js').Move} m */
 function moveWords(m) {
   if (m.type === 'pick') return 'picking a card';
+  if (m.type === 'earn') return `taking ${Object.values(m.take).reduce((a, b) => a + b, 0)} standing from the board`;
   if (m.type === 'flee') return m.faction && m.to ? `sending 1 ${esc(fname(m.faction))} to ${esc(lname(m.to))}` : `letting the ${esc(lname(m.location))} mark be`;
   const c = cardById(m.card);
   if (m.use === 'sway') return `playing ${esc(c.name)} for sway`;
@@ -1271,8 +1275,30 @@ function renderTargeting(cardId) {
   toHand(view.me.hand.map((c) => cardHtml(c, c === cardId ? { selected: true, sway: true, next: !t.mode && !!card.suit && empty.length < 2, raise: choice.kind === 'mode' || choice.kind === 'use', reading: t.mode, use: t.use ? String(t.use) : undefined, uses: choice.kind === 'use' && choice.key === 'use' ? choice.options.map(String) : undefined, empty } : { dim: true })), false);
 }
 
+/**
+ * Standing from the board (nightStanding = choose): one row of counts per faction you're owed standing with, from 0 to
+ * what you're owed, never past your supply; it starts at all of it, the factions in order, as far as the cubes go.
+ * @param {PlayerView} view
+ */
+function renderEarn(view) {
+  const e = /** @type {NonNullable<PlayerView['earn']>} */ (view.earn);
+  if (e.player !== view.you) return step('wait', `Night falls · ${waitingText()}`);
+  const owed = Object.entries(e.owed[view.you] ?? {}).filter(([, n]) => n > 0);
+  const supply = view.players[view.you].supply;
+  if (!ui.earn) {
+    let left = supply;
+    ui.earn = Object.fromEntries(owed.map(([f, n]) => { const k = Math.min(n, left); left -= k; return [f, k]; }));
+  }
+  const take = ui.earn;
+  const taken = Object.values(take).reduce((a, b) => a + b, 0);
+  const rows = owed.map(([f, n]) => `<span class="earn-row"><span class="earn-name">${esc(fname(f))}</span><span class="bar-actions bar-count">${Array.from({ length: n + 1 }, (_, k) => `<button class="bar-btn${k === (take[f] ?? 0) ? ' is-primary' : ''}" data-action="earn-count" data-faction="${esc(f)}" data-n="${k}" aria-pressed="${k === (take[f] ?? 0)}"${taken - (take[f] ?? 0) + k > supply ? ' disabled' : ''}>${k}</button>`).join('')}</span></span>`).join('');
+  handAction('earn-take', { primary: true, label: `Take ${taken}` });
+  return step('turn', `Nightfall: take standing from the board, paid from your ${supply} cubes; cubes you keep stay yours for next round`, `<span class="earn">${rows}</span>`);
+}
+
 function renderNight() {
   const view = /** @type {PlayerView} */ (ui.view);
+  if (view.earn) return renderEarn(view);
   const n = view.night;
   if (!n || n.player !== view.you) return step('wait', `Night falls · ${waitingText()}`);
   const loc = locationById(n.left[0]).name;
@@ -2038,6 +2064,10 @@ function onClick(event) {
     return sendMove({ type: 'play', card: id, use: 'action', target: null });
   }
   const loc = target.dataset.location ?? '';
+  if (view?.phase === 'night' && view.earn) {
+    if (action === 'earn-count') { ui.earn = { ...ui.earn, [target.dataset.faction ?? '']: Number(target.dataset.n) }; return render(); }
+    if (action === 'earn-take') { const take = ui.earn ?? {}; ui.earn = null; return sendMove({ type: 'earn', take }); }
+  }
   if (view?.phase === 'night' && view.night) {
     const mark = view.night.left[0];
     if (action === 'pick-group') { ui.flee = { faction: target.dataset.faction }; return render(); }

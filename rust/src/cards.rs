@@ -699,6 +699,7 @@ fn scratch_base(s: &GameState) -> GameState {
         last_close: s.last_close,
         round_plays: Vec::new(),
         night: s.night.clone(),
+        earn: s.earn.clone(),
         log: Vec::new(),
         result: s.result.clone(),
         quiet: true,

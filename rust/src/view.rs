@@ -142,6 +142,9 @@ pub fn player_view(s: &GameState, pid: Pid) -> Value {
     o.insert("roundPlays".into(), v["roundPlays"].clone());
     o.insert("printed".into(), printed);
     o.insert("night".into(), v["night"].clone());
+    if !v["earn"].is_null() {
+        o.insert("earn".into(), v["earn"].clone());
+    }
     o.insert("first".into(), v["first"].clone());
     o.insert("opened".into(), v["opened"].clone());
     if !v["votes"].is_null() {

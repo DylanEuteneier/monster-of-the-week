@@ -91,6 +91,7 @@ export { spec };
  * @property {boolean} opened      the first player has opened with their marked card
  * @property {{ pid: string, card: string, use: string }[]} roundPlays  this round's plays, in order (Steal Their Playbook, unsuited, 2026-10-24)
  * @property {{ player: string, left: string[] } | null} [night]  Night Terrors (◐ signature): nightfall, before the fights; the player's marks still to decide
+ * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]  nightStanding = choose (designer's seed, 2026-12-21): after the fights, the standing each player is owed from the board, and who chooses now
  * @property {{ invaders: number, island: number }} votes  rounds as votes (D51): the votes cast so far
  * @property {RoundLog[]} log
  * @property {{ side: 'island' | 'invaders', factions: string[], players: string[], scores: Record<string, number>, placings?: string[] } | null} result
@@ -119,7 +120,8 @@ export { spec };
 /**
  * @typedef {{ type: 'pick', keep: string[] }
  *   | { type: 'play', card: string, use: 'action' | 'sway' | 'return', target?: Target | null, places?: string[] }
- *   | { type: 'flee', location: string, faction?: string, to?: string, follow?: boolean }} Move
+ *   | { type: 'flee', location: string, faction?: string, to?: string, follow?: boolean }
+ *   | { type: 'earn', take: Record<string, number> }} Move
  */
 /** @typedef {{ playerId: string, move: Move }} Submission */
 /** @typedef {{ ok: true } | { ok: false, reason: string }} Verdict */
@@ -135,6 +137,7 @@ export { spec };
  * @property {string[]} seating
  * @property {Record<string, { group: string, standing: Record<string, number>, supply: number, handSize: number, picked: boolean, trophies?: Record<string, number> }>} players  (trophies: every seat's, once the game has ended)
  * @property {{ player: string, left: string[] } | null} [night]
+ * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]
  * @property {string[]} factions
  * @property {Record<string, { tokens: Record<string, number>, sway: Record<string, number>, scorched: boolean, gate?: string, gateLoss?: string, altar?: boolean, study?: string, terror?: string, cross?: string[], crossAt?: boolean, hidden?: string[] }>} board
  * @property {Record<string, number>} supply

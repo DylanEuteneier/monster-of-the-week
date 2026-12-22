@@ -39,6 +39,21 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
             }
             None
         }
+        Phase::Night if s.earn.is_some() => {
+            let e = s.earn.as_ref().expect("earn");
+            let Move::Earn { take } = m else { return no("Night has fallen: choose the standing you take.") };
+            if e.player != pid {
+                return no("Another player chooses at nightfall.");
+            }
+            let owed = e.owed[pid as usize];
+            if take.iter().zip(owed.iter()).any(|(t, o)| *t < 0 || t > o) {
+                return no("Take at most the standing you're owed with each faction.");
+            }
+            if take.iter().sum::<i32>() > s.players[pid as usize].supply {
+                return no("Take at most the cubes in your supply.");
+            }
+            None
+        }
         Phase::Night => {
             let (Move::Flee { location, faction, to, follow }, Some(n)) = (m, s.night.as_ref()) else { return no("Night has fallen: decide who flees from each mark.") };
             if n.player != pid {
@@ -121,6 +136,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 pass_batches(&mut next);
             }
         }
+        Move::Earn { take } => earn(&mut next, pid, take),
         Move::Flee { location, faction, to, follow } => {
             let loc = *location;
             if let (Some(f), Some(to)) = (*faction, *to) {
@@ -428,13 +444,35 @@ fn close_round(s: &mut GameState) {
     }
     // The last round's monsters don't grow (D41; designer, 2026-10-31): the game ends after its fights.
     let last = s.round >= s.options.rounds;
+    if s.options.night_choose && !last {
+        let owed = owed_standing(s);
+        for (p, o) in owed.iter().enumerate() {
+            if o.iter().sum::<i32>() > 0 && s.players[p].supply <= 0 {
+                note_earn(s, p as Pid, *o, [0; 5]);
+            }
+        }
+        if let Some(p) = (0..s.n()).find(|&p| can_earn(s, &owed, p)) {
+            s.phase = Phase::Night;
+            s.earn = Some(Earn { player: p as Pid, owed, fought });
+            log_line(s, |_| "Nightfall: each player chooses the standing they take from the board.".to_string());
+            return;
+        }
+    }
     if s.options.night_standing && !last {
         night_standing(s);
     }
+    finish_night(s, &fought, last);
+}
+
+/// The rest of a round's close, after the fights, the vote and the standing from the board: nightfall's tokens, the
+/// round's marks cleared, and the next round.
+fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
     if s.options.nightfall && !last {
-        nightfall_tokens(s, &fought);
-        let brought = total_presence(s) - after_fights;
-        s.last_close = Some([s.round, before, after_fights, brought]);
+        nightfall_tokens(s, fought);
+        if let Some([r, before, after_fights, _]) = s.last_close {
+            let brought = total_presence(s) - after_fights;
+            s.last_close = Some([r, before, after_fights, brought]);
+        }
     }
     for p in s.board.iter_mut() {
         p.gate = None;
@@ -451,27 +489,100 @@ fn close_round(s: &mut GameState) {
 /// 1 standing with that faction per sway. The sway stays where it is. Taken from the player's supply while it lasts;
 /// the supply doesn't limit it (designer, 2026-12-21: "not limit supply for now").
 fn night_standing(s: &mut GameState) {
-    let n = s.players.len();
-    let mut gained = vec![0; n];
-    for l in 0..s.board.len() {
-        if s.board[l].scorched {
+    let owed = owed_standing(s);
+    let mut total = 0;
+    for (p, o) in owed.iter().enumerate() {
+        if o.iter().sum::<i32>() == 0 {
             continue;
         }
-        let Some(f) = s.board[l].tokens.iter().find(|e| e.1 > 0).map(|e| e.0) else { continue };
-        for p in 0..n {
-            let k = s.board[l].sway.get(p as u8);
-            if k <= 0 {
-                continue;
-            }
-            s.players[p].standing[f as usize] += k;
-            s.players[p].supply -= k.min(s.players[p].supply.max(0));
-            gained[p] += k;
+        note_earn(s, p as Pid, *o, *o);
+        for f in 0..5 {
+            s.players[p].standing[f] += o[f];
+            s.players[p].supply -= o[f].min(s.players[p].supply.max(0));
+            total += o[f];
         }
     }
-    let total: i32 = gained.iter().sum();
     if total > 0 {
         log_line(s, |_| format!("Nightfall: sway on the board earns {total} standing."));
     }
+}
+
+/// The standing each seat is owed from the board at nightfall, by faction slot: 1 for each of its sway on an unscorched
+/// location holding a faction (nightStanding).
+pub fn owed_standing(s: &GameState) -> Vec<[i32; 5]> {
+    let mut owed = vec![[0; 5]; s.players.len()];
+    for b in &s.board {
+        if b.scorched {
+            continue;
+        }
+        let Some(f) = b.tokens.iter().find(|e| e.1 > 0).map(|e| e.0) else { continue };
+        for (p, o) in owed.iter_mut().enumerate() {
+            o[f as usize] += b.sway.get(p as u8).max(0);
+        }
+    }
+    owed
+}
+
+fn can_earn(s: &GameState, owed: &[[i32; 5]], p: usize) -> bool {
+    owed[p].iter().sum::<i32>() > 0 && s.players[p].supply > 0
+}
+
+/// A player takes standing at nightfall (nightStanding = choose), from their own supply; the next player owed some
+/// chooses, and once none is left the round's close goes on.
+fn earn(s: &mut GameState, pid: Pid, take: &[i32; 5]) {
+    let me = pid as usize;
+    let owed = s.earn.as_ref().map_or([0; 5], |e| e.owed[me]);
+    note_earn(s, pid, owed, *take);
+    let total: i32 = take.iter().sum();
+    for f in 0..5 {
+        s.players[me].standing[f] += take[f];
+    }
+    s.players[me].supply -= total;
+    let who = s.seating[me].clone();
+    let of: i32 = owed.iter().sum();
+    log_line(s, |_| format!("  {who} takes {total} of {of} standing from the board."));
+    let Some(e) = s.earn.as_ref() else { return };
+    let next = (me + 1..s.n()).find(|&p| can_earn(s, &e.owed, p));
+    match next {
+        Some(p) => s.earn.as_mut().expect("earn").player = p as Pid,
+        None => {
+            let e = s.earn.take().expect("earn");
+            s.phase = Phase::Play;
+            finish_night(s, &e.fought, false);
+        }
+    }
+}
+
+/// One player's standing from the board at a nightfall (a measuring aid): the round, the seat, what it was owed and
+/// took with each faction, and its supply then.
+#[derive(Clone, Debug)]
+pub struct EarnRec {
+    pub round: i32,
+    pub seat: Pid,
+    pub owed: [i32; 5],
+    pub took: [i32; 5],
+    pub supply: i32,
+}
+
+thread_local! {
+    static EARN_LOG: std::cell::RefCell<Vec<EarnRec>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn note_earn(s: &GameState, pid: Pid, owed: [i32; 5], took: [i32; 5]) {
+    if !s.quiet {
+        let supply = s.players[pid as usize].supply;
+        EARN_LOG.with(|l| l.borrow_mut().push(EarnRec { round: s.round, seat: pid, owed, took, supply }));
+    }
+}
+
+/// The real game's standing from the board since last taken.
+pub fn take_earn_log() -> Vec<EarnRec> {
+    EARN_LOG.with(|l| std::mem::take(&mut *l.borrow_mut()))
+}
+
+/// Put back what take_earn_log took (the runner's what-if checks play real states).
+pub fn put_back_earn(log: Vec<EarnRec>) {
+    EARN_LOG.with(|l| *l.borrow_mut() = log);
 }
 
 /// Nightfall tokens (D38, GR6; designer, 2026-10-30): each location where there was no fight gains 1 of its own
@@ -708,7 +819,7 @@ fn fight(s: &mut GameState, loc: Loc, joined: Option<Loc>) {
     // Sway after the fight (AF3 adjusted, AS1).
     if let Some(first) = places.first().copied().flatten() {
         let n = s.board[li].sway.get(first);
-        let half = n.div_euclid(2);
+        let half = if s.options.fight_sway_supply { 0 } else { n.div_euclid(2) };
         s.players[first as usize].standing[winner as usize] += half;
         if !s.quiet {
             FIGHT_LOG.with(|f| if let Some(r) = f.borrow_mut().last_mut() { if r.loc == loc { r.standing[first as usize] = half; } });
@@ -904,7 +1015,11 @@ pub fn waiting_on(s: &GameState) -> Vec<Pid> {
     match s.phase {
         Phase::Ended => vec![],
         Phase::Draft => (0..s.n() as Pid).filter(|&p| !s.players[p as usize].picked).collect(),
-        Phase::Night => s.night.as_ref().map(|n| vec![n.player]).unwrap_or_else(|| vec![s.turn as Pid]),
+        Phase::Night => match (&s.earn, &s.night) {
+            (Some(e), _) => vec![e.player],
+            (None, Some(n)) => vec![n.player],
+            (None, None) => vec![s.turn as Pid],
+        },
         Phase::Play => vec![s.turn as Pid],
     }
 }

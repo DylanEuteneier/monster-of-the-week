@@ -709,6 +709,10 @@ button.card-opt:hover { background: #f6cca1; }
 .bar-text { font-size: 13px; line-height: 1.25; max-height: 2.5em; overflow: hidden; min-width: 0; }
 /* The bar's status: who, as a static label, then what as a live chip (deciding: dots; then the move itself). */
 .bar-who { color: var(--color-muted); }
+/* Standing from the board at nightfall (nightStanding = choose): a row of counts per faction. */
+.earn { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.earn-row { display: inline-flex; gap: 6px; align-items: center; }
+.earn-name { font-size: 0.85em; }
 .bar-chip { display: inline-block; padding: 1px 8px; border: 2px solid var(--color-border); background: var(--color-panel-2); color: var(--color-text); }
 .bar-chip.is-live { background: var(--color-accent-soft); }
 /* The card in play while the hand is aside: a chip in the bar; hovered or focused, the whole card above it, to the side. */
