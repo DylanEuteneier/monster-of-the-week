@@ -40,6 +40,8 @@ The game report (`scripts/measure.js`) measures each of these. Its targets are p
 - **The invaders' ending is not a plain sway race:** not one sway bid for a single faction; players back different factions (3.15). It depends on someone taking the risk and pushing above the bar, so early backing paying less is intended (2026-11-05).
 - **The table decides the ending.** A majority of the table should more or less always be able to ensure the ending it wants (2026-11-06).
 - **Fights stay costly**; backing must not get easy, and doing your own thing away from the fights must not become too valuable (3.5, 2026-10-29).
+- **Standing earned by holding quiet places is fine.** Sway parked at a quiet location that earns standing each night (nightStanding) isn't the kind of "own thing away from the fights" to guard against (2026-12-21).
+- **Fights pay trophies, the board pays standing** sounds like a good direction: standing from the board, chosen and limited by each player's own cubes, with the fight winner's sway all back to supply (2026-12-21; being tested).
 - **A hand gives real choices** (2026-11-07). The design feels sound; the cards are what need proving.
 
 ## Cards
