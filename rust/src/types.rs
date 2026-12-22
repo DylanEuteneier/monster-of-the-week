@@ -164,14 +164,11 @@ pub struct Options {
     pub raw: Vec<(String, String)>,
     pub rounds: i32,
     pub threshold: i32,
-    /// Rounds as votes (D51): the game ends as soon as one side holds a majority of the rounds (designer, 2026-10-31: a variant).
-    pub votes_early: bool,
     pub faction_tokens: i32,
     pub player_cubes: i32,
     pub start_sway: i32,
     pub start_others: i32,
     pub start_board: i32,
-    pub groups_random: bool,
     /// Unsuited cards' sway with any one faction (unsuitedSway, designer testing 2026-11-01): 0 none, -1 the hand size.
     pub unsuited_sway: i32,
     /// IC1 (D15): a move's sway must be paid. Always so in a game; off only in checkTarget's comparison copy (unpaid).
@@ -179,7 +176,6 @@ pub struct Options {
     /// Nightfall tokens (D38: GR6, the only way tokens arrive). Off only in the engine tests, which stage boards
     /// without them (key `nightfall`, not a variant).
     pub nightfall: bool,
-    pub way_back: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
     /// Standing from the board at nightfall (variant nightStanding; designer's seed, 2026-12-21): each of a player's sway
@@ -234,18 +230,15 @@ impl Options {
         Options {
             rounds: num("rounds"),
             threshold: num("threshold"),
-            votes_early: get("roundVotes") == "early",
             // Unlimited (D46): a pool too big to run dry.
             faction_tokens: if get("factionTokens") == "unlimited" { UNLIMITED } else { num("factionTokens") },
             player_cubes: num("playerCubes"),
             start_sway: num("startSway"),
             start_others: num("startOthers"),
             start_board: num("startBoard"),
-            groups_random: get("groups") == "random",
             unsuited_sway: match get("unsuitedSway") { "off" | "" => 0, "hand" => -1, x => x.parse().unwrap_or(0) },
             sway_required: true,
             nightfall,
-            way_back: get("wayBack") != "off",
             card_sway: num("cardSway"),
             night_standing: get("nightStanding") == "on",
             night_choose: get("nightStanding") == "choose",
@@ -321,7 +314,6 @@ pub struct Night {
 pub enum PlayUse {
     Action,
     Sway,
-    Return,
 }
 
 impl PlayUse {
@@ -329,7 +321,6 @@ impl PlayUse {
         match self {
             PlayUse::Action => "action",
             PlayUse::Sway => "sway",
-            PlayUse::Return => "return",
         }
     }
 }
@@ -591,7 +582,7 @@ impl Target {
 pub enum Move {
     Pick { keep: Vec<CardIx> },
     /// `target`: None is an absent target (`target` undefined), Some(None) a null one.
-    Play { card: CardIx, use_: PlayUse, target: Option<Option<Target>>, places: Option<Vec<Loc>> },
+    Play { card: CardIx, use_: PlayUse, target: Option<Option<Target>> },
     Flee { location: Loc, faction: Option<Fac>, to: Option<Loc>, follow: Option<bool> },
     /// Standing taken at nightfall (nightStanding = choose), by faction slot.
     Earn { take: [i32; 5] },

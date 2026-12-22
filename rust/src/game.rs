@@ -74,7 +74,7 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
                 return no("It is not your turn.");
             }
             match m {
-                Move::Play { card, use_, target, places } => {
+                Move::Play { card, use_, target } => {
                     if !p.hand.contains(card) {
                         return no("That card is not in your hand.");
                     }
@@ -91,14 +91,6 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
                                 }
                             }
                             if p.supply <= 0 { no("Your supply is empty.") } else { None }
-                        }
-                        PlayUse::Return => {
-                            let (spots, max, _) = return_room(s, pid, *card);
-                            let places = places.clone().unwrap_or_default();
-                            if max == 0 {
-                                return no("Its faction can come back only when it has no location with 2 or more of its tokens, and you need standing with it.");
-                            }
-                            if !places.is_empty() && places.len() as i32 <= max && places.iter().all(|l| spots.contains(l)) { None } else { Some(format!("Bring back 1 to {max} of its tokens, at its own locations or where it already is.")) }
                         }
                         PlayUse::Action => check_target(s, pid, *card, target.as_ref().and_then(|t| t.as_ref())),
                     }
@@ -162,7 +154,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 close_round(&mut next);
             }
         }
-        Move::Play { card, use_, target, places } => {
+        Move::Play { card, use_, target } => {
             let ci = *card;
             next.players[me].hand.retain(|c| c != ci);
             next.round_plays.push(RoundPlay { pid, card: ci, use_: *use_ });
@@ -178,26 +170,6 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                     next.players[me].standing[f as usize] += gain;
                     let fnm = fname(&next, f);
                     log_line(&mut next, |_| format!("{who} plays {} for {gain} sway with {fnm}.", c.name));
-                }
-                PlayUse::Return => {
-                    let (_, _, f) = return_room(s, pid, ci);
-                    let f = f.expect("suited");
-                    let places = places.clone().unwrap_or_default();
-                    for &l in &places {
-                        add_tokens(&mut next, l, f, 1);
-                    }
-                    let k = places.len() as i32;
-                    next.supply[f as usize] -= k;
-                    next.players[me].standing[f as usize] -= k;
-                    next.players[me].supply += k;
-                    let mut uniq: Vec<Loc> = Vec::new();
-                    for &l in &places {
-                        if !uniq.contains(&l) {
-                            uniq.push(l);
-                        }
-                    }
-                    let fnm = fname(&next, f);
-                    log_line(&mut next, |_| { let names = uniq.iter().map(|&l| lname(l)).collect::<Vec<_>>().join(", "); format!("{who} plays {} to bring {k} {fnm} back, at {names}.", c.name) });
                 }
                 PlayUse::Action => {
                     log_line(&mut next, |_| format!("{who} plays {}.", c.name));
@@ -436,12 +408,6 @@ fn close_round(s: &mut GameState) {
     s.votes[if over { 0 } else { 1 }] += s.options.vote_weight(s.round);
     let (a, b) = (s.votes[0], s.votes[1]);
     log_line(s, |_| format!("Round's vote: presence {total} is {} {bar}: {}. Invaders {a}, island {b}.", if over { "more than" } else { "not more than" }, if over { "the invaders" } else { "the island" }));
-    // The invaders need strictly more votes (designer, 2026-11-01): a tie goes to the island.
-    let total = s.options.votes_total();
-    if s.options.votes_early && (a > total / 2 || b >= (total + 1) / 2) {
-        end_game(s);
-        return;
-    }
     // The last round's monsters don't grow (D41; designer, 2026-10-31): the game ends after its fights.
     let last = s.round >= s.options.rounds;
     if s.options.night_choose && !last {

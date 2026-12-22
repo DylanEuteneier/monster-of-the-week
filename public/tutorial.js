@@ -605,7 +605,6 @@ const finePrint = () => more('The fine print', `<ul class="tut-list small">
   <li><b>Only one bidder:</b> they take both piles. <b>None:</b> the dead go back to their supplies.</li>
   <li><b>After a fight:</b> half of the top bidder's sway, rounded down, joins their sway with the winners; the rest goes home. Everyone else's stays.</li>
   <li><b>Equal groups:</b> the one on its own ground wins. If neither is, both are wiped out, nobody collects, and the location is gone.</li>
-  <li><b>A faction nearly gone:</b> while it has 2 or more monsters nowhere, a card of its suit can bring some back, for 1 sway with it each.</li>
   <li><b>Tied factions at the end:</b> the one controlling more locations wins.</li>
   <li><b>Tied players:</b> on sets, compare the next-fewest colour; on sway, fewest trophies of the winner, then affinity.</li></ul>`);
 

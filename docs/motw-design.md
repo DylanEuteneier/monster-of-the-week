@@ -576,7 +576,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 
 #### 3.7 Player actions · *Ideas*
 
-*Decisions: D12, D13, D15, D16, D21, D22, D23, D24, D26, D34, D35, D36, D37, D39, D45, D50, D52.*
+*Decisions: D12, D13, D15, D16, D21, D22, D23, D24, D26, D34, D35, D36, D37, D39, D45, D52, D54.*
 
 **Ideas**
 
@@ -597,10 +597,10 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
     - **March on** (to a rival within two): tokens (Spoof the Signal).
     - **Drive out** (every side leaves a fight): tokens (Plough Through). **Flee** (1 token at night): Night Terrors.
     - **Slay** (tokens become your trophies): Take Control, Showdown.
-    - **Raise / bring** (tokens from a faction's supply onto the board): Wake the Dead, BACK, sway bringing tokens (GR5), growth.
+    - **Raise / bring** (tokens from a faction's supply onto the board): Wake the Dead, sway bringing tokens (GR5), growth.
     - **Join** (two locations as one): The Gate.
     - **Mark** (a location, with 1 sway): Spill Blood, Study the Bodies, Night Terrors.
-    - **Pay / gain / burn**: pay sway from standing (every action); gain standing (+N, Call in Favours, BACK); burn sway back to your supply (Take Control, Showdown); place sway from your supply (Call in Favours).
+    - **Pay / gain / burn**: pay sway from standing (every action); gain standing (+N, Call in Favours); burn sway back to your supply (Take Control, Showdown); place sway from your supply (Call in Favours).
     - **Take a card**: Steal Their Playbook (another's played card, or your own back).
     - **Bend a fight** (a rule for one fight this round): the winner loses as many as the loser (Spill Blood); whoever takes a pile also takes 1 from the other (Study the Bodies).
     - **The game's own verbs** (no card): fight, grow, night falls.
@@ -917,7 +917,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   - The threshold is a simple fixed number. Provisional: more than 15. The number, and whether the line is "more than" or "at or above", are left to balancing.
   - `FX1` **Faction ties go to most locations (first draft):** when factions are tied in presence, the one that controls more locations (LC2, 3.2) ranks higher.
     - `FX2` *Still tied, they win together (first draft):* if the tied factions also control the same number of locations, they all win. Each player's score is their sway minus trophies (EG3) with each of those factions, added together, and the highest total wins.
-- `RV1` **Rounds as votes (Claude's suggestion after The King Is Dead's build-up, designer trying it, 2026-10-31; adopted at Trial, D51, 2026-11-08):** each round is a vote: at its close the island's total presence is checked against the threshold, a vote for the invaders if more, else for the island; the side with more of the five votes wins. Rounds can be decided early (the designer is fine with that, as long as every round stays competitive); `RV2` ending the game once a side holds a majority is a variant. Variant `roundVotes` (on, early).
+- `RV1` **Rounds as votes (Claude's suggestion after The King Is Dead's build-up, designer trying it, 2026-10-31; adopted at Trial, D51, 2026-11-08):** each round is a vote: at its close the island's total presence is checked against the threshold, a vote for the invaders if more, else for the island; the side with more of the five votes wins. Rounds can be decided early (the designer is fine with that, as long as every round stays competitive); `RV2` ending the game once a side holds a majority was a variant, removed 2026-12-21 (designer: rounds as votes is the only way to play).
   - *Purpose (designer, 2026-10-31):* to build tension and make every round matter in deciding the end-game condition (which side wins). Why it beats a single end count (designer, 2026-10-31): a last round that decides everything could feel very unsatisfying: a player with a really good set of trophies, holding the wrong cards, can't stop a backer tipping the island over the bar. The test (designer, 2026-10-31): the game mustn't be rote, the same rounds deciding the same ending every time however hard a side fights. Some games settled by round 3 (10 of 20 under D43–D44) and the island always taking round 1 are acceptable (designer).
   - *Measured against the purpose (2026-10-31; bar 20, 20 games each, bots judging each vote as it comes, the `pace` bot switch):* rounds are contested across games (invaders took 7, 6, 6, 7, 11 of round 1–5 votes at 3 players; 14, 12, 12, 13, 13 at 4; 3, 6, 7, 8, 10 at 5), but within a game one side mostly takes the first three: the side was settled after round 3 in 19, 17 and 14 of 20 games (3, 4, 5 players), so rounds 4 and 5 usually can't change it. With 3 tokens on each location (45 to start) at bar 20, the invaders took every round 1 and 2 vote (60 of 60).
   - *Opening screen (2026-10-31; before D43 and D44: standing 1, marked cards; 4 players, bar 20, bots judging each vote, 20 games each, seed 2701):* games where one side took all of rounds 1–3 (of 20), with the invaders' wins: baseline 17 (14); starting sway 7: 10 (15); growth 3: 10 (20, the board swings to the invaders); sway on home locations 2: 12 (17), 0: 13 (3); standing 2: 15 (8); 3 on each at bar 30: 15 (13), at 35: 18 (6); standing 0: 16 (19); starting sway 3: 15 (14); aligned growth: 17 (14); growth 2: 18 (20); 5/1/1 start: 19 (19). No setup breaks the tilt; most move the balance between the sides rather than how open a game stays, so the tilt looks structural (the board carries over, and a side ahead stays ahead).
@@ -1242,7 +1242,7 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
   - *Upgrades for old saves and logs:* loading games and tournament logs saved before influence was renamed sway (D18), and the old *goal* name for the trophy bot. The data file's version moved to 0.2.0, so a game saved before this is set aside and the host deals a new one.
   - *Bot settings neither profile uses:* the *allies* switch (measured, won less) and the overrides of the island weights, the supply's value, the chances' softness and the search sizes (their values stay, fixed); the experiment runner no longer varies them.
   - *Card figures from the old decks* (the card review page's tournament figures, 2026-10-10, none of them for a core card): removed 2026-11-08 with the old tournament; the cards are measured by the card report (`scripts/measure.js`).
-- **Stays open:** every numeric first-draft guess (G.7) and the rule variants without a decision: `wayBack`, `groups` (swayPerMove removed 2026-12-21, designer: a move places 1 sway).
+- **Stays open:** every numeric first-draft guess (G.7) and the rules under test (3.14: `nightStanding`, `fightSway`; `cardSway`, kept at +0). Removed 2026-12-21 (designer): swayPerMove (a move places 1 sway), wayBack (D54), groups (always random, D49) and roundVotes (rounds as votes only, D51).
 - **Scope:** prototype only; the rules themselves are unchanged.
 - **Affects:** Appendix F (F.11, F.14).
 - **Date:** 2026-10-28
@@ -1420,26 +1420,22 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 #### D49. The working numbers
 
 - **Decided (designer):** the numbers the game plays with until balancing sets them: 5 rounds (GL1; the first draft's guess, G.7 as was), 30 cubes for each player (designer, 2026-10-07: a bump from 20 so the supply rarely limits play), 5 standing with your own faction at the start (designer, 2026-10-07: start with more; 5 was Claude's suggested number), slayer groups given out at random.
-- **Affects:** G.3, G.4, `rounds`, `playerCubes`, `startSway`, `groups`.
-- **Enforced by:** `starting_setup_affinity_standing_others_and_board_sway`, `rounds=5`, `playerCubes=30`, `startSway=5`, `groups=random`.
+- **Affects:** G.3, G.4, `rounds`, `playerCubes`, `startSway`. Slayer groups are always dealt at random (designer, 2026-12-21: dealing them by seat doesn't matter at all; the switch is removed).
+- **Enforced by:** `starting_setup_affinity_standing_others_and_board_sway`, `rounds=5`, `playerCubes=30`, `startSway=5`.
 - **Status:** trial
 - **Date:** 2026-10-06 to 2026-10-07; recorded as a decision 2026-11-08
 
 #### D50. A way back for factions
 
-- **Decided (designer, 2026-10-26), first draft:** a third way to play a suit card: instead of playing it for its sway, you may bring its faction back, only while that faction has no location with 2 or more of its tokens. Place up to X of its tokens (X: the card's sway, D24 for signatures) from its supply, at its suit locations or where it already is (the two readings), paying 1 standing with that faction per token, back to your supply. Common rules hold (tokens only where they can enter).
-- **Why (designer):** a faction wiped off the island had no way back, so trophy hunters lost its colour for good; paying your standing with the faction keeps reviving it competitive, even for a backer.
-- **Affects:** 3.7, G.4, `wayBack`.
-- **Enforced by:** `a_way_back_brings_a_faction_back_while_it_has_no_location_with_2_or_more`, `wayBack=on`.
-- **Status:** trial
+- **Status:** superseded by D54
 - **Date:** 2026-10-26
 
 #### D51. Rounds as votes
 
-- **Decided (designer, 2026-11-08):** rounds as votes (RV1) is the target ruleset, the one the bots were tuned to from 2026-10-31: each round's close, after its fights and before nightfall, is a vote, for the invaders if total presence is more than the threshold (D42), else for the island. Every round's vote counts the same (designer, 2026-11-05); the invaders need strictly more votes (designer, 2026-11-01); all five rounds are played. It replaces the single count after the last round (TH1), removed from the code 2026-12-20; `roundVotes` keeps only its undecided setting, ending early on a majority.
+- **Decided (designer, 2026-11-08):** rounds as votes (RV1) is the target ruleset, the one the bots were tuned to from 2026-10-31: each round's close, after its fights and before nightfall, is a vote, for the invaders if total presence is more than the threshold (D42), else for the island. Every round's vote counts the same (designer, 2026-11-05); the invaders need strictly more votes (designer, 2026-11-01); all five rounds are played. It replaces the single count after the last round (TH1), removed from the code 2026-12-20. Rounds as votes is the only way to play (designer, 2026-12-21): ending early on a majority is removed, and with it the switch.
 - **Why (designer, 2026-11-01):** a last round that decides everything could feel very unsatisfying: a player with a really good set of trophies, holding the wrong cards, can't stop a backer triggering the invaders' ending. Votes build tension and make every round matter.
-- **Affects:** 3.15 (RV1), G.5, `roundVotes` (every round's vote counts 1; firstVote and lastVote removed 2026-12-21).
-- **Enforced by:** `rounds_as_votes_each_close_is_a_vote_and_early_ends_on_a_majority`, `d41_d42_the_last_round_ends_after_its_fights_and_more_than_20_is_the_invaders`, `roundVotes=on`.
+- **Affects:** 3.15 (RV1), G.5 (every round's vote counts 1; firstVote and lastVote removed 2026-12-21).
+- **Enforced by:** `rounds_as_votes_each_close_is_a_vote`, `d41_d42_the_last_round_ends_after_its_fights_and_more_than_20_is_the_invaders`.
 - **Status:** trial
 - **Date:** 2026-11-08 (tested from 2026-10-31; never made the default until now)
 
@@ -1468,6 +1464,15 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Enforced by:** `the_map_has_no_regions`.
 - **Status:** trial
 - **Date:** 2026-12-20
+
+#### D54. No way back for factions
+
+- **Decided (designer, 2026-12-21):** a suit card is played for its action or for its sway; there is no third way that brings its faction back. A faction gone from the island returns only by the game's own inflow and by cards that raise tokens.
+- **Why (designer):** the way back seems unnecessary with nightfall's growth (D38), which brings tokens back every round wherever there was no fight.
+- **Affects:** 3.7, G.4, D48.
+- **Enforced by:** `no_card_brings_its_faction_back`.
+- **Status:** trial
+- **Date:** 2026-12-21
 
 ### A.2 Changelog
 
@@ -1602,6 +1607,7 @@ Actual changes to mechanisms and game structure.
 | 2026-10-28 | Bot tests run natively (`npm run bots`, `motw tournament`: the tournament's games in Rust on every core, about twice as fast as WebAssembly). Budget map: more search for the trophy bot (16 kept moves, 12 play-outs, both) gained nothing; the trophy bot now plans its hand (designer), +6 points a seat pooled over two seeds; then drops the random jitter on its one-step values, ahead on all three seeds. Measured and not adopted: blending the one-step value into play-outs (worse), play-out bots listing targets (worse, slower), 12 draft samples, the backer keeping 16 moves. Planning confirmed for the backer (+5.6 pooled) | Bot tuning, not rules. The standard table's endings split 50/50 over 2,080 games, against the 40% invaders' ending aimed for: balance to revisit (designer) |
 | 2026-11-08 | Rounds as votes is the default (D51, designer: the target ruleset, the one the bots were tuned to): each round's close is a vote at the threshold of 20; the side with more votes wins | Tested from 2026-10-31 but never made the default, so the rulebook, the tutorial and the first baseline followed the single count after the last round. Fingerprints re-recorded; the baseline rebuilt |
 | 2026-12-21 | Switch cleanup (designer): moveRange (neighbours stay), swayPerMove (a move places 1 sway) and the weighted rounds firstVote and lastVote (every round's vote counts 1) removed; `cardSway` stays a switch at +0 | Default play unchanged (fingerprints) |
+| 2026-12-21 | The way back removed (D54, superseding D50; designer: unnecessary with nightfall's growth); slayer groups always dealt at random (D49) and rounds as votes the only way to play (D51): the switches wayBack, groups and roundVotes removed | Play changed (no way back): fingerprints re-recorded; set c now pins the testing switches |
 
 ---
 
@@ -3252,7 +3258,7 @@ The rules in force: everything adopted at Trial or above (1.1, confidence levels
 *Decisions: D6, D13, D15, D19, D21, D22, D23, D45.*
 
 - **Supply (D48 · trial):** every colour has one supply. A player's cubes that leave the board return to that player, to be used again; a faction's tokens return to that faction, to be placed again. No piece ever leaves the game.
-- **Cards only shift tokens (D48 · trial):** a card never removes a faction's tokens from the board outright; it moves them, or brings them back (the way back, D50). Tokens leave the board only as fight casualties, or when a location is scorched.
+- **Cards only shift tokens (D48 · trial):** a card never removes a faction's tokens from the board outright; it moves them, or brings them back. Tokens leave the board only as fight casualties, or when a location is scorched.
 - **A player's cubes** are always in one of three places: their supply, their standing with a faction (public sway), or on a location (sway there) (D18).
 - **Two-faction limit (LL1, D48 · trial):** a location holds at most two factions. No action may bring a third faction into a location.
 - **No generic movement (D19 · trial):** factions move only by a card, which says where (next door, within so many steps, anywhere). There are no regions (D53). No move may enter a scorched location or bring in a third faction.
@@ -3285,7 +3291,7 @@ The rules in force: everything adopted at Trial or above (1.1, confidence levels
 
 ### G.4 The round
 
-*Decisions: D25, D29, D38, D44, D49, D50.*
+*Decisions: D25, D29, D38, D44, D49, D54.*
 
 The game lasts 5 rounds (GL1, D49 · trial). Each round has three phases (RS1, D48 · trial).
 
@@ -3302,7 +3308,6 @@ The game lasts 5 rounds (GL1, D49 · trial). Each round has three phases (RS1, D
 - **Ways to play a card:**
   - *For its action:* as the card says, by the common rules.
   - *For sway:* a suit card gives its printed sway as standing with its suit's faction; an unsuited card gives 2 standing with any one faction, chosen as it's played (D45 · trial).
-  - *The way back (D50 · trial):* a suit card whose faction has no location with 2 or more of its tokens may bring it back instead.
   - *For no effect:* a card whose action has no legal target may still be played.
 - **Steal Their Playbook (D39 · trial)** can't be your last card played: as the last card in your hand it is discarded, for no effect.
 

@@ -950,24 +950,6 @@
       ]
     },
     {
-      "id": "roundVotes",
-      "label": "Rounds as votes",
-      "description": "Rounds as votes (D51): each round's close, after the fights, is a vote, for the invaders if total presence is more than the threshold, else for the island; the side with more votes wins. Early, still to decide, ends the game once a side holds a majority.",
-      "default": "on",
-      "choices": [
-        {
-          "id": "on",
-          "label": "On",
-          "description": ""
-        },
-        {
-          "id": "early",
-          "label": "On, ending early",
-          "description": ""
-        }
-      ]
-    },
-    {
       "id": "threshold",
       "label": "Presence threshold",
       "description": "The invaders win if total presence at the end is more than this (TH1): 20 at every player count (D42).",
@@ -1202,42 +1184,6 @@
           "id": "3",
           "label": "3",
           "description": ""
-        }
-      ]
-    },
-    {
-      "id": "groups",
-      "label": "Slayer groups",
-      "description": "How slayer groups are given out: at random (D49).",
-      "default": "random",
-      "choices": [
-        {
-          "id": "random",
-          "label": "Random",
-          "description": "Each seat draws a slayer group at random."
-        },
-        {
-          "id": "seat",
-          "label": "Seat order",
-          "description": "Seats take slayer groups in spec order."
-        }
-      ]
-    },
-    {
-      "id": "wayBack",
-      "label": "A way back for factions",
-      "description": "Designer (2026-10-26), first draft: a suit card may be played to bring its faction back while it has no location with 2 or more of its tokens: up to the card's sway of its tokens at its suit locations or where it is, 1 standing with it each.",
-      "default": "on",
-      "choices": [
-        {
-          "id": "on",
-          "label": "On",
-          "description": "The first draft."
-        },
-        {
-          "id": "off",
-          "label": "Off",
-          "description": "No way back: a faction wiped out stays gone."
         }
       ]
     },

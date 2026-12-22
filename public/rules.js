@@ -119,7 +119,7 @@ export { spec };
 
 /**
  * @typedef {{ type: 'pick', keep: string[] }
- *   | { type: 'play', card: string, use: 'action' | 'sway' | 'return', target?: Target | null, places?: string[] }
+ *   | { type: 'play', card: string, use: 'action' | 'sway', target?: Target | null }
  *   | { type: 'flee', location: string, faction?: string, to?: string, follow?: boolean }
  *   | { type: 'earn', take: Record<string, number> }} Move
  */
@@ -330,7 +330,7 @@ function remember(memory, next) {
 
 /** @param {Partial<Options> | undefined} [raw] @returns {Options} */
 export const resolveOptions = (raw = {}) => call('resolveOptions', raw);
-/** @param {{ seed: number, players: string[], options?: Partial<Options> }} input @returns {GameState} */
+/** A new game; `seatGroups` gives the slayer groups to the seats in order (the tutorial's scripted table only; games deal them at random, D49). @param {{ seed: number, players: string[], options?: Partial<Options>, seatGroups?: boolean }} input @returns {GameState} */
 export const createGame = (input) => call('createGame', input);
 /** @param {GameState} state @param {Submission} submission @returns {Verdict} */
 export const validate = (state, submission) => call('validate', lean(state), submission);
@@ -352,8 +352,6 @@ export const describeTarget = (cardId, t) => call('describeTarget', cardId, t ??
 export const listTargets = (state, pid, cardId, cap, even = false) => call('listTargets', lean(state), pid, cardId, cap, even);
 /** A random legal target, or null. @param {GameState} state @param {string} pid @param {string} cardId @param {() => number} rng @returns {Target | null} */
 export const sampleTarget = (state, pid, cardId, rng) => drawing(rng, () => call('sampleTarget', lean(state), pid, cardId));
-/** A way back for factions: where its tokens may come back, how many at most. @param {GameState | PlayerView} state @param {string} pid @param {string} cardId @returns {{ spots: string[], max: number, faction: string }} */
-export const returnRoom = (state, pid, cardId) => call('returnRoom', lean(state), pid, cardId);
 /** Night Terrors: where each faction at a mark may flee. @param {GameState | PlayerView} state @param {string} loc @returns {{ faction: string, to: string[] }[]} */
 export const fleeOptions = (state, loc) => call('fleeOptions', lean(state), loc);
 /** One location's fight, on a copy. @param {GameState} state @param {string} loc @returns {GameState} */

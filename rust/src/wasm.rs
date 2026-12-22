@@ -7,7 +7,7 @@
 
 use crate::board::*;
 use crate::bots::{self, BotMemory, Goal, Seats};
-use crate::cards::{check_target, flee_options, return_room};
+use crate::cards::{check_target, flee_options};
 use crate::choice::{list_targets, next_choice, sample_target};
 use crate::game::*;
 use crate::json::*;
@@ -65,7 +65,8 @@ pub fn call(name: &str, a: &[Value]) -> Out {
             let players: Vec<String> = input["players"].as_array().ok_or("createGame needs players")?.iter().map(|p| p.as_str().unwrap_or("").to_string()).collect();
             let options = raw_options(&input["options"]);
             resolve_options(&options)?;
-            Ok(state_to_value(&create_game(seed, &players, &options)?))
+            let seated = input["seatGroups"].as_bool().unwrap_or(false);
+            Ok(state_to_value(&crate::setup::create_game_seated(seed, &players, &options, seated)?))
         }
         "resolveOptions" => {
             let options = raw_options(arg(0));
@@ -126,12 +127,6 @@ pub fn call(name: &str, a: &[Value]) -> Out {
             let (pid, ci) = (seat(&s, arg(1))?, card_of(arg(2))?);
             let mut rng = host_rng();
             Ok(sample_target(&s, pid, ci, &mut rng).map(|t| target_to_value(&s.factions, &t)).unwrap_or(Value::Null))
-        }
-        "returnRoom" => {
-            let s = state(arg(0))?;
-            let (pid, ci) = (seat(&s, arg(1))?, card_of(arg(2))?);
-            let (spots, max, f) = return_room(&s, pid, ci);
-            Ok(json!({ "spots": spots.iter().map(|&l| loc_id(l)).collect::<Vec<_>>(), "max": max, "faction": f.map(|f| fac_id(&s, f)).unwrap_or("") }))
         }
         "fleeOptions" => {
             let s = state(arg(0))?;

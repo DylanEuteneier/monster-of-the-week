@@ -46,6 +46,12 @@ pub fn log_line(s: &mut GameState, line: impl FnOnce(&GameState) -> String) {
 
 /// A new game (createGame). `seed` as JavaScript's `seed | 0`.
 pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String)]) -> Result<GameState, String> {
+    create_game_seated(seed, players, raw_options, false)
+}
+
+/// A new game; with `seat_groups`, the slayer groups go to the seats in order instead of at random (D49). Not a rule:
+/// the tutorial's scripted table uses it so the learner is always the same group, on the same deal.
+pub fn create_game_seated(seed: i64, players: &[String], raw_options: &[(String, String)], seat_groups: bool) -> Result<GameState, String> {
     let sp = spec();
     if players.len() < sp.min_players || players.len() > sp.max_players {
         return Err(format!("a game seats {}–{} players", sp.min_players, sp.max_players));
@@ -80,7 +86,8 @@ pub fn create_game(seed: i64, players: &[String], raw_options: &[(String, String
         supply[f as usize] = options.faction_tokens - placed;
     }
     let mut groups: Vec<u8> = (0..sp.slayer_groups.len() as u8).collect();
-    if options.groups_random {
+    // Slayer groups are dealt at random (D49).
+    if !seat_groups {
         let (items, st) = shuffle(&groups, rng);
         rng = st;
         groups = items;

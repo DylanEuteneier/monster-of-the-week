@@ -22,9 +22,8 @@ export const BOTS = /** @type {const} */ ([['Ash', 'bot:lean=0.3'], ['Bea', 'bot
  * A different engine or deck may need a new seed; the narration adapts either way.
  */
 export const SEED = 11;
-/** Seats in order, so the learner is Slayerettes; otherwise the game's defaults. */
 // The current rules: nightfall tokens (D38), no nightfall after the last round (D41), the threshold of 20 (D42), rounds as votes (D51).
-export const OPTIONS = { groups: 'seat' };
+// The game's defaults, with the slayer groups given to the seats in order so the learner is Slayerettes on the scripted deal.
 
 /**
  * Everything the tutorial's table holds. Plain data, so a snapshot is a copy.
@@ -33,7 +32,7 @@ export const OPTIONS = { groups: 'seat' };
 
 /** A new tutorial game. @param {number} [seed] @returns {Table} */
 export function newTable(seed = SEED) {
-  const state = createGame({ seed, players: [YOU, ...BOTS.map(([id]) => id)], options: OPTIONS });
+  const state = createGame({ seed, players: [YOU, ...BOTS.map(([id]) => id)], seatGroups: true });
   return { state, rng: seed ^ 0x5eed, memory: Object.fromEntries(state.seating.map((id) => [id, {}])) };
 }
 

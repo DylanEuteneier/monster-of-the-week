@@ -131,16 +131,13 @@ pub fn move_to_value(factions: &F5, m: &Move) -> Value {
             Value::Object(o)
         }
         Move::Earn { take } => json!({ "type": "earn", "take": by_fac(factions, take) }),
-        Move::Play { card, use_, target, places } => {
+        Move::Play { card, use_, target } => {
             let mut o = Map::new();
             o.insert("type".into(), Value::from("play"));
             o.insert("card".into(), cid(*card));
             o.insert("use".into(), Value::from(use_.name()));
             if let Some(t) = target {
                 o.insert("target".into(), t.as_ref().map(|t| target_to_value(factions, t)).unwrap_or(Value::Null));
-            }
-            if let Some(p) = places {
-                o.insert("places".into(), Value::Array(p.iter().map(|&l| lid(l)).collect()));
             }
             Value::Object(o)
         }
@@ -178,14 +175,12 @@ pub fn move_from_value(factions: &F5, v: &Value) -> Result<Move, String> {
             let use_ = match o.get("use").and_then(|u| u.as_str()) {
                 Some("action") => PlayUse::Action,
                 Some("sway") => PlayUse::Sway,
-                Some("return") => PlayUse::Return,
                 _ => return Err("Choose the action or the sway.".into()),
             };
             Move::Play {
                 card: o.get("card").and_then(card).ok_or_else(|| "That card is not in your hand.".to_string())?,
                 use_,
                 target: o.get("target").map(|t| if t.is_null() { None } else { target_from_value(factions, t) }),
-                places: o.get("places").and_then(|p| p.as_array()).map(|p| p.iter().map(|l| loc(l).unwrap_or(u8::MAX)).collect()),
             }
         }
         "" => return Err(bad()),
@@ -397,7 +392,7 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
     let round_plays = v["roundPlays"].as_array().map(|a| a.iter().filter_map(|x| Some(RoundPlay {
         pid: x["pid"].as_str().and_then(pid)?,
         card: card(&x["card"])?,
-        use_: match x["use"].as_str()? { "sway" => PlayUse::Sway, "return" => PlayUse::Return, _ => PlayUse::Action },
+        use_: match x["use"].as_str()? { "sway" => PlayUse::Sway, _ => PlayUse::Action },
     })).collect()).unwrap_or_default();
     let log = v["log"].as_array().map(|a| a.iter().map(|e| Rc::new(RoundLog { round: e["round"].as_i64().unwrap_or(0) as i32, events: e["events"].as_array().map(|x| x.iter().map(|l| l.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default() })).collect()).unwrap_or_default();
     let phase = match v["phase"].as_str().unwrap_or("draft") {

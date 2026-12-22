@@ -194,7 +194,7 @@ fn swing_between(a: &crate::types::GameState, b: &crate::types::GameState) -> i3
 fn best_swing(s: &crate::types::GameState, pid: Pid, c: crate::types::CardIx) -> i32 {
     let (ts, _) = crate::choice::list_targets(s, pid, c, 80, true);
     ts.into_iter().filter_map(|t| {
-        let m = crate::types::Move::Play { card: c, use_: crate::types::PlayUse::Action, target: Some(Some(t)), places: None };
+        let m = crate::types::Move::Play { card: c, use_: crate::types::PlayUse::Action, target: Some(Some(t)) };
         let b = crate::game::apply_move(s, pid, &m).ok()?;
         (b.round == s.round && b.phase == Phase::Play).then(|| swing_between(s, &b))
     }).max().unwrap_or(0)
@@ -766,7 +766,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                                 let d = |a: [i32; 5], b: [i32; 5]| { let mut o = [0; 5]; for i in 0..5 { o[i] = b[i] - a[i]; } o };
                                 playlog.push(PlayLog {
                                     round: round_now, seat: pid, card: crate::spec::spec().cards[*card as usize].id.clone(),
-                                    use_: match use_ { crate::types::PlayUse::Action => "action", crate::types::PlayUse::Sway => "sway", crate::types::PlayUse::Return => "return" },
+                                    use_: match use_ { crate::types::PlayUse::Action => "action", crate::types::PlayUse::Sway => "sway" },
                                     d_presence: d(pres0, pres1), d_standing: d(me0.standing, me1.standing), d_trophies: d(me0.trophies, me1.trophies),
                                     placed: on_board(&next, pid) - board0, moved: shifted, closed: !closes.is_empty(), goal: goal_name(&memory[pid as usize]), p_invaders: p_inv, mv: moves,
                                     pre, post,

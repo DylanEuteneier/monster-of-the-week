@@ -888,16 +888,16 @@ fn choose_goal_seen(s: &GameState, pid: Pid, p: &Persona, memory: Option<&mut Bo
 // ---------------------------------------------------------------------------
 
 fn spend(card: CardIx) -> Move {
-    Move::Play { card, use_: PlayUse::Sway, target: None, places: None }
+    Move::Play { card, use_: PlayUse::Sway, target: None }
 }
 /// An unsuited card spent for sway with a chosen faction (unsuitedSway).
 fn spend_on(card: CardIx, f: Fac) -> Move {
     let mut t = Target::default();
     t.set_faction(Id::Fac(f));
-    Move::Play { card, use_: PlayUse::Sway, target: Some(Some(t)), places: None }
+    Move::Play { card, use_: PlayUse::Sway, target: Some(Some(t)) }
 }
 fn action(card: CardIx, t: Option<Target>) -> Move {
-    Move::Play { card, use_: PlayUse::Action, target: Some(t), places: None }
+    Move::Play { card, use_: PlayUse::Action, target: Some(t) }
 }
 /// The state after a move, quiet (a search's imagined states write no log; nothing in a search reads it).
 fn after(s: &GameState, pid: Pid, m: &Move) -> GameState {
@@ -936,22 +936,6 @@ pub fn candidates(s: &GameState, pid: Pid, rng: Rng, targets: usize, list: bool,
         }
         if c.suit.is_some() {
             moves.push(spend(ci));
-            let (spots, max, _) = return_room(s, pid, ci);
-            if max > 0 {
-                let mut ways: Vec<Vec<Loc>> = Vec::new();
-                for &l in &spots {
-                    ways.push(vec![l]);
-                    if max > 1 {
-                        ways.push(vec![l; max as usize]);
-                    }
-                }
-                if spots.len() > 1 && max > 1 {
-                    ways.push(spots[..(max as usize).min(spots.len())].to_vec());
-                }
-                for places in ways {
-                    moves.push(Move::Play { card: ci, use_: PlayUse::Return, target: None, places: Some(places) });
-                }
-            }
         }
         // Targets already offered (equal targets are those JSON.stringify would write alike: fields in order).
         let mut seen: Vec<Option<Target>> = Vec::new();

@@ -17,9 +17,9 @@ const SEAT_KINDS = [['', 'Human'], ['bot', 'Bot']];
 const LEAN = { min: -0.3, max: 0.3, step: 0.05 };
 /** The advanced settings, in small groups (presentation only; every variant in spec.json lands in one). @type {[string, string[]][]} */
 const GROUPS = [
-  ['The island and its monsters', ['factionTokens', 'wayBack']],
-  ['Sway and standing', ['startSway', 'startOthers', 'startBoard', 'playerCubes', 'cardSway']],
-  ['Rounds and winning', ['rounds', 'threshold', 'groups']],
+  ['The island and its monsters', ['factionTokens']],
+  ['Sway and standing', ['startSway', 'startOthers', 'startBoard', 'playerCubes', 'cardSway', 'unsuitedSway', 'nightStanding', 'fightSway']],
+  ['Rounds and winning', ['rounds', 'threshold']],
 ];
 /** A bot's profile in words: its lean, toward backing a faction (+) or the island (−). @param {string} profile */
 function profileLabel(profile) {

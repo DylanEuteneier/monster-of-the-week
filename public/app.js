@@ -10,7 +10,7 @@
  * are chosen on the board one step at a time: each step's candidates are
  * spotlit (hexes) or lit gold (tokens), and the server checks the result.
  */
-import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, returnRoom, readingConditions, pickConditions, describeTarget, listTargets } from './rules.js';
+import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, readingConditions, pickConditions, describeTarget, listTargets } from './rules.js';
 import art from './assets/sprites.json' with { type: 'json' };
 import { SEAT_COLOURS, tokenHtml, cubeHtml, hexHtml, effectHtml, markImg, EFFECTS } from './pieces.js';
 import { cardHtml as baseCardHtml, suitIcon } from './cards.js';
@@ -65,9 +65,6 @@ const ui = {
   /** Standing from the board at nightfall (nightStanding = choose): how much to take with each faction */
   /** @type {Record<string, number> | null} */
   earn: null,
-  /** A way back (2026-10-26): the suit card being played to bring its faction back, and where each token goes */
-  /** @type {{ card: string, places: string[] } | null} */
-  returning: null,
   /** an unsuited card being spent for sway: the faction is picked next (D45) */
   wild: /** @type {string | null} */ (null),
   /** a move sent, its view not back yet */
@@ -532,10 +529,6 @@ function picks() {
   /** @type {{ spots: string[], groups: { location: string, faction: string }[], factions: string[] }} */
   const out = { spots: [], groups: [], factions: [] };
   if (!view) return out;
-  if (ui.returning && view.phase === 'play') {
-    out.spots = returnRoom(/** @type {any} */ (view), view.you, ui.returning.card).spots;
-    return out;
-  }
   if (view.phase === 'night') {
     // Nightfall (Night Terrors): at the first mark left, pick who flees, then where.
     if (view.night?.player !== view.you) return out;
@@ -645,9 +638,9 @@ function presenceGauge(total, threshold, rounds, votes) {
  */
 function leadOn(asked = false) {
   const view = ui.view;
-  const mine = !!view && ((view.phase === 'play' && view.toAct === view.you && !!(ui.choosing || ui.returning)) || (view.phase === 'night' && view.night?.player === view.you));
+  const mine = !!view && ((view.phase === 'play' && view.toAct === view.you && !!ui.choosing) || (view.phase === 'night' && view.night?.player === view.you));
   const lit = mine ? picks() : { spots: [], groups: [], factions: [] };
-  const key = mine ? JSON.stringify([ui.choosing, ui.returning?.card, ui.target, lit]) : '';
+  const key = mine ? JSON.stringify([ui.choosing, ui.target, lit]) : '';
   const fresh = key !== ui.ledTo;
   ui.ledTo = key;
   $('board').classList.toggle('is-picking', !!(lit.spots.length || lit.groups.length || lit.factions.length));
@@ -867,7 +860,6 @@ function moveWords(m) {
   if (m.type === 'flee') return m.faction && m.to ? `sending 1 ${esc(fname(m.faction))} to ${esc(lname(m.to))}` : `letting the ${esc(lname(m.location))} mark be`;
   const c = cardById(m.card);
   if (m.use === 'sway') return `playing ${esc(c.name)} for sway`;
-  if (m.use === 'return') return `playing ${esc(c.name)} to bring tokens back`;
   if (!m.target) return `playing ${esc(c.name)} for no effect`;
   return `playing ${esc(c.name)}: ${esc(describeTarget(c.id, m.target).replace(/ \((faction|location) target\)/, ''))}`;
 }
@@ -985,14 +977,6 @@ function renderPlay() {
   const myTurn = view.toAct === view.you;
   if (ui.choosing && !me.hand.includes(ui.choosing)) ui.choosing = null;
   if (myTurn && ui.choosing) return renderTargeting(ui.choosing);
-  if (myTurn && ui.returning && me.hand.includes(ui.returning.card)) {
-    const room = returnRoom(/** @type {any} */ (view), view.you, ui.returning.card);
-    if (ui.returning.places.length) handAction('skip', { label: 'Done' });
-    handAction('back');
-    toHand(me.hand.map((c) => cardHtml(c, c === ui.returning?.card ? { selected: true } : { dim: true })), false);
-    return step('turn', `Bring ${esc(fname(room.faction))} back: pick where each token goes, on the island · ${room.max - ui.returning.places.length} more at most`);
-  }
-  if (ui.returning && !(myTurn && me.hand.includes(ui.returning.card))) ui.returning = null;
   if (myTurn && ui.wild && me.hand.includes(ui.wild)) {
     // D45: an unsuited card spent for sway: pick the faction it goes to.
     const n = view.printed?.[ui.wild] ?? 0;
@@ -1011,7 +995,7 @@ function renderPlay() {
       : me.hand.length === 1 ? '<div class="card-copy small">Your last card: it can only be discarded, for no effect</div>'
       : copyable().length ? `<div class="card-copy small">Can take: <b>${copyable().map((x) => esc(cardById(x).name)).join(', ')}</b></div>` : undefined;
     const spend = myTurn && (!!card.suit || (view.printed?.[c] ?? 0) > 0);
-    return cardHtml(c, { mode, canUse: canAct ? usesOf(c) : undefined, sway: spend, back: myTurn && returnRoom(/** @type {any} */ (view), view.you, c).max > 0, dim: !mode && !spend, extra: copies });
+    return cardHtml(c, { mode, canUse: canAct ? usesOf(c) : undefined, sway: spend, dim: !mode && !spend, extra: copies });
   }), false);
   if (myTurn) {
     // D44: the round's first player opens with any card.
@@ -2032,18 +2016,6 @@ function onClick(event) {
     return sendMove({ type: 'play', card: c, use: 'sway', target: { faction: target.dataset.faction ?? '' } });
   }
   if (action === 'back' && ui.wild) { ui.wild = null; return render(); }
-  if (action === 'return') { ui.choosing = null; ui.target = {}; ui.payerAt = null; ui.returning = { card, places: [] }; return render(); }
-  if (ui.returning && view) {
-    const r = ui.returning;
-    const room = returnRoom(/** @type {any} */ (view), view.you, r.card);
-    if (action === 'back') { ui.returning = null; return render(); }
-    if (action === 'skip' && r.places.length) { ui.returning = null; return sendMove({ type: 'play', card: r.card, use: 'return', places: r.places }); }
-    if (action === 'pick-location' && room.spots.includes(target.dataset.location ?? '')) {
-      r.places = [...r.places, target.dataset.location ?? ''];
-      if (r.places.length >= room.max) { ui.returning = null; return sendMove({ type: 'play', card: r.card, use: 'return', places: r.places }); }
-      return render();
-    }
-  }
   if (action === 'back') {
     ui.stepper = null;
     if (ui.payerAt) { ui.payerAt = null; return render(); }

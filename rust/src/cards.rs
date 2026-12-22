@@ -419,22 +419,6 @@ pub fn guests_of(s: &GameState, c: &Card, mode: Mode, to: Loc) -> Vec<(Loc, Fac)
     out
 }
 
-/// A way back for factions: (spots, max, faction) for a suit card.
-pub fn return_room(s: &GameState, pid: Pid, ci: CardIx) -> (Vec<Loc>, i32, Option<Fac>) {
-    let c = card(ci);
-    let Some(f) = suit_faction(c) else { return (vec![], 0, None) };
-    if !s.options.way_back {
-        return (vec![], 0, Some(f));
-    }
-    if (0..s.board.len() as Loc).any(|l| raw_tokens(s, l, f) >= 2) {
-        return (vec![], 0, Some(f));
-    }
-    let spots: Vec<Loc> = (0..s.board.len() as Loc).filter(|&l| !s.board[l as usize].scorched && (is_suit_loc(c, l) || raw_tokens(s, l, f) > 0) && can_enter_raw(s, l, f)).collect();
-    let max = (sway_for(s, pid, ci) as i64).min(s.supply[f as usize] as i64).min(my_standing(s, pid, f)) as i32;
-    let max = if spots.is_empty() { 0 } else { max };
-    (spots, max, Some(f))
-}
-
 // ---------------------------------------------------------------------------
 // Go Loud (designer, 2026-11-08; D52)
 // ---------------------------------------------------------------------------

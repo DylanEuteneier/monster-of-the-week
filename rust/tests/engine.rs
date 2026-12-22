@@ -1182,28 +1182,12 @@ fn steal_their_playbook_also_gives_2_sway_with_the_taken_cards_suit() {
 }
 
 #[test]
-fn a_way_back_brings_a_faction_back_while_it_has_no_location_with_2_or_more() {
-    // Enforces D50 (design document, Appendix A).
+fn no_card_brings_its_faction_back() {
+    // Enforces D54 (design document, Appendix A): a suit card is played for its action or its sway; there is no way
+    // back for a faction gone from the island (nightfall's growth brings factions back).
     let d = draft_all(&game(1));
-    let who = d.seating[d.turn].clone();
-    let s0 = clear(&d);
-    let noct = of_arch(&s0, "nocturnals");
-    let home = first_loc("nocturnals");
-    let s = edit(&s0, |x| { x["opened"] = json!(true); set_hand(x, &who, &["invite-in", "gate"]); x["players"][&who]["standing"][&noct] = json!(5); });
-    let sv = v(&s);
-    let (supply, cubes) = (sv["supply"][&noct].as_i64().unwrap(), sv["players"][&who]["supply"].as_i64().unwrap());
-    let play = |places: Value| json!({ "type": "play", "card": "invite-in", "use": "return", "places": places });
-    assert!(valid(&s, &who, play(json!([home, home]))));
-    assert!(!valid(&s, &who, play(json!([home, home, home]))));
-    let after = v(&apply(&s, &who, play(json!([home, home]))));
-    assert_eq!(
-        vec![after["board"][&home]["tokens"][&noct].as_i64().unwrap(), after["supply"][&noct].as_i64().unwrap(), after["players"][&who]["standing"][&noct].as_i64().unwrap(), after["players"][&who]["supply"].as_i64().unwrap()],
-        vec![2, supply - 2, 3, cubes + 2]
-    );
-    let grows = edit(&s, |x| x["board"][&home]["tokens"] = obj(&[(&noct, 2)]));
-    assert!(!valid(&grows, &who, play(json!([home, home]))));
-    let off = edit(&s, |x| x["options"]["wayBack"] = json!("off"));
-    assert!(!valid(&off, &who, play(json!([home, home]))));
+    let m = json!({ "type": "play", "card": "invite-in", "use": "return", "places": [first_loc("nocturnals")] });
+    assert!(move_from_value(&d.factions, &m).is_err());
 }
 
 #[test]
@@ -1611,22 +1595,16 @@ fn fight_sway_supply_first_claims_sway_all_goes_back_to_its_supply() {
 }
 
 #[test]
-fn rounds_as_votes_each_close_is_a_vote_and_early_ends_on_a_majority() {
-    // Enforces D51 (design document, Appendix A).
-    for (mode, early) in [("on", false), ("early", true)] {
-        let s0 = game_opts(3, &[("roundVotes", mode), ("threshold", "30")]);
-        let g = play_out(&s0, 7);
-        let gv = v(&g);
-        let (inv, isl) = (gv["votes"]["invaders"].as_i64().unwrap(), gv["votes"]["island"].as_i64().unwrap());
-        assert_eq!(g.phase, Phase::Ended);
-        if early {
-            assert_eq!(inv.max(isl), 3, "ends as soon as a side has three");
-        } else {
-            assert_eq!(inv + isl, 5, "one vote a round");
-        }
-        let r = gv["result"].clone();
-        assert_eq!(r["side"] == "island", isl > inv);
-    }
+fn rounds_as_votes_each_close_is_a_vote() {
+    // Enforces D51 (design document, Appendix A): every round's close is a vote, one a round, the game plays all its
+    // rounds, and the side with more votes takes the ending (a tie goes to the island).
+    let s0 = game_opts(3, &[("threshold", "30")]);
+    let g = play_out(&s0, 7);
+    let gv = v(&g);
+    let (inv, isl) = (gv["votes"]["invaders"].as_i64().unwrap(), gv["votes"]["island"].as_i64().unwrap());
+    assert_eq!(g.phase, Phase::Ended);
+    assert_eq!(inv + isl, 5, "one vote a round");
+    assert_eq!(gv["result"]["side"] == "island", isl >= inv);
 }
 
 // Decisions, pinned ------------------------------------------------------------
