@@ -45,9 +45,8 @@ export { spec };
  * @property {boolean} scorched
  * @property {string} [gate]       The Gate (ↂ strike, designer 2026-10-17): the location joined to this one for the rest of the round
  * @property {string} [gateLoss]   The Gate: the end the winner's losses come from first (the Gate's player's choice)
- * @property {boolean} [altar]     Spill Blood on the Altar (⎈ signature, designer 2026-10-18): at this round's fight here, the winner loses as many as the loser
  * @property {string} [terror]     Night Terrors (◐ signature, designer 2026-10-20): this player's mark; at nightfall 1 token here may flee
- * @property {string} [mass]       Midnight Mass (⎈ signature, designer 2026-12-23; testing): this player's mark; at midnight 1 monster here may become their trophy
+ * @property {string} [mass]       Midnight Mass (⎈ signature, designer 2026-12-23): this player's mark; at midnight 1 monster here may become their trophy
  * @property {boolean} [massViolent] the mass is for the violent (the mark is a fight), not the peaceful (a quiet location)
  * @property {string[]} [cross]    Light of the Cross: factions no card moves in here until nightfall
  * @property {boolean} [crossAt]   the planted cross stands here
@@ -142,7 +141,7 @@ export { spec };
  * @property {{ player: string, left: string[] } | null} [night]
  * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]
  * @property {string[]} factions
- * @property {Record<string, { tokens: Record<string, number>, sway: Record<string, number>, scorched: boolean, gate?: string, gateLoss?: string, altar?: boolean, study?: string, terror?: string, mass?: string, massViolent?: boolean, cross?: string[], crossAt?: boolean, hidden?: string[] }>} board
+ * @property {Record<string, { tokens: Record<string, number>, sway: Record<string, number>, scorched: boolean, gate?: string, gateLoss?: string, study?: string, terror?: string, mass?: string, massViolent?: boolean, cross?: string[], crossAt?: boolean, hidden?: string[] }>} board
  * @property {Record<string, number>} supply
  * @property {string[]} deck  the game's cards
  * @property {Record<string, number>} printed  each card's sway for this seat now (swayFor)

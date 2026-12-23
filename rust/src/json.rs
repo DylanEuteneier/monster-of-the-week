@@ -227,9 +227,6 @@ fn place_value(s: &GameState, p: &Place) -> Value {
         o.insert("gate".into(), lid(g));
         o.insert("gateLoss".into(), p.gate_loss.map(lid).unwrap_or(Value::Null));
     }
-    if p.altar {
-        o.insert("altar".into(), Value::from(true));
-    }
     if let Some(x) = p.study {
         o.insert("study".into(), Value::from(s.seating[x as usize].as_str()));
     }
@@ -376,7 +373,6 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
             scorched: p["scorched"].as_bool().unwrap_or(false),
             gate: p["gate"].as_str().and_then(|x| sp.loc_ix(x)),
             gate_loss: p["gateLoss"].as_str().and_then(|x| sp.loc_ix(x)),
-            altar: p["altar"].as_bool().unwrap_or(false),
             study: p["study"].as_str().and_then(pid),
             terror: p["terror"].as_str().and_then(pid),
             mass: p["mass"].as_str().and_then(pid),
@@ -508,7 +504,7 @@ pub fn game_of(s: &GameState) -> Value {
     let board = Value::Object(s.board.iter().enumerate().map(|(l, p)| {
         let pv = place_value(s, p);
         let mut o = Map::new();
-        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "altar", "study", "terror", "mass", "massViolent", "cross", "crossAt", "hidden"] {
+        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "study", "terror", "mass", "massViolent", "cross", "crossAt", "hidden"] {
             if let Some(x) = pv.get(k) {
                 o.insert(k.into(), x.clone());
             }

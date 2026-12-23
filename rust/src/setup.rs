@@ -150,22 +150,15 @@ pub fn create_game_seated(seed: i64, players: &[String], raw_options: &[(String,
     Ok(s)
 }
 
-/// The game's cards: the core deck, all 21 (PS1). Midnight Mass takes Spill Blood on the Altar's place when chosen
-/// (variant demonSignature, testing); otherwise it is never dealt.
-/// The deck as dealt by default.
+/// The game's cards: the core deck, all 21 (PS1).
 pub fn deck() -> Vec<CardIx> {
-    deck_for(&Options::resolve(&[]).expect("the default options"))
-}
-
-pub fn deck_for(o: &Options) -> Vec<CardIx> {
-    let out = if o.midnight_mass { "spill-blood" } else { "midnight-mass" };
-    (0..spec().cards.len() as CardIx).filter(|&c| spec().cards[c as usize].id != out).collect()
+    (0..spec().cards.len() as CardIx).collect()
 }
 
 /// Start a round's draft: shuffle all 21 cards, deal hands, leave the rest out (PS1, DR4, DR5).
 pub fn deal(s: &mut GameState) {
     let hand = spec().hand_size[s.n()];
-    let (items, st) = shuffle(&deck_for(&s.options), s.rng_state);
+    let (items, st) = shuffle(&deck(), s.rng_state);
     s.rng_state = st;
     for i in 0..s.n() {
         let p = &mut s.players[i];

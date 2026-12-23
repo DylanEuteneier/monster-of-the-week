@@ -114,9 +114,9 @@ fn group_target(s: &GameState, c: &Card, t: &Target) -> Option<&'static str> {
     }
 }
 
-/// Spill Blood, Study the Bodies, Night Terrors: the held locations they can mark (with the faction paying), and the
+/// Study the Bodies, Night Terrors: the held locations they can mark (with the faction paying), and the
 /// empty ones (the suit's faction pays).
-pub fn altar_marks(s: &GameState, c: &Card, mode: Mode) -> (Vec<(Loc, Fac)>, Vec<Loc>) {
+pub fn mark_spots(s: &GameState, c: &Card, mode: Mode) -> (Vec<(Loc, Fac)>, Vec<Loc>) {
     let sf = suit_faction(c).expect("suited");
     let open: Vec<Loc> = (0..s.board.len() as Loc).filter(|&l| !s.board[l as usize].scorched).collect();
     if mode == Mode::Faction {
@@ -129,7 +129,7 @@ pub fn altar_marks(s: &GameState, c: &Card, mode: Mode) -> (Vec<(Loc, Fac)>, Vec
 }
 
 /// The marks a target names: the held locations with their payers, then the empty ones (the suit's faction pays).
-pub fn altar_chosen(c: &Card, t: &Target) -> Vec<(Id, Id)> {
+pub fn marks_chosen(c: &Card, t: &Target) -> Vec<(Id, Id)> {
     let sf = Id::Fac(suit_faction(c).expect("suited"));
     let mut out: Vec<(Id, Id)> = t.moves.as_deref().unwrap_or(&[]).iter().filter(|m| m.location != Id::Stop).map(|m| (m.location, m.faction)).collect();
     out.extend(t.from.as_deref().unwrap_or(&[]).iter().filter(|&&l| l != Id::Stop).map(|&l| (l, sf)));
@@ -1129,12 +1129,12 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             let owed = tally(&marks.iter().map(|m| Id::Fac(m.1)).collect::<Vec<_>>());
             if req && owed.iter().any(|&(f, n)| standing(s, pid, f.fac().unwrap()) < n) { e("You need the standing for every mark: 1 sway on each (all or nothing).") } else { None }
         }
-        Action::Altar | Action::Study | Action::Terror => {
+        Action::Study | Action::Terror => {
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
             }
-            let (held, empty) = altar_marks(s, c, t.mode.unwrap());
-            let marks = altar_chosen(c, t);
+            let (held, empty) = mark_spots(s, c, t.mode.unwrap());
+            let marks = marks_chosen(c, t);
             if marks.is_empty() {
                 return e("Mark at least one location.");
             }
@@ -1144,7 +1144,7 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             let from = t.from.as_deref().unwrap_or(&[]);
             if marks.iter().any(|m| !held.iter().any(|&(l, f)| m.0 == Id::Loc(l) && m.1 == Id::Fac(f)) && !(matches!(m.0, Id::Loc(x) if empty.contains(&x)) && from.contains(&m.0))) {
                 return if loc_mode {
-                    let sym = match c.action { Action::Altar => "Demon", Action::Study => "Sci-Fi", _ => "Nocturnal" };
+                    let sym = if c.action == Action::Study { "Sci-Fi" } else { "Nocturnal" };
                     Some(format!("Mark {sym} locations, each paid by a faction there (an empty one by the suit's faction)."))
                 } else {
                     e("Mark locations holding the suit's faction.")
@@ -1505,12 +1505,11 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                 format!("{who}: {}: a mass for the {} at {centre}, marking {names}.", c.name, if violent { "violent" } else { "peaceful" })
             });
         }
-        Action::Altar | Action::Terror | Action::Study => {
-            let marks = altar_chosen(c, t);
+        Action::Terror | Action::Study => {
+            let marks = marks_chosen(c, t);
             for &(l, f) in &marks {
                 let l = l.loc().unwrap();
                 match c.action {
-                    Action::Altar => s.board[l as usize].altar = true,
                     Action::Terror => s.board[l as usize].terror = Some(pid),
                     _ => s.board[l as usize].study = Some(pid),
                 }
@@ -1519,7 +1518,6 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
             log_line(s, |_| {
                 let names = distinct(&marks.iter().map(|m| m.0).collect::<Vec<_>>()).iter().map(|m| lname(m.loc().unwrap())).collect::<Vec<_>>().join(", ");
                 match c.action {
-                    Action::Altar => format!("{who}: {}: blood on {names}.", c.name),
                     Action::Terror => format!("{who}: {}: terror waits for nightfall at {names}.", c.name),
                     _ => format!("{who}: {}: the kids will study the bodies at {names}.", c.name),
                 }

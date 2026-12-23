@@ -1003,53 +1003,6 @@ fn last_card(x: &mut Value, who: &str, card: &str) {
     set_hand(x, who, &[card]);
 }
 
-#[test]
-fn spill_blood_on_the_altar_marks_and_the_winner_loses_as_many_as_the_loser() {
-    // Enforces D26 (design document, Appendix A).
-    let s0 = clear(&game(1));
-    let demon = of_arch(&s0, "demonic");
-    let others: Vec<String> = factions(&s0).into_iter().filter(|x| *x != demon).collect();
-    let (f, g) = (others[0].clone(), others[1].clone());
-    let open: Vec<String> = locs().into_iter().filter(|l| l.1 != arch_of_faction(&f) && l.1 != arch_of_faction(&g) && l.1 != "demonic").map(|l| l.0).collect();
-    let (x, y, z) = (open[0].clone(), open[1].clone(), open[2].clone());
-    let s = edit(&s0, |v| {
-        v["board"][&x]["tokens"] = obj(&[(&demon, 5), (&f, 3)]);
-        v["board"][&y]["tokens"] = obj(&[(&demon, 2)]);
-        v["board"][&z]["tokens"] = obj(&[(&demon, 1)]);
-        v["players"]["ann"]["standing"][&demon] = json!(3);
-        set_hand(v, "ann", &["spill-blood", "gate"]);
-    });
-    let t = json!({ "mode": "faction", "moves": [{ "location": x, "faction": demon, "to": "" }, { "location": y, "faction": demon, "to": "" }] });
-    assert_eq!(check(&s, "ann", "spill-blood", t.clone()), None);
-    let mut t3 = t.clone();
-    t3["moves"].as_array_mut().unwrap().push(json!({ "location": z, "faction": demon, "to": "" }));
-    assert!(check(&s, "ann", "spill-blood", t3).is_some());
-    let p = preview(&s, "ann", "spill-blood", t);
-    let after = edit(&s, |v| { v["board"] = p["board"].clone(); v["players"] = p["players"].clone(); });
-    let av = v(&after);
-    assert_eq!(
-        vec![&av["board"][&x]["altar"], &av["board"][&y]["altar"], &av["board"][&x]["sway"]["ann"], &av["board"][&y]["sway"]["ann"], &av["players"]["ann"]["standing"][&demon]],
-        vec![&json!(true), &json!(true), &json!(1), &json!(1), &json!(1)]
-    );
-    assert_eq!(fight(&after, &x)["board"][&x]["tokens"], obj(&[(&demon, 2)]));
-    let dl: Vec<String> = locs().into_iter().filter(|l| l.1 == "demonic").map(|l| l.0).collect();
-    let (home, other) = (dl[0].clone(), dl[1].clone());
-    let q = edit(&clear(&game(1)), |v| {
-        v["board"][&other]["tokens"] = obj(&[(&f, 2)]);
-        v["players"]["ann"]["standing"][&demon] = json!(1);
-        v["players"]["ann"]["standing"][&f] = json!(1);
-        set_hand(v, "ann", &["spill-blood", "gate", "ritual"]);
-    });
-    let lt = json!({ "mode": "location", "moves": [{ "location": other, "faction": f, "to": "" }], "from": [home] });
-    assert_eq!(check(&q, "ann", "spill-blood", lt.clone()), None);
-    let la = preview(&q, "ann", "spill-blood", lt);
-    assert_eq!(
-        vec![&la["board"][&home]["altar"], &la["board"][&other]["altar"], &la["players"]["ann"]["standing"][&demon], &la["players"]["ann"]["standing"][&f]],
-        vec![&json!(true), &json!(true), &json!(0), &json!(0)]
-    );
-}
-
-
 /// Cut the Powerlines aimed.
 #[test]
 fn sever_the_lines_scatters_to_the_groups_you_pick_by_the_common_sway_rule() {
@@ -1218,10 +1171,11 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     assert!(calm.phase != Phase::Night || calm.earn.is_some(), "no flee left pending");
 }
 
-/// Midnight Mass (designer, 2026-12-23; testing): marks next to the mass, then at midnight 1 monster from each mark
+/// Midnight Mass: marks next to the mass, then at midnight 1 monster from each mark
 /// still as it was: a fight's larger side (equal: the player's choice), never its last.
 #[test]
 fn midnight_mass_siphons_1_from_each_marked_fight_the_larger_side_never_its_last() {
+    // Enforces D26, D57 (design document, Appendix A).
     let d = draft_all(&game(1));
     let who = d.seating[d.turn].clone();
     let s0 = clear(&d);

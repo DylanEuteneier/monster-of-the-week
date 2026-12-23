@@ -489,7 +489,6 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
     for p in s.board.iter_mut() {
         p.gate = None;
         p.gate_loss = None;
-        p.altar = false;
         p.study = None;
         p.terror = None;
         p.mass = None;
@@ -645,9 +644,6 @@ fn joined_fight(s: &mut GameState, a: Loc, b: Loc) {
     }
     s.board[ai].tokens = merge(&before_a, &before_b);
     s.board[ai].sway = merge(&sway_a, &sway_b);
-    if s.board[bi].altar {
-        s.board[ai].altar = true;
-    }
     if s.board[bi].study.is_some() && s.board[ai].study.is_none() {
         s.board[ai].study = s.board[bi].study;
     }
@@ -733,11 +729,7 @@ fn fight(s: &mut GameState, loc: Loc, joined: Option<Loc>) {
     let lost: Vec<(Fac, i32)> = losers.iter().map(|&f| (f, s.board[li].tokens.get(f))).collect();
     let nl = s.board[li].tokens.get(loser);
     // D25: the winner loses half the (larger) loser's number, rounded up.
-    let mut winner_loss = (nl + 1).div_euclid(2);
-    if s.board[li].altar {
-        winner_loss = nl;
-    }
-    winner_loss = winner_loss.min(s.board[li].tokens.get(winner));
+    let winner_loss = (nl + 1).div_euclid(2).min(s.board[li].tokens.get(winner));
     for &(f, n) in &lost {
         let v = s.board[li].tokens.get(f) - n;
         s.board[li].tokens.set(f, v);

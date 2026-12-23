@@ -242,6 +242,7 @@ fn tournament(args: &[String]) {
                     "supply": &f.supply[..x.seats.len()], "hand": &f.hand[..x.seats.len()], "mv": f.mv, "left": &f.left[..x.seats.len()],
                 })).collect::<Vec<_>>(),
                 "earnLog": x.earn_log.iter().map(|e| serde_json::json!({ "r": e.round, "seat": e.seat, "owed": e.owed, "took": e.took, "supply": e.supply })).collect::<Vec<_>>(),
+                "siphonLog": x.siphon_log.iter().map(|&(r, seat, loc, f)| serde_json::json!({ "r": r, "seat": seat, "loc": loc, "faction": f })).collect::<Vec<_>>(),
                 "nightLog": x.night_log.iter().map(|n| serde_json::json!({ "r": n.round, "loc": n.loc, "n": n.n, "sway": &n.sway[..x.seats.len()] })).collect::<Vec<_>>(),
                 "tieTurns": x.tie_turns.iter().map(|t| serde_json::json!({ "mv": t.mv, "r": t.round, "seat": t.seat, "loc": t.loc, "size": t.size, "could": t.could, "did": t.did, "listed": t.listed, "rank": t.rank, "playedOut": t.played_out, "breakValue": t.break_value, "chosenValue": t.chosen_value, "breakQuick": t.break_quick, "chosenQuick": t.chosen_quick, "goal": t.goal })).collect::<Vec<_>>(),
                 "quickTurns": x.quick_turns.iter().map(|q| serde_json::json!({ "mv": q.mv, "r": q.round, "seat": q.seat, "same": q.same, "sameCard": q.same_card,

@@ -59,6 +59,8 @@ pub struct Game {
     pub night_log: Vec<crate::game::NightRec>,
     /// Standing from the board at each nightfall (D55).
     pub earn_log: Vec<crate::game::EarnRec>,
+    /// Midnight Mass: each live mark at midnight (round, seat, location, the faction siphoned or none).
+    pub siphon_log: Vec<(i32, Pid, u8, Option<u8>)>,
     /// Every change of a seat's sway at a location during play: (move, round, location, mover, sway before, after).
     pub sway_log: Vec<SwayChange>,
     /// Turns tied for the most sway at a fight already set (`ties=1`).
@@ -552,6 +554,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
     let mut pre_fights: Vec<(i32, Vec<[i32; 5]>, Vec<[i32; 5]>)> = Vec::new();
     let mut night_log: Vec<crate::game::NightRec> = Vec::new();
     let mut earn_log: Vec<crate::game::EarnRec> = Vec::new();
+    let mut siphon_log: Vec<(i32, Pid, u8, Option<u8>)> = Vec::new();
     let mut sway_log: Vec<SwayChange> = Vec::new();
     let mut tie_turns: Vec<TieTurn> = Vec::new();
     let ties_on = TIES.load(std::sync::atomic::Ordering::Relaxed);
@@ -719,6 +722,9 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
                 bot_move(&s, pid, rng, &seats[pid as usize], Some(&mut memory[pid as usize]), &table)
             };
             if let Some(m) = m {
+                if let crate::types::Move::Siphon { location, faction } = &m {
+                    siphon_log.push((s.round, pid, *location, *faction));
+                }
                 let weighed = if cards_on { Some(crate::bots::take_considered()) } else { None };
                 if pid == tie_seat && state_before.is_some() {
                     considered = weighed.clone().unwrap_or_else(crate::bots::take_considered);
@@ -899,6 +905,7 @@ pub fn play_with(seed: i64, g: usize, list: &[String], options: &[(String, Strin
         pre_fights,
         night_log,
         earn_log,
+        siphon_log,
         sway_log,
         tie_turns,
         quick_turns,

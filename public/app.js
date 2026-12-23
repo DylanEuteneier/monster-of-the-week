@@ -94,7 +94,7 @@ const ui = {
   target: {},
   /** the game end the summary was shown for (it opens once by itself) */
   endShown: '',
-  /** a marking card (Spill Blood, Study the Bodies): the location picked whose payer is still to choose */
+  /** a marking card (Study the Bodies): the location picked whose payer is still to choose */
   /** @type {string | null} */
   payerAt: null,
   /** the lit choice whose outcome is previewed on the board */
@@ -521,8 +521,8 @@ function usesOf(id) {
  * groups (a faction at a location) and factions. While a suit card's reading
  * is still open nothing here lights: the next click is on the card.
  */
-/** A marking card's group step (Spill Blood on the Altar, Study the Bodies): the location is the target, the group only says who pays. @param {ReturnType<typeof currentChoice>} c */
-const marking = (c) => !!c && c.kind === 'group' && c.key === 'move' && !!ui.choosing && ['altar', 'study', 'mass'].includes(String(cardById(ui.choosing).action));
+/** A marking card's group step (Study the Bodies, Midnight Mass): the location is the target, the group only says who pays. @param {ReturnType<typeof currentChoice>} c */
+const marking = (c) => !!c && c.kind === 'group' && c.key === 'move' && !!ui.choosing && ['study', 'mass'].includes(String(cardById(ui.choosing).action));
 
 function picks() {
   const view = ui.view;
@@ -671,7 +671,7 @@ function renderBoard() {
   const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, x: number, y: number }[] } | undefined} */ (art.board);
   const S = 2;
   const lit = picks();
-  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['altar', 'study', 'mass', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
+  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['study', 'mass', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
   const shown = view.board;
   const tiles = (board?.tiles ?? []).map((t) => {
     const place = shown[t.loc];
@@ -1025,7 +1025,7 @@ const SUIT_PLACE = /** @type {Record<string, string>} */ ({ nocturnals: 'a Noctu
 function doneLabel(action) {
   if (action === 'chase') return 'End the chase here';
   if (action === 'herd') return 'Done ringing';
-  if (action === 'altar' || action === 'study' || action === 'terror' || action === 'mass') return 'Done marking';
+  if (action === 'study' || action === 'terror' || action === 'mass') return 'Done marking';
   if (action === 'burst') return 'Done sending';
   if (action === 'well') return 'Done calling';
   return 'Done';
@@ -1120,7 +1120,7 @@ function cardSteps(card, choice) {
       const what = t.use === 'violent' ? 'fight' : 'quiet location';
       return marks ? `${marks} marked: pick another ${what} next to the mass (1 sway each, paid by a faction there), or Done marking` : `Pick a ${what} next to the mass to mark: 1 of your sway goes on it, paid by a faction there; at midnight it may give you 1 monster as a trophy`;
     }
-    case 'altar': case 'study': case 'terror': {
+    case 'study': case 'terror': {
       const marks = (t.moves ?? []).filter((m) => m.location !== 'stop').length + from.length;
       if (choice.kind === 'group' && ui.payerAt) return '';
       const what = locMode ? `${aSuit} location` : `a location holding ${SF}`;
@@ -1221,9 +1221,9 @@ function renderTargeting(cardId) {
     : card.action === 'favours' && choice.kind === 'faction' ? (favoursN ? `${favoursN} standing with the ${esc(favoursFac)} so far: click them again for 1 more (up to ${favoursX}), or Done` : `Pick one faction: each click gives you 1 standing with it, from your supply (up to ${favoursX})`)
     : card.action === 'favours' && choice.kind === 'use' ? `Choose one: sway at fights, or standing with one faction (X = ${favoursX})`
     : card.action === 'showdown' && choice.kind === 'location' ? `Burn 1 more of your sway there to slay 1 more · up to ${choice.left} more`
-    : (card.action === 'altar' || card.action === 'study') && choice.kind === 'group' && ui.payerAt && choice.options.some((o) => o.location === ui.payerAt) ? `Pick who pays at ${lname(ui.payerAt)}: a faction there`
-    : (card.action === 'altar' || card.action === 'study') && choice.kind === 'group' ? 'Pick a location to mark · Skip to finish'
-    : (card.action === 'altar' || card.action === 'study') && choice.kind === 'location' ? `Pick an empty ${card.action === 'altar' ? 'Demon' : 'Sci-Fi'} location to mark (the suit's faction pays) · Skip to finish`
+    : card.action === 'study' && choice.kind === 'group' && ui.payerAt && choice.options.some((o) => o.location === ui.payerAt) ? `Pick who pays at ${lname(ui.payerAt)}: a faction there`
+    : card.action === 'study' && choice.kind === 'group' ? 'Pick a location to mark · Skip to finish'
+    : card.action === 'study' && choice.kind === 'location' ? `Pick an empty Sci-Fi location to mark (the suit's faction pays) · Skip to finish`
     : card.action === 'raise' && choice.kind === 'location' && choice.key === 'from' ? `Raise one more of the dead · up to ${choice.left} more`
     : card.action === 'plough' && choice.kind === 'faction' && choice.key === 'payers' ? 'Pick who pays the next sway: each exit, then the fight (a faction in the fight, or the Nocturnals)'
     : card.action === 'raise' && choice.kind === 'faction' && choice.key === 'payer' ? 'Pick whose standing pays for the dead (a faction there, or the Undead)'

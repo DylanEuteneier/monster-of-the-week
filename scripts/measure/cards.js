@@ -282,6 +282,15 @@ export function cardReport(games, opt = {}) {
     }
   }
 
+  // Midnight Mass pays at midnight, not when it's played, so its trophies are counted from the runner's siphon log.
+  const siphons = games.flatMap((g) => g.siphonLog ?? []);
+  const masses = games.filter((g) => g.siphonLog).flatMap((g) => g.plays.filter((p) => p.card === 'midnight-mass' && p.use === 'action'));
+  if (shown.includes('midnight-mass') && masses.length) {
+    const marks = -sum(masses.flatMap((p) => p.dStanding.filter((x) => x < 0)));
+    const got = siphons.filter((x) => x.faction != null).length;
+    log(`\nMidnight Mass at midnight · ${(marks / masses.length).toFixed(1)} marks a play · ${pct(siphons.length / marks)} still live · ${(got / masses.length).toFixed(1)} trophies a play (${masses.length} plays)`);
+  }
+
   // Pairs: a card played right after another by the same seat, against how often it follows any card.
   log('\nPairs · a card played next, right after another, by the same seat (lift over how often it follows any card; 8+ chances)');
   const follows = new Map();

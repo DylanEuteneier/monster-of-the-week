@@ -445,9 +445,9 @@ fn next_shape(s: &GameState, pid: Pid, ci: CardIx, t: &Target) -> Choice {
             }
             Choice::groups(GroupKey::Move, options, Some(!marks.is_empty()))
         }
-        Action::Altar | Action::Study | Action::Terror => {
-            let (held, empty) = altar_marks(s, c, mode);
-            let marks = altar_chosen(c, t);
+        Action::Study | Action::Terror => {
+            let (held, empty) = mark_spots(s, c, mode);
+            let marks = marks_chosen(c, t);
             let cap = sway_for(s, pid, ci);
             let left = |f: Fac| if !s.options.sway_required { i64::MAX / 4 } else { standing(s, pid, f) - marks.iter().filter(|m| m.1 == Id::Fac(f)).count() as i64 };
             let free = |l: Loc| !marks.iter().any(|m| m.0 == Id::Loc(l));

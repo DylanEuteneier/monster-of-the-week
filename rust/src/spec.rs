@@ -20,8 +20,6 @@ pub enum Action {
     Control,
     Terror,
     Study,
-    Altar,
-    /// Midnight Mass (designer, 2026-12-23; testing, `demonSignature`).
     Mass,
     Favours,
     Stakes,
@@ -48,7 +46,6 @@ impl Action {
             "control" => Action::Control,
             "terror" => Action::Terror,
             "study" => Action::Study,
-            "altar" => Action::Altar,
             "mass" => Action::Mass,
             "favours" => Action::Favours,
             "stakes" => Action::Stakes,
