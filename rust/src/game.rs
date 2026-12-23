@@ -955,18 +955,10 @@ fn end_game(s: &mut GameState) {
         let why = format!("The invaders took {} of the rounds to the island's {}", s.votes[0], s.votes[1]);
         log_line(s, |_| format!("{why}: the invaders win. {names} take the island. Winner: {wn}."));
     } else {
-        // TS2: the count of the colour held fewest of; WT1 compares the next weakest.
-        let sorted = |p: Pid| { let mut v = s.players[p as usize].trophies.to_vec(); v.sort(); v };
-        let scores: Vec<i32> = (0..n as Pid).map(|p| sorted(p)[0]).collect();
-        let tiebreak = |a: Pid, b: Pid| -> i32 {
-            let (sa, sb) = (sorted(a), sorted(b));
-            for i in 1..sa.len() {
-                if sa[i] != sb[i] {
-                    return sb[i] - sa[i];
-                }
-            }
-            0
-        };
+        // TS2: the count of the colour held fewest of; ties go to the most trophies in total (WT2, D56).
+        let scores: Vec<i32> = (0..n).map(|p| s.players[p].trophies.iter().copied().min().unwrap_or(0)).collect();
+        let total = |p: Pid| s.players[p as usize].trophies.iter().sum::<i32>();
+        let tiebreak = |a: Pid, b: Pid| -> i32 { total(b) - total(a) };
         let winners = rank_players(n, &scores, &tiebreak);
         let placings = placings(n, &scores, &winners, &tiebreak);
         let wn = winners.iter().map(|&p| s.seating[p as usize].clone()).collect::<Vec<_>>().join(", ");

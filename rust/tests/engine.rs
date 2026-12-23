@@ -1691,6 +1691,33 @@ fn d41_d42_the_last_round_ends_after_its_fights_and_more_than_20_is_the_invaders
 }
 
 #[test]
+fn d56_island_ties_go_to_the_most_trophies_in_total_then_the_win_is_shared() {
+    // Enforces D56 (design document, Appendix A): full sets first, then the most trophies; equal on both, they share.
+    let end = |hoards: [[i64; 5]; 3]| {
+        let s0 = clear(&draft_all(&game_n(5, &PLAYERS[..3]).unwrap()));
+        let fs = factions(&s0);
+        let turn = s0.seating[s0.turn].clone();
+        let last = v(&s0)["options"]["rounds"].as_str().unwrap().parse::<i64>().unwrap();
+        let s = edit(&s0, |x| {
+            last_card(x, &turn, "invite-in"); // spent for sway, it ends the game
+            x["opened"] = json!(true);
+            x["round"] = json!(last);
+            for (i, h) in hoards.iter().enumerate() {
+                x["players"][&s0.seating[i]]["trophies"] = Value::Object(fs.iter().zip(h).map(|(f, n)| (f.clone(), json!(n))).collect());
+            }
+        });
+        let r = apply(&s, &turn, json!({ "type": "play", "card": "invite-in", "use": "sway" })).result.unwrap();
+        assert!(r.island);
+        (r.scores, r.players)
+    };
+    // Two sets each: 20 trophies beat the more even 14. One set loses, whatever its total.
+    assert_eq!(end([[2, 3, 3, 3, 3], [2, 2, 5, 5, 6], [1, 9, 9, 9, 9]]), (vec![2, 2, 1], vec![1]));
+    let (scores, mut shared) = end([[2, 3, 3, 3, 3], [2, 2, 2, 4, 4], [1, 1, 1, 1, 1]]);
+    shared.sort();
+    assert_eq!((scores, shared), (vec![2, 2, 1], vec![0, 1]), "equal totals share the win");
+}
+
+#[test]
 fn d45_an_unsuited_card_gives_2_sway_with_any_faction_and_a_suited_card_its_printed_sway() {
     // D45: an unsuited card may be spent for 2 standing with any one faction, chosen as it's played; a suited card's
     // sway stays as printed, with its own faction.

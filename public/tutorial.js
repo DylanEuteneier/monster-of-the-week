@@ -608,7 +608,7 @@ const finePrint = () => more('The fine print', `<ul class="tut-list small">
   <li><b>After a fight:</b> the top bidder's sway all goes home, to their supply. Everyone else's stays.</li>
   <li><b>Equal groups:</b> the one on its own ground wins. If neither is, both are wiped out, nobody collects, and the location is gone.</li>
   <li><b>Tied factions at the end:</b> the one controlling more locations wins.</li>
-  <li><b>Tied players:</b> on sets, compare the next-fewest colour; on sway, fewest trophies of the winner, then affinity.</li></ul>`);
+  <li><b>Tied players:</b> on sets, most trophies in total; on sway, fewest trophies of the winner, then affinity.</li></ul>`);
 
 // ---------------------------------------------------------------------------
 // 5. Playing a round
@@ -1142,7 +1142,7 @@ function endSteps() {
       : `<p>The ${r.factions.map(F).join(' and ')} decide: each score is sway with ${r.factions.length > 1 ? 'them' : 'them'} minus their trophies. Yours: ${r.factions.map((f) => `${v.players[YOU].standing[f]} − ${mine[f]}`).join(' + ')}.</p>`;
     const best = Math.max(...v.seating.map((pid) => r.scores[pid]));
     const tied = v.seating.filter((pid) => r.scores[pid] === best);
-    const tie = tied.length > 1 ? `<p class="small">${tied.map(who).join(', ')} tied on ${best}. ${r.side === 'island' ? 'Ties go to the next-fewest colour, then the next.' : 'Ties go to the fewest trophies of the winning faction, then affinity, then the next faction down.'}${r.players.length > 1 ? ' Still tied, they share the win.' : ''}</p>` : '';
+    const tie = tied.length > 1 ? `<p class="small">${tied.map(who).join(', ')} tied on ${best}. ${r.side === 'island' ? 'Ties go to the most trophies in total.' : 'Ties go to the fewest trophies of the winning faction, then affinity, then the next faction down.'}${r.players.length > 1 ? ' Still tied, they share the win.' : ''}</p>` : '';
     return { type: 'modal', title: r.players.includes(YOU) ? 'You win!' : `${r.players.map(esc).join(' and ')} ${r.players.length > 1 ? 'win' : 'wins'}`, html: `${how}${tie}<ol class="tut-list tut-scores">${rows}</ol><p class="small muted">That's the whole game. Start a real one from the host page.</p>${finePrint()}`,
       buttons: [{ label: 'Start over', run: () => location.reload() }, { label: 'Host page', primary: true, run: () => { location.href = '/host'; } }] };
   }];

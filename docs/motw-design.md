@@ -974,10 +974,10 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - `TS1` **Trophies as stock speculation (first draft, as a principle):** each faction's trophies are worth more or less depending on the end-game outcome.
 - `TS2` **Weakest-color scoring (first draft, when the island wins):** a player's score equals the number of trophies they hold of the faction they have the fewest of.
   - Scoring must reward spreading out. Factions that don't fight grow (GR1, 3.5), so they have to be kept in check, and that makes a complete spread achievable.
-  - `WT1` *Ties go to the next weakest colour (first draft):* players tied on their weakest colour compare their second-fewest colour, then their third, and so on.
-    - First draft: players still tied on every colour share the victory.
+  - `WT2` *Ties go to the most trophies in total (D56):* players tied on their weakest colour compare all their trophies, every colour added up. Still tied, they share the victory.
+  - `WT1` *Ties go to the next weakest colour (the first draft; replaced by WT2, D56):* players tied on their weakest colour compare their second-fewest colour, then their third, and so on.
 - First draft: avoiding fights is a bet that a faction wins. With few trophies, a player keeps their full sway (EG3), but scores 0 if the island wins (TS2). Fighting widely is the opposite bet, in keeping with TS1.
-- How often complete sets occur with five factions in play is left to playtesting. Ties are broken by the next weakest colour (WT1).
+- How often complete sets occur with five factions in play is left to playtesting. Ties are broken by the most trophies in total (WT2, D56). Games should be close, and tied sets are expected: one more full set is a large step (designer, 2026-12-23).
 
 ---
 
@@ -1488,6 +1488,15 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
 - **Status:** trial
 - **Date:** 2026-12-22
 
+#### D56. Island ties go to the most trophies
+
+- **Decided (designer, 2026-12-23):** when the island wins and players tie on full sets (TS2), the tied player with the most trophies in total, every colour added up, wins (WT2, in place of WT1's next-weakest colour). Players equal on both share the victory, as before.
+- **Why:** quicker to explain and count, and every trophy keeps some value. Rescoring 224 logged island games moved the measures little; adopted without a test run (designer).
+- **Affects:** 3.15, G.5.
+- **Enforced by:** `d56_island_ties_go_to_the_most_trophies_in_total_then_the_win_is_shared`.
+- **Status:** trial
+- **Date:** 2026-12-23
+
 ### A.2 Changelog
 
 Actual changes to mechanisms and game structure.
@@ -1624,6 +1633,7 @@ Actual changes to mechanisms and game structure.
 | 2026-12-21 | The way back removed (D54, superseding D50; designer: unnecessary with nightfall's growth); slayer groups always dealt at random (D49) and rounds as votes the only way to play (D51): the switches wayBack, groups and roundVotes removed | Play changed (no way back): fingerprints re-recorded; set c now pins the testing switches |
 | 2026-12-22 | Standing from the board, chosen and limited, and the fight winner's sway all back to supply (D55, designer): nightStanding=choose and fightSway=supply the defaults, at 30 cubes | Play changed: fingerprints re-recorded |
 | 2026-12-22 | Switch cleanup (designer): nightStanding and fightSway removed; standing from the board is always chosen and limited, and the fight winner's sway always goes home (D55) | Default play unchanged (fingerprints; set c re-recorded at the defaults) |
+| 2026-12-23 | Island ties go to the most trophies in total (D56, designer), in place of the next-weakest colour; the bots value the total to match | Play changed: fingerprints re-recorded |
 
 ---
 
@@ -2349,7 +2359,8 @@ The **Pick** column says how candidates in a slot relate:
 |  |  | `CA2` | Affect a faction's presence, placing sway spent from it |  |
 |  |  | `CA3` | Place tokens and 1 sway from the player's supply, without affecting presence |  |
 | Favourite (IL) | One | `IL1` | Only a faction's favourite can affect its presence (first variant) | 3.14 |
-| Weakest-colour ties (WT) | One | `WT1` | Ties go to the next weakest colour | 3.15 |
+| Weakest-colour ties (WT) | One | `WT1` | Ties go to the next weakest colour (replaced, D56) | 3.15 |
+| | | `WT2` | Ties go to the most trophies in total (D56) | 3.15 |
 | Card balance (CB) | One | `CB1` | Cards close in power, with A the exception | 3.7 |
 | Icon set (IK) | Any | `IK1` | Icons for action kinds and meaningful things (D34, D35) | 3.7 |
 | Turn options (TU) | One | `TU1` | Play a card or pass; a pass isn't final | 3.8 |
@@ -3355,7 +3366,7 @@ For each fight:
 
 ### G.5 The end of the game
 
-*Decisions: D41, D42, D51.*
+*Decisions: D41, D42, D51, D56.*
 
 1. **Each round is a vote (RV1, D51 · trial).** At each round's close, after its fights and before nightfall, count every invader token on the board. If the total is more than 20, at every player count (TH1, D42 · trial), the round's vote goes to the invaders; otherwise to the island. Every round's vote counts the same.
 2. **Which side wins (D51 · trial).** The game ends after the last round's fights and its vote (D41 · trial). The side with more votes wins; the invaders need strictly more.
@@ -3364,7 +3375,7 @@ For each fight:
    - *A faction wins:* each player scores their standing with it (sway still on locations doesn't count) minus their trophies of its colour. With factions winning together, players add up their scores with each. Highest score wins.
      - Ties (ET4, ET1): fewest trophies of the winning faction, then affinity for it, then compare scores with the faction next highest in presence, and so on down.
    - *The island wins (TS2):* each player scores the number of trophies they hold of the colour they have fewest of. Highest score wins.
-     - Ties (WT1): compare the second-fewest colour, then the third, and so on.
+     - Ties (WT2, D56 · trial): the most trophies in total, every colour added up.
    - Players still tied after every tiebreaker share the victory.
 
 Avoiding fights is a bet that a faction wins (few trophies keep sway whole); fighting widely is a bet that the island wins (TS1).

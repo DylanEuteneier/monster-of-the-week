@@ -70,6 +70,9 @@ const PLAN_DEPTH: usize = 2;
 const PLAN_MOVES: usize = 99;
 const ROLLOUT: &str = "bot:lean=-0.3,sim=0,enum=0,combo=0";
 pub const ISLAND: [f64; 4] = [1.0, 0.35, 0.12, 0.02];
+/// What each trophy counts toward the island's tiebreak (D56: most trophies in total). Under a tenth of a set, so a
+/// lead in total never outweighs a full set at ordinary totals.
+const TROPHY_TIE: f64 = 0.08;
 /// What a cube in a bot's own supply is worth to it.
 const SUPPLY_VALUE: f64 = 0.02;
 
@@ -574,7 +577,10 @@ fn chances_after(s: &GameState, pid: Pid) -> Chances {
             sum += t[i] as f64;
         }
         t.sort();
-        isl_of[id] = colours[0] * t[0] as f64 + colours[1] * t[1] as f64 + colours[2] * t[2] as f64;
+        // The next-weakest colours are progress toward the next set, worth less as the rounds to finish it run out;
+        // the total is the tiebreak (D56).
+        let ahead = (rounds_left / 2.0).min(1.0);
+        isl_of[id] = colours[0] * t[0] as f64 + ahead * (colours[1] * t[1] as f64 + colours[2] * t[2] as f64) + TROPHY_TIE * sum;
         all_of[id] = isl_of[id] + colours[3] * sum;
         if id == me {
             continue;

@@ -1343,12 +1343,11 @@ function endStory(view) {
     if (second) {
       const ss = sets(second);
       if (ss[0].n === sw[0].n) {
-        // WT1: the tie goes to the next weakest colour, then the next, until they differ.
-        const k = sw.findIndex((x, i) => i > 0 && x.n !== ss[i].n);
-        lines.push(k > 0 ? `${esc(second)} also had ${ss[0].n}; the tie went to the next weakest colours, and at the ${['', 'second', 'third', 'fourth', 'fifth'][k]} weakest ${esc(w)} held ${sw[k].n} to ${esc(second)}'s ${ss[k].n}.` : `${esc(second)} also had ${ss[0].n}, with the same colours: they share the win.`);
+        // D56: the tie goes to the most trophies in total; equal totals share the win.
+        lines.push(all(w) !== all(second) ? `${esc(second)} also had ${ss[0].n}; the tie went to the most trophies in total, ${all(w)} to ${all(second)}.` : `${esc(second)} also had ${ss[0].n}, and as many trophies: they share the win.`);
       } else lines.push(`${esc(second)} came next with ${ss[0].n}, held back by ${esc(fname(ss[0].f))} (${ss[0].n}) despite ${all(second)} trophies.`);
     }
-    const hoard = order.slice(1).find((id) => all(id) > all(w));
+    const hoard = order.slice(1).find((id) => all(id) > all(w) && sets(id)[0].n < sw[0].n);
     if (hoard) lines.push(`${esc(hoard)} took more trophies (${all(hoard)}) but too few of one colour: sets count, not piles.`);
   } else {
     const facs = r.factions;
