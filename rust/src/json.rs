@@ -131,6 +131,15 @@ pub fn move_to_value(factions: &F5, m: &Move) -> Value {
             Value::Object(o)
         }
         Move::Earn { take } => json!({ "type": "earn", "take": by_fac(factions, take) }),
+        Move::Siphon { location, faction } => {
+            let mut o = Map::new();
+            o.insert("type".into(), Value::from("siphon"));
+            o.insert("location".into(), lid(*location));
+            if let Some(f) = faction {
+                o.insert("faction".into(), fid(factions, *f));
+            }
+            Value::Object(o)
+        }
         Move::Play { card, use_, target } => {
             let mut o = Map::new();
             o.insert("type".into(), Value::from("play"));
@@ -165,6 +174,10 @@ pub fn move_from_value(factions: &F5, v: &Value) -> Result<Move, String> {
             }
             Move::Earn { take }
         }
+        "siphon" => Move::Siphon {
+            location: o.get("location").and_then(loc).unwrap_or(u8::MAX),
+            faction: o.get("faction").and_then(|f| id_of(factions, f)).and_then(|i| i.fac()),
+        },
         "flee" => Move::Flee {
             location: o.get("location").and_then(loc).unwrap_or(u8::MAX),
             faction: o.get("faction").and_then(|f| id_of(factions, f)).and_then(|i| i.fac()),
@@ -222,6 +235,10 @@ fn place_value(s: &GameState, p: &Place) -> Value {
     }
     if let Some(x) = p.terror {
         o.insert("terror".into(), Value::from(s.seating[x as usize].as_str()));
+    }
+    if let Some(x) = p.mass {
+        o.insert("mass".into(), Value::from(s.seating[x as usize].as_str()));
+        o.insert("massViolent".into(), Value::from(p.mass_violent));
     }
     let facs = |bits: u8| Value::Array((0..5).filter(|f| bits & (1 << f) != 0).map(|f| Value::from(spec().factions[s.factions[f] as usize].id.clone())).collect());
     if p.cross != 0 {
@@ -362,6 +379,8 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
             altar: p["altar"].as_bool().unwrap_or(false),
             study: p["study"].as_str().and_then(pid),
             terror: p["terror"].as_str().and_then(pid),
+            mass: p["mass"].as_str().and_then(pid),
+            mass_violent: p["massViolent"].as_bool().unwrap_or(false),
             cross: bits(&p["cross"]),
             cross_at: p["crossAt"].as_bool().unwrap_or(false),
             hidden: bits(&p["hidden"]),
@@ -489,7 +508,7 @@ pub fn game_of(s: &GameState) -> Value {
     let board = Value::Object(s.board.iter().enumerate().map(|(l, p)| {
         let pv = place_value(s, p);
         let mut o = Map::new();
-        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "altar", "study", "terror", "cross", "crossAt", "hidden"] {
+        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "altar", "study", "terror", "mass", "massViolent", "cross", "crossAt", "hidden"] {
             if let Some(x) = pv.get(k) {
                 o.insert(k.into(), x.clone());
             }

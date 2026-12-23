@@ -1633,6 +1633,11 @@ fn earn_moves(s: &GameState, pid: Pid) -> Vec<Move> {
 }
 
 fn night_moves(s: &GameState, loc: Loc) -> Vec<Move> {
+    if s.board[loc as usize].mass.is_some() && s.board[loc as usize].terror.is_none() {
+        let mut out = vec![Move::Siphon { location: loc, faction: None }];
+        out.extend(siphon_options(s, loc).into_iter().map(|f| Move::Siphon { location: loc, faction: Some(f) }));
+        return out;
+    }
     let mut out = vec![Move::Flee { location: loc, faction: None, to: None, follow: None }];
     for (f, tos) in flee_options(s, loc) {
         for to in tos {

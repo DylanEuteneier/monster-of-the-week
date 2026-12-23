@@ -21,6 +21,8 @@ pub enum Action {
     Terror,
     Study,
     Altar,
+    /// Midnight Mass (designer, 2026-12-23; testing, `demonSignature`).
+    Mass,
     Favours,
     Stakes,
     Exit,
@@ -47,6 +49,7 @@ impl Action {
             "terror" => Action::Terror,
             "study" => Action::Study,
             "altar" => Action::Altar,
+            "mass" => Action::Mass,
             "favours" => Action::Favours,
             "stakes" => Action::Stakes,
             "exit" => Action::Exit,
@@ -65,6 +68,9 @@ pub enum Use {
     Standing,
     Tokens,
     Yours,
+    /// Midnight Mass's two masses: for the peaceful (quiet locations) or the violent (fights).
+    Peaceful,
+    Violent,
 }
 
 impl Use {
@@ -74,6 +80,8 @@ impl Use {
             "standing" => Use::Standing,
             "tokens" => Use::Tokens,
             "yours" => Use::Yours,
+            "peaceful" => Use::Peaceful,
+            "violent" => Use::Violent,
             _ => return None,
         })
     }
@@ -83,6 +91,8 @@ impl Use {
             Use::Standing => "standing",
             Use::Tokens => "tokens",
             Use::Yours => "yours",
+            Use::Peaceful => "peaceful",
+            Use::Violent => "violent",
         }
     }
 }

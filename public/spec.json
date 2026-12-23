@@ -913,6 +913,35 @@
         "flavour": "Whatever worked for them will work twice as well for us.",
         "flavourDraft": true
       }
+    },
+    {
+      "id": "midnight-mass",
+      "name": "Midnight Mass",
+      "suit": "demonic",
+      "slot": "signature",
+      "sway": 4,
+      "action": "mass",
+      "text": "The flock gathers at midnight. Hold a mass for the peaceful or for the violent, and mark up to the card’s sway of its neighbours to match, quiet locations or fights, 1 sway on each. At midnight, before the fights, at each mark still as it was you may siphon 1 monster into the death ceremony, as your trophy: from a fight, the larger side (equal: your choice), never its last; from a quiet location, its faction. Target: where the mass is held.",
+      "readings": {
+        "location": "Demon locations.",
+        "faction": "locations holding the Demons."
+      },
+      "round": 22,
+      "testing": "Designer, 2026-12-23: the replacement for Spill Blood on the Altar, dealt in its place with demonSignature = mass.",
+      "layout": {
+        "verb": "mark",
+        "noun": "location",
+        "word": "Mark",
+        "gist": "up to the card’s sway of the mass’s neighbours, 1 sway on each",
+        "target": "where the mass is held",
+        "facMark": "holding",
+        "specifics": [
+          "A mass for the peaceful marks quiet locations; for the violent, fights.",
+          "At midnight, at each mark still as it was, you may siphon 1 monster as your trophy: from a fight, its larger side, never its last."
+        ],
+        "flavour": "The flock gathers at midnight.",
+        "flavourDraft": true
+      }
     }
   ],
   "variants": [
@@ -1255,6 +1284,24 @@
           "id": "hand",
           "label": "hand",
           "description": ""
+        }
+      ]
+    },
+    {
+      "id": "demonSignature",
+      "label": "Demon signature",
+      "description": "Designer (2026-12-23): Midnight Mass, the replacement for Spill Blood on the Altar, measured against it before it is dealt.",
+      "default": "altar",
+      "choices": [
+        {
+          "id": "altar",
+          "label": "Spill Blood on the Altar",
+          "description": "The deck as dealt."
+        },
+        {
+          "id": "mass",
+          "label": "Midnight Mass",
+          "description": "Midnight Mass in Spill Blood's place."
         }
       ]
     }

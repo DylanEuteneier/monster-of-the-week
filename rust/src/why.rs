@@ -46,6 +46,7 @@ fn board_words(a: Action) -> Option<&'static str> {
         Action::Gate => "A first end that can be joined to another location",
         Action::Invite => "A location that can take a group in",
         Action::Altar | Action::Study | Action::Terror => "A location to mark",
+        Action::Mass => "Somewhere to hold the mass, with a quiet location or a fight next to it to mark",
         _ => return None,
     })
 }

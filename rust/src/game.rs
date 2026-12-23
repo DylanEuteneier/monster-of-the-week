@@ -54,12 +54,25 @@ pub fn validate(s: &GameState, pid: Pid, m: &Move) -> Verdict {
             }
             None
         }
+        Phase::Night if matches!(m, Move::Siphon { .. }) => {
+            let (Move::Siphon { location, faction }, Some(n)) = (m, s.night.as_ref()) else { return no("Midnight: decide what each mark gives.") };
+            if n.player != pid {
+                return no("Another player decides at midnight.");
+            }
+            if !n.left.contains(location) || s.board[*location as usize].mass != Some(pid) {
+                return no("Choose one of your marks.");
+            }
+            match faction {
+                Some(f) if !siphon_options(s, *location).contains(f) => no("From a fight, 1 of the larger side, never its last; from a quiet location, its faction."),
+                _ => None,
+            }
+        }
         Phase::Night => {
             let (Move::Flee { location, faction, to, follow }, Some(n)) = (m, s.night.as_ref()) else { return no("Night has fallen: decide who flees from each mark.") };
             if n.player != pid {
                 return no("Another player decides at nightfall.");
             }
-            if !n.left.contains(location) {
+            if !n.left.contains(location) || s.board[*location as usize].terror.is_none() {
                 return no("Choose one of your marks.");
             }
             let Some(f) = faction else { return None };
@@ -151,7 +164,23 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
             let n = next.night.as_mut().expect("night");
             n.left.retain(|l| l != loc);
             if n.left.is_empty() {
-                close_round(&mut next);
+                midnight(&mut next);
+            }
+        }
+        Move::Siphon { location, faction } => {
+            let loc = *location;
+            if let Some(f) = *faction {
+                take_tokens(&mut next, loc, f, 1);
+                next.players[me].trophies[f as usize] += 1;
+                let fnm = fname(&next, f);
+                log_line(&mut next, |_| format!("  Midnight Mass at {}: 1 {fnm} is siphoned into the death ceremony, {who}'s trophy.", lname(loc)));
+            }
+            next.board[loc as usize].mass = None;
+            let n = next.night.as_mut().expect("night");
+            n.left.retain(|l| l != loc);
+            match n.left.first().copied() {
+                Some(l) => n.player = next.board[l as usize].mass.unwrap_or(n.player),
+                None => close_round(&mut next),
             }
         }
         Move::Play { card, use_, target } => {
@@ -253,6 +282,26 @@ fn end_of_play(s: &mut GameState) {
         log_line(s, |_| "Every card is played. Night falls.".to_string());
         return;
     }
+    midnight(s);
+}
+
+/// Midnight Mass at midnight (designer, 2026-12-23): after Night Terrors' flights, before the fights, each mark still as
+/// it was may give its owner 1 monster. Marks with nothing to give lapse.
+fn midnight(s: &mut GameState) {
+    let marks: Vec<Loc> = (0..s.board.len() as Loc).filter(|&l| s.board[l as usize].mass.is_some()).collect();
+    let live: Vec<Loc> = marks.iter().copied().filter(|&l| !siphon_options(s, l).is_empty()).collect();
+    for &l in &marks {
+        if !live.contains(&l) {
+            s.board[l as usize].mass = None;
+        }
+    }
+    if let Some(&first) = live.first() {
+        s.phase = Phase::Night;
+        s.night = Some(Night { player: s.board[first as usize].mass.expect("a mark"), left: Locs::from_slice(&live) });
+        log_line(s, |_| "Midnight: the mass's marks.".to_string());
+        return;
+    }
+    s.night = None;
     close_round(s);
 }
 
@@ -443,6 +492,8 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
         p.altar = false;
         p.study = None;
         p.terror = None;
+        p.mass = None;
+        p.mass_violent = false;
     }
     end_round(s);
 }

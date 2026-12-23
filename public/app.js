@@ -10,7 +10,7 @@
  * are chosen on the board one step at a time: each step's candidates are
  * spotlit (hexes) or lit gold (tokens), and the server checks the result.
  */
-import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, readingConditions, pickConditions, describeTarget, listTargets } from './rules.js';
+import { spec, factionById, locationById, cardById, waitingOn, nextChoice, checkTarget, previewTarget, fleeOptions, siphonOptions, readingConditions, pickConditions, describeTarget, listTargets } from './rules.js';
 import art from './assets/sprites.json' with { type: 'json' };
 import { SEAT_COLOURS, tokenHtml, cubeHtml, hexHtml, effectHtml, markImg, EFFECTS } from './pieces.js';
 import { cardHtml as baseCardHtml, suitIcon } from './cards.js';
@@ -522,7 +522,7 @@ function usesOf(id) {
  * is still open nothing here lights: the next click is on the card.
  */
 /** A marking card's group step (Spill Blood on the Altar, Study the Bodies): the location is the target, the group only says who pays. @param {ReturnType<typeof currentChoice>} c */
-const marking = (c) => !!c && c.kind === 'group' && c.key === 'move' && !!ui.choosing && ['altar', 'study'].includes(String(cardById(ui.choosing).action));
+const marking = (c) => !!c && c.kind === 'group' && c.key === 'move' && !!ui.choosing && ['altar', 'study', 'mass'].includes(String(cardById(ui.choosing).action));
 
 function picks() {
   const view = ui.view;
@@ -533,6 +533,10 @@ function picks() {
     // Nightfall (Night Terrors): at the first mark left, pick who flees, then where.
     if (view.night?.player !== view.you) return out;
     const loc = view.night.left[0];
+    if (view.board[loc]?.mass && !view.board[loc]?.terror) {
+      out.groups = siphonOptions(/** @type {any} */ (view), loc).map((f) => ({ location: loc, faction: f }));
+      return out;
+    }
     const opts = fleeOptions(/** @type {any} */ (view), loc);
     if (!ui.flee.faction) out.groups = opts.map((o) => ({ location: loc, faction: o.faction }));
     else if (!ui.flee.to) out.spots = opts.find((o) => o.faction === ui.flee.faction)?.to ?? [];
@@ -667,7 +671,7 @@ function renderBoard() {
   const board = /** @type {{ width: number, height: number, src: string, tiles: { loc: string, x: number, y: number }[] } | undefined} */ (art.board);
   const S = 2;
   const lit = picks();
-  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['altar', 'study', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
+  const chosen = new Set([ui.target.location, ui.target.to, ...(ui.target.path ?? []), ...(ui.target.from ?? []), ...(ui.choosing && ['altar', 'study', 'mass', 'split'].includes(String(cardById(ui.choosing).action)) ? (ui.target.moves ?? []).flatMap((m) => [m.location, m.to]) : [])].filter(Boolean));
   const shown = view.board;
   const tiles = (board?.tiles ?? []).map((t) => {
     const place = shown[t.loc];
@@ -857,6 +861,7 @@ const thinkingAbout = (view) => (view.phase === 'draft' ? 'picking a card' : vie
 function moveWords(m) {
   if (m.type === 'pick') return 'picking a card';
   if (m.type === 'earn') return `taking ${Object.values(m.take).reduce((a, b) => a + b, 0)} standing from the board`;
+  if (m.type === 'siphon') return m.faction ? `siphoning 1 ${esc(fname(m.faction))} at ${esc(lname(m.location))}` : `letting the ${esc(lname(m.location))} mark be`;
   if (m.type === 'flee') return m.faction && m.to ? `sending 1 ${esc(fname(m.faction))} to ${esc(lname(m.to))}` : `letting the ${esc(lname(m.location))} mark be`;
   const c = cardById(m.card);
   if (m.use === 'sway') return `playing ${esc(c.name)} for sway`;
@@ -1020,7 +1025,7 @@ const SUIT_PLACE = /** @type {Record<string, string>} */ ({ nocturnals: 'a Noctu
 function doneLabel(action) {
   if (action === 'chase') return 'End the chase here';
   if (action === 'herd') return 'Done ringing';
-  if (action === 'altar' || action === 'study' || action === 'terror') return 'Done marking';
+  if (action === 'altar' || action === 'study' || action === 'terror' || action === 'mass') return 'Done marking';
   if (action === 'burst') return 'Done sending';
   if (action === 'well') return 'Done calling';
   return 'Done';
@@ -1108,6 +1113,13 @@ function cardSteps(card, choice) {
       if (choice.kind === 'group') return 'Pick a lone group (never a fight) where you have sway';
       if (key === 'location:from') return from.length ? `${from.length} slain: click ${L} again to burn 1 more of your sway and slay 1 more (up to ${left} more), or Done` : `Click ${L} to burn 1 of your sway there and slay 1 token (your trophy); again for each more (up to ${left})`;
       return '';
+    case 'mass': {
+      if (choice.kind === 'location') return `Pick where the mass is held: ${locMode ? `${aSuit} location` : `a location holding ${SF}`}, with a quiet location or a fight next to it`;
+      if (choice.kind === 'use') return 'Choose the mass: for the peaceful (mark quiet locations next to it) or for the violent (mark fights next to it)';
+      const marks = (t.moves ?? []).filter((m) => m.location !== 'stop').length;
+      const what = t.use === 'violent' ? 'fight' : 'quiet location';
+      return marks ? `${marks} marked: pick another ${what} next to the mass (1 sway each, paid by a faction there), or Done marking` : `Pick a ${what} next to the mass to mark: 1 of your sway goes on it, paid by a faction there; at midnight it may give you 1 monster as a trophy`;
+    }
     case 'altar': case 'study': case 'terror': {
       const marks = (t.moves ?? []).filter((m) => m.location !== 'stop').length + from.length;
       if (choice.kind === 'group' && ui.payerAt) return '';
@@ -1217,7 +1229,7 @@ function renderTargeting(cardId) {
     : card.action === 'raise' && choice.kind === 'faction' && choice.key === 'payer' ? 'Pick whose standing pays for the dead (a faction there, or the Undead)'
     : card.action === 'plough' && choice.kind === 'location' && choice.key === 'from' ? `Pick an exit for the next token · ${choice.left} left`
     : choice.kind === 'location' && choice.key === 'path' ? `Pick the next step · ${choice.left} left` : WORDS[key] ?? '');
-  const USE_LABELS = /** @type {Record<string, string>} */ ({ standing: 'Standing', sway: 'Sway on the board', tokens: 'Tokens', yours: 'Take a played card into your hand' });
+  const USE_LABELS = /** @type {Record<string, string>} */ ({ standing: 'Standing', sway: 'Sway on the board', tokens: 'Tokens', yours: 'Take a played card into your hand', peaceful: 'A mass for the peaceful', violent: 'A mass for the violent' });
   // The unsuited cards' uses say what each gives, with X.
   const useLabel = (/** @type {string} */ u) => (choice.kind === 'use' && choice.key === 'back' ? cardById(u).name : unsuitedUses(card.action, favoursX)[u] ?? USE_LABELS[u] ?? u);
   const arrows = choice.kind === 'use' ? `<span class="bar-actions">${choice.options.map((u) => `<button class="bar-btn" data-action="pick-use" data-use="${esc(u)}">${esc(useLabel(u))}</button>`).join('')}</span>` : '';
@@ -1286,6 +1298,10 @@ function renderNight() {
   const n = view.night;
   if (!n || n.player !== view.you) return step('wait', `Night falls · ${waitingText()}`);
   const loc = locationById(n.left[0]).name;
+  if (view.board[n.left[0]]?.mass && !view.board[n.left[0]]?.terror) {
+    handAction('let-be', { label: 'Let them be' });
+    return step('turn', `Midnight Mass at ${esc(loc)}: pick the group there to give 1 monster to the death ceremony, as your trophy, or Let them be`);
+  }
   if (!ui.flee.faction) { handAction('let-be', { label: 'Let them be' }); return step('turn', `Night terrors at ${esc(loc)}: pick a group there, on the island, to lose 1 token into the dark, or Let them be`); }
   if (!ui.flee.to) { handAction('back'); return step('turn', `1 ${esc(fname(ui.flee.faction))} flees from ${esc(loc)}: pick where, on the island`); }
   handAction('flee-follow', { primary: true, label: 'Your sway follows' });
@@ -2042,6 +2058,10 @@ function onClick(event) {
   }
   if (view?.phase === 'night' && view.night) {
     const mark = view.night.left[0];
+    if (view.board[mark]?.mass && !view.board[mark]?.terror) {
+      if (action === 'pick-group') return sendMove({ type: 'siphon', location: mark, faction: target.dataset.faction });
+      if (action === 'let-be') return sendMove({ type: 'siphon', location: mark });
+    }
     if (action === 'pick-group') { ui.flee = { faction: target.dataset.faction }; return render(); }
     if (action === 'pick-location') { ui.flee = { ...ui.flee, to: loc }; return render(); }
     if (action === 'back') { ui.flee = {}; return render(); }

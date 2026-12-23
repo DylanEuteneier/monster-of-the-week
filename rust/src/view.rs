@@ -3,7 +3,7 @@
 use crate::cards::{act, card, scratch};
 use crate::game::waiting_on;
 use crate::json::{state_to_value, target_to_value};
-use crate::setup::{deck, sway_gain};
+use crate::setup::{deck_for, sway_gain};
 use crate::spec::{spec, Action, Use};
 use crate::types::*;
 use serde_json::{json, Map, Value};
@@ -93,6 +93,10 @@ pub fn describe_target(factions: &[u8; 5], ci: CardIx, t: Option<&Target>) -> St
         } else {
             format!("takes {} to play as their own", match t.back { Some(Id::Card(c)) => sp.cards[c as usize].name.clone(), _ => "?".into() })
         },
+        Action::Mass => {
+            let at: Vec<Id> = t.moves.as_deref().unwrap_or(&[]).iter().map(|m| m.location).filter(|&x| x != Id::Stop).collect();
+            format!("a mass for the {} at {}, marking {}{how}", if t.use_ == Some(Use::Violent) { "violent" } else { "peaceful" }, l(t.location), names(&at))
+        }
         Action::Terror | Action::Study | Action::Altar => {
             let mut at: Vec<Id> = t.moves.as_deref().unwrap_or(&[]).iter().map(|m| m.location).collect();
             at.extend(t.from.as_deref().unwrap_or(&[]).iter().copied());
@@ -126,7 +130,7 @@ pub fn player_view(s: &GameState, pid: Pid) -> Value {
         }
         (id.clone(), seat)
     }).collect());
-    let printed = Value::Object(deck().into_iter().map(|c| (spec().cards[c as usize].id.clone(), Value::from(sway_gain(s, pid, c)))).collect());
+    let printed = Value::Object(deck_for(&s.options).into_iter().map(|c| (spec().cards[c as usize].id.clone(), Value::from(sway_gain(s, pid, c)))).collect());
     let mut o = Map::new();
     o.insert("you".into(), Value::from(s.seating[pid as usize].as_str()));
     o.insert("options".into(), v["options"].clone());
@@ -138,7 +142,7 @@ pub fn player_view(s: &GameState, pid: Pid) -> Value {
     o.insert("factions".into(), v["factions"].clone());
     o.insert("board".into(), v["board"].clone());
     o.insert("supply".into(), v["supply"].clone());
-    o.insert("deck".into(), Value::Array(deck().into_iter().map(|c| Value::from(spec().cards[c as usize].id.as_str())).collect()));
+    o.insert("deck".into(), Value::Array(deck_for(&s.options).into_iter().map(|c| Value::from(spec().cards[c as usize].id.as_str())).collect()));
     o.insert("roundPlays".into(), v["roundPlays"].clone());
     o.insert("printed".into(), printed);
     o.insert("night".into(), v["night"].clone());

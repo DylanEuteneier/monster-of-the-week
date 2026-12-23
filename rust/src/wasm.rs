@@ -7,7 +7,7 @@
 
 use crate::board::*;
 use crate::bots::{self, BotMemory, Goal, Seats};
-use crate::cards::{check_target, flee_options};
+use crate::cards::{check_target, flee_options, siphon_options};
 use crate::choice::{list_targets, next_choice, sample_target};
 use crate::game::*;
 use crate::json::*;
@@ -132,6 +132,11 @@ pub fn call(name: &str, a: &[Value]) -> Out {
             let s = state(arg(0))?;
             let l = loc_of(arg(1))?;
             Ok(json!(flee_options(&s, l).iter().map(|(f, to)| json!({ "faction": fac_id(&s, *f), "to": to.iter().map(|&l| loc_id(l)).collect::<Vec<_>>() })).collect::<Vec<_>>()))
+        }
+        "siphonOptions" => {
+            let s = state(arg(0))?;
+            let l = loc_of(arg(1))?;
+            Ok(json!(siphon_options(&s, l).iter().map(|&f| fac_id(&s, f)).collect::<Vec<_>>()))
         }
         "resolveFight" => {
             let mut s = state(arg(0))?;

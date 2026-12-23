@@ -178,6 +178,8 @@ pub struct Options {
     pub nightfall: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
+    /// The Demons' signature dealt (variant demonSignature; designer, 2026-12-23): Midnight Mass in place of Spill Blood on the Altar.
+    pub midnight_mass: bool,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -231,6 +233,7 @@ impl Options {
             sway_required: true,
             nightfall,
             card_sway: num("cardSway"),
+            midnight_mass: get("demonSignature") == "mass",
             unpaid: std::cell::OnceCell::new(),
             raw,
         }
@@ -260,6 +263,9 @@ pub struct Place {
     pub altar: bool,
     pub study: Option<Pid>,
     pub terror: Option<Pid>,
+    /// Midnight Mass: whose mark this is, and whether the mass is for the violent (a fight) or the peaceful (quiet).
+    pub mass: Option<Pid>,
+    pub mass_violent: bool,
     /// Light of the Cross (designer, 2026-11-08): the factions (bits by slot)
     /// no card may move in here until nightfall, this being in a cross's reach.
     pub cross: u8,
@@ -574,4 +580,6 @@ pub enum Move {
     Flee { location: Loc, faction: Option<Fac>, to: Option<Loc>, follow: Option<bool> },
     /// Standing taken at nightfall (D55), by faction slot.
     Earn { take: [i32; 5] },
+    /// Midnight Mass at midnight: 1 monster of `faction` siphoned from a mark into your trophies; None lets it be.
+    Siphon { location: Loc, faction: Option<Fac> },
 }

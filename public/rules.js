@@ -47,6 +47,8 @@ export { spec };
  * @property {string} [gateLoss]   The Gate: the end the winner's losses come from first (the Gate's player's choice)
  * @property {boolean} [altar]     Spill Blood on the Altar (⎈ signature, designer 2026-10-18): at this round's fight here, the winner loses as many as the loser
  * @property {string} [terror]     Night Terrors (◐ signature, designer 2026-10-20): this player's mark; at nightfall 1 token here may flee
+ * @property {string} [mass]       Midnight Mass (⎈ signature, designer 2026-12-23; testing): this player's mark; at midnight 1 monster here may become their trophy
+ * @property {boolean} [massViolent] the mass is for the violent (the mark is a fight), not the peaceful (a quiet location)
  * @property {string[]} [cross]    Light of the Cross: factions no card moves in here until nightfall
  * @property {boolean} [crossAt]   the planted cross stands here
  * @property {string[]} [hidden]   factions hiding here from the cross: no card moves them until nightfall
@@ -121,7 +123,8 @@ export { spec };
  * @typedef {{ type: 'pick', keep: string[] }
  *   | { type: 'play', card: string, use: 'action' | 'sway', target?: Target | null }
  *   | { type: 'flee', location: string, faction?: string, to?: string, follow?: boolean }
- *   | { type: 'earn', take: Record<string, number> }} Move
+ *   | { type: 'earn', take: Record<string, number> }
+ *   | { type: 'siphon', location: string, faction?: string }} Move
  */
 /** @typedef {{ playerId: string, move: Move }} Submission */
 /** @typedef {{ ok: true } | { ok: false, reason: string }} Verdict */
@@ -139,7 +142,7 @@ export { spec };
  * @property {{ player: string, left: string[] } | null} [night]
  * @property {{ player: string, owed: Record<string, Record<string, number>>, fought: boolean[] }} [earn]
  * @property {string[]} factions
- * @property {Record<string, { tokens: Record<string, number>, sway: Record<string, number>, scorched: boolean, gate?: string, gateLoss?: string, altar?: boolean, study?: string, terror?: string, cross?: string[], crossAt?: boolean, hidden?: string[] }>} board
+ * @property {Record<string, { tokens: Record<string, number>, sway: Record<string, number>, scorched: boolean, gate?: string, gateLoss?: string, altar?: boolean, study?: string, terror?: string, mass?: string, massViolent?: boolean, cross?: string[], crossAt?: boolean, hidden?: string[] }>} board
  * @property {Record<string, number>} supply
  * @property {string[]} deck  the game's cards
  * @property {Record<string, number>} printed  each card's sway for this seat now (swayFor)
@@ -354,6 +357,8 @@ export const listTargets = (state, pid, cardId, cap, even = false) => call('list
 export const sampleTarget = (state, pid, cardId, rng) => drawing(rng, () => call('sampleTarget', lean(state), pid, cardId));
 /** Night Terrors: where each faction at a mark may flee. @param {GameState | PlayerView} state @param {string} loc @returns {{ faction: string, to: string[] }[]} */
 export const fleeOptions = (state, loc) => call('fleeOptions', lean(state), loc);
+/** Midnight Mass: the factions a mark may give a monster from at midnight (none if it has changed). @param {GameState | PlayerView} state @param {string} loc @returns {string[]} */
+export const siphonOptions = (state, loc) => call('siphonOptions', lean(state), loc);
 /** One location's fight, on a copy. @param {GameState} state @param {string} loc @returns {GameState} */
 export const resolveFight = (state, loc) => call('resolveFight', state, loc);
 /** Several locations' fights in turn, on a copy. @param {GameState} state @param {string[]} locs @returns {GameState} */

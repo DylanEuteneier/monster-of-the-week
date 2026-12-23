@@ -151,6 +151,7 @@ function reasons(a, b, pid, goal) {
 function ruleFor(s, move) {
   if (move.type === 'earn') return 'Standing from the board: each of your sway on a location holding a faction earns 1 standing with it, paid from your own cubes; take as much as you want and keep the rest for next round.';
   if (move.type === 'flee') return 'Night Terrors: at nightfall, 1 monster may flee from each marked location to a neighbour.';
+  if (move.type === 'siphon') return 'Midnight Mass: at midnight, each mark still as it was may give 1 monster as a trophy: from a fight its larger side, never its last; from a quiet location its faction.';
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
   const f = s.factions.find((x) => factionById(x).archetype === c.suit);
@@ -163,6 +164,7 @@ function ruleFor(s, move) {
 
 /** A move as a short title. @param {GameState} s @param {string} pid @param {Move} move */
 function titleOf(s, pid, move) {
+  if (move.type === 'siphon') return move.faction ? `Midnight Mass: 1 ${F(move.faction)} siphoned at ${locationById(move.location).name}` : `Midnight Mass: nothing taken at ${locationById(move.location).name}`;
   if (move.type === 'flee') return move.to ? `Night Terrors: 1 ${F(move.faction ?? '')} flees ${locationById(move.location).name} to ${locationById(move.to).name}` : `Night Terrors: nobody flees ${locationById(move.location).name}`;
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
@@ -177,6 +179,7 @@ function titleOf(s, pid, move) {
 /** A move in a few words, for the concise hint. @param {Move} move */
 function shortOf(move) {
   if (move.type === 'flee') return move.to ? 'Flee' : 'Stay';
+  if (move.type === 'siphon') return move.faction ? 'Siphon' : 'Let be';
   if (move.type !== 'play') return '';
   const c = cardById(move.card);
   if (move.use === 'sway') return `Spend ${c.name} for sway`;

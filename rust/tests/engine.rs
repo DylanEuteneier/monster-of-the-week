@@ -179,7 +179,7 @@ fn the_deck_is_the_core_21_five_suits_and_six_unsuited_none_marked() {
     assert_eq!(deck().len(), 21);
     assert_eq!(deck().iter().filter(|&&c| sp.cards[c as usize].suit.is_none()).count(), 6);
     for a in 0..sp.archetypes.len() {
-        let mut suit: Vec<(String, i32)> = sp.cards.iter().filter(|c| c.suit == Some(a)).map(|c| (format!("{:?}", c.slot), c.sway)).collect();
+        let mut suit: Vec<(String, i32)> = deck().iter().map(|&c| &sp.cards[c as usize]).filter(|c| c.suit == Some(a)).map(|c| (format!("{:?}", c.slot), c.sway)).collect();
         suit.sort();
         assert_eq!(suit, vec![("Shift".to_string(), 3), ("Signature".to_string(), 4), ("Strike".to_string(), 2)]);
     }
@@ -1218,6 +1218,50 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     assert!(calm.phase != Phase::Night || calm.earn.is_some(), "no flee left pending");
 }
 
+/// Midnight Mass (designer, 2026-12-23; testing): marks next to the mass, then at midnight 1 monster from each mark
+/// still as it was: a fight's larger side (equal: the player's choice), never its last.
+#[test]
+fn midnight_mass_siphons_1_from_each_marked_fight_the_larger_side_never_its_last() {
+    let d = draft_all(&game(1));
+    let who = d.seating[d.turn].clone();
+    let s0 = clear(&d);
+    let fs = factions(&s0);
+    let (f, g) = (fs[0].clone(), fs[1].clone());
+    let centre = locs().into_iter().map(|l| l.0).find(|l| locs().iter().any(|x| &x.0 == l && x.1 == "demonic") && adjacent(l).len() >= 3).unwrap();
+    let n = adjacent(&centre);
+    let (a, b, c) = (n[0].clone(), n[1].clone(), n[2].clone());
+    let s = edit(&s0, |x| {
+        x["opened"] = json!(true);
+        x["board"][&a]["tokens"] = obj(&[(&f, 3), (&g, 2)]);
+        x["board"][&b]["tokens"] = obj(&[(&f, 1), (&g, 1)]);
+        x["board"][&c]["tokens"] = obj(&[(&f, 2), (&g, 2)]);
+        // A signature's sway is the cards in hand: three, so three marks.
+        last_card(x, &who, "midnight-mass");
+        set_hand(x, &who, &["midnight-mass", "gate", "invite-in"]);
+    });
+    let mark = |l: &str, by: &str| json!({ "location": l, "faction": by, "to": "" });
+    let t = json!({ "mode": "location", "location": centre, "use": "violent", "moves": [mark(&a, &f), mark(&b, &g), mark(&c, &f)] });
+    assert_eq!(check(&s, &who, "midnight-mass", t.clone()), None);
+    let quiet = json!({ "mode": "location", "location": centre, "use": "peaceful", "moves": [mark(&a, &f)] });
+    assert!(check(&s, &who, "midnight-mass", quiet).is_some(), "a mass for the peaceful marks only quiet locations");
+    let p1 = apply(&s, &who, json!({ "type": "play", "card": "midnight-mass", "use": "action", "target": t }));
+    assert_eq!(v(&p1)["board"][&a]["mass"], who.as_str());
+    let p2 = apply(&p1, &who, json!({ "type": "play", "card": "gate", "use": "sway" }));
+    let g0 = apply(&p2, &who, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
+    assert_eq!(g0.phase, Phase::Night);
+    assert_eq!(waiting_on(&g0), vec![pid(&g0, &who)]);
+    assert!(!valid(&g0, &who, json!({ "type": "siphon", "location": b, "faction": f })), "1 against 1: never a fight's last");
+    assert!(!valid(&g0, &who, json!({ "type": "siphon", "location": a, "faction": g })), "the larger side gives");
+    assert!(valid(&g0, &who, json!({ "type": "siphon", "location": c, "faction": f })) && valid(&g0, &who, json!({ "type": "siphon", "location": c, "faction": g })), "equal sides: the player's choice");
+    let before = v(&g0)["players"][&who]["trophies"][&f].as_i64().unwrap_or(0);
+    let g1 = apply(&g0, &who, json!({ "type": "siphon", "location": a, "faction": f }));
+    assert_eq!(g1.phase, Phase::Night, "the other mark is still to come");
+    assert_eq!(v(&g1)["board"][&a]["tokens"][&f], 2);
+    assert_eq!(v(&g1)["players"][&who]["trophies"][&f].as_i64().unwrap_or(0), before + 1);
+    let done = apply(&g1, &who, json!({ "type": "siphon", "location": c }));
+    assert!(done.phase != Phase::Night || done.earn.is_some(), "no mark left pending");
+}
+
 /// Study the Bodies paying first or second claim.
 #[test]
 fn study_the_bodies_either_claim_also_takes_1_from_the_other_pile() {
@@ -1571,7 +1615,7 @@ fn rounds_as_votes_each_close_is_a_vote() {
 fn d12_every_suit_prints_the_same_total_sway() {
     // D12: printed sway is split card by card, but every suit's cards print the same total.
     let sp = spec();
-    let totals: Vec<i32> = (0..sp.archetypes.len()).map(|a| sp.cards.iter().filter(|c| c.suit == Some(a)).map(|c| c.sway).sum()).collect();
+    let totals: Vec<i32> = (0..sp.archetypes.len()).map(|a| deck().iter().map(|&c| &sp.cards[c as usize]).filter(|c| c.suit == Some(a)).map(|c| c.sway).sum()).collect();
     assert!(totals.iter().all(|t| *t == totals[0] && *t > 0), "suit totals {totals:?}");
 }
 

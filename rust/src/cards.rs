@@ -136,6 +136,42 @@ pub fn altar_chosen(c: &Card, t: &Target) -> Vec<(Id, Id)> {
     out
 }
 
+/// Midnight Mass (designer, 2026-12-23): is this location still what a mass marks, a fight (the violent) or quiet
+/// (the peaceful)?
+pub fn mass_kind(s: &GameState, l: Loc, violent: bool) -> bool {
+    !s.board[l as usize].scorched && if violent { count_at(s, l) >= 2 } else { count_at(s, l) == 1 }
+}
+/// Where a mass may be held: a Demon location (location reading) or a location holding the Demons (faction reading).
+pub fn mass_centre(s: &GameState, c: &Card, mode: Mode, l: Loc) -> bool {
+    !s.board[l as usize].scorched && if mode == Mode::Location { is_suit_loc(c, l) } else { tokens_of(s, l, suit_faction(c).expect("suited")) > 0 }
+}
+/// The marks a mass may place: its neighbours of the mass's kind, each with a faction there to pay.
+pub fn mass_marks(s: &GameState, centre: Loc, violent: bool) -> Vec<(Loc, Fac)> {
+    reach(s, centre).into_iter().filter(|&l| l != centre && mass_kind(s, l, violent)).flat_map(|l| factions_at(s, l).into_iter().map(move |f| (l, f))).collect()
+}
+/// The marks a Midnight Mass target names, with their payers.
+pub fn mass_chosen(t: &Target) -> Vec<(Loc, Fac)> {
+    t.moves.as_deref().unwrap_or(&[]).iter().filter_map(|m| Some((m.location.loc()?, m.faction.fac()?))).collect()
+}
+/// At midnight: the factions a mark may give a monster from. Nothing if the mark has changed. From a fight, the
+/// larger side (equal sides: the player's choice), never its last (D22: a siphon never breaks a fight up); from a
+/// quiet location, its faction.
+pub fn siphon_options(s: &GameState, l: Loc) -> Vec<Fac> {
+    let p = &s.board[l as usize];
+    if p.mass.is_none() || !mass_kind(s, l, p.mass_violent) {
+        return vec![];
+    }
+    let here = factions_at(s, l);
+    if !p.mass_violent {
+        return here.to_vec();
+    }
+    let big = here.iter().map(|&f| p.tokens.get(f)).max().unwrap_or(0);
+    if big < 2 {
+        return vec![];
+    }
+    here.into_iter().filter(|&f| p.tokens.get(f) == big).collect()
+}
+
 /// Night Terrors at nightfall: the factions at a mark with a token free to leave, and where each may flee.
 pub fn flee_options(s: &GameState, loc: Loc) -> Vec<(Fac, Vec<Loc>)> {
     factions_at(s, loc).into_iter().filter(|&f| free_of(s, loc, f) > 0).map(|f| (f, burst_spots(s, loc, f))).filter(|o| !o.1.is_empty()).collect()
@@ -1063,6 +1099,36 @@ pub fn check_shape(s: &GameState, pid: Pid, ci: CardIx, t: Option<&Target>) -> O
             (Some(Use::Yours), Some(Id::Card(b))) if own_plays(s, pid).contains(&b) => None,
             _ => e("Pick a card played earlier this round."),
         },
+        Action::Mass => {
+            if !reading(t) {
+                return e("Choose a location target or a faction target.");
+            }
+            let Some(centre) = as_loc(t.location) else { return e("Choose where the mass is held.") };
+            if !mass_centre(s, c, t.mode.unwrap(), centre) {
+                return e(if loc_mode { "Hold the mass at a Demon location." } else { "Hold the mass where the Demons are." });
+            }
+            let violent = match t.use_ {
+                Some(Use::Violent) => true,
+                Some(Use::Peaceful) => false,
+                _ => return e("Choose a mass for the peaceful or for the violent."),
+            };
+            let marks = mass_chosen(t);
+            if marks.is_empty() {
+                return e("Mark at least one neighbour.");
+            }
+            if distinct(&marks.iter().map(|m| Id::Loc(m.0)).collect::<Vec<_>>()).len() != marks.len() {
+                return e("Each location takes one mark.");
+            }
+            let ok = mass_marks(s, centre, violent);
+            if marks.iter().any(|m| !ok.contains(m)) {
+                return e(if violent { "Mark fights next to the mass, each paid by a faction there." } else { "Mark quiet locations next to the mass, each paid by its faction." });
+            }
+            if marks.len() as i32 > sway_for(s, pid, ci) {
+                return e("Mark no more locations than the card's sway: 1 sway on each.");
+            }
+            let owed = tally(&marks.iter().map(|m| Id::Fac(m.1)).collect::<Vec<_>>());
+            if req && owed.iter().any(|&(f, n)| standing(s, pid, f.fac().unwrap()) < n) { e("You need the standing for every mark: 1 sway on each (all or nothing).") } else { None }
+        }
         Action::Altar | Action::Study | Action::Terror => {
             if !reading(t) {
                 return e("Choose a location target or a faction target.");
@@ -1424,6 +1490,20 @@ fn act_card(s: &mut GameState, pid: Pid, ci: CardIx, t: &Target) {
                     log_line(s, |_| format!("{who} gains {gain} sway with {fnm}."));
                 }
             }
+        }
+        Action::Mass => {
+            let violent = t.use_ == Some(Use::Violent);
+            let marks = mass_chosen(t);
+            for &(l, f) in &marks {
+                s.board[l as usize].mass = Some(pid);
+                s.board[l as usize].mass_violent = violent;
+                place_one(s, pid, f, l);
+            }
+            let centre = as_loc(t.location).map(lname).unwrap_or_default();
+            log_line(s, |_| {
+                let names = marks.iter().map(|m| lname(m.0)).collect::<Vec<_>>().join(", ");
+                format!("{who}: {}: a mass for the {} at {centre}, marking {names}.", c.name, if violent { "violent" } else { "peaceful" })
+            });
         }
         Action::Altar | Action::Terror | Action::Study => {
             let marks = altar_chosen(c, t);
