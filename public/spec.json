@@ -1010,6 +1010,21 @@
           "id": "35",
           "label": "35",
           "description": ""
+        },
+        {
+          "id": "40",
+          "label": "40",
+          "description": "Testing, for boil-overs (designer, 2026-12-23: with every location growing, 20 is miscalibrated)."
+        },
+        {
+          "id": "45",
+          "label": "45",
+          "description": "Testing, for boil-overs (designer, 2026-12-23: with every location growing, 20 is miscalibrated)."
+        },
+        {
+          "id": "50",
+          "label": "50",
+          "description": "Testing, for boil-overs (designer, 2026-12-23: with every location growing, 20 is miscalibrated)."
         }
       ]
     },
