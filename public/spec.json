@@ -1301,6 +1301,24 @@
           "description": "Boils over at 7 monsters."
         }
       ]
+    },
+    {
+      "id": "growth",
+      "label": "Nightfall growth",
+      "description": "Testing (designer, 2026-12-23: too many monsters on the map are hard to read and fiddly to move): what a location that grows gains at nightfall.",
+      "default": "sway",
+      "choices": [
+        {
+          "id": "sway",
+          "label": "1 per sway",
+          "description": "1 of its own faction's monsters for each sway there (D38)."
+        },
+        {
+          "id": "one",
+          "label": "1 per location",
+          "description": "1 of its own faction's monsters if there is any sway there, however much."
+        }
+      ]
     }
   ],
   "map": {

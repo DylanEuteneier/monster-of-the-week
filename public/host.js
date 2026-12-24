@@ -20,7 +20,7 @@ const GROUPS = [
   ['The island and its monsters', ['factionTokens']],
   ['Sway and standing', ['startSway', 'startOthers', 'startBoard', 'playerCubes', 'cardSway', 'unsuitedSway']],
   ['Rounds and winning', ['rounds', 'threshold']],
-  ['Being tested', ['boilOver']],
+  ['Being tested', ['boilOver', 'growth']],
 ];
 /** A bot's profile in words: its lean, toward backing a faction (+) or the island (−). @param {string} profile */
 function profileLabel(profile) {

@@ -1245,6 +1245,16 @@ fn boil_over_waits_after_nightfall_for_an_action_that_adds_monsters() {
     assert_eq!(hot["board"][&home]["tokens"], obj(&[(&m, 4)]), "6 against 3: 3 fall, and 2 of the winners");
 }
 
+/// Growth of 1 a location (variant growth, testing; designer, 2026-12-23): any sway brings 1 monster, however much.
+#[test]
+fn growth_of_one_brings_1_monster_however_much_sway() {
+    for (choice, brought) in [("one", 1), ("sway", 4)] {
+        let s = edit(&clear(&game_opts(1, &[("growth", choice)])), |x| x["board"][&first_loc("undead")]["sway"] = obj(&[("ann", 3), ("bob", 1)]));
+        let due = motw::game::nightfall_due(&s, &[false; 15]);
+        assert_eq!(due, vec![(spec().loc_ix(&first_loc("undead")).unwrap(), brought)]);
+    }
+}
+
 /// Midnight Mass: marks next to the mass, then at midnight 1 monster from each mark
 /// still as it was: a fight's larger side (equal: the player's choice), never its last.
 #[test]

@@ -926,7 +926,8 @@ pub fn nightfall_due(s: &GameState, fought: &[bool]) -> Vec<(Loc, i32)> {
             continue;
         }
         let f = alignment_of(l) as Fac;
-        let n = s.board[l as usize].sway.iter().map(|e| e.1).sum::<i32>().min(supply[f as usize]);
+        let sway = s.board[l as usize].sway.iter().map(|e| e.1).sum::<i32>();
+        let n = if s.options.grow_one { sway.min(1) } else { sway }.min(supply[f as usize]);
         if n <= 0 || !can_enter(s, l, f) {
             continue;
         }

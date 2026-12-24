@@ -26,6 +26,7 @@ Everything here is the designer's own, said during the work. Each line cites whe
 - **Knife's edge.** The game balances on a knife's edge between its two endings: the island winning (players compete on trophies) and a faction winning (players compete on standing with it).
 - **Ties are a tool:** for clearing factions and the sway around them off the board, and for stopping a player carrying an allied faction past the presence check.
 - **Mostly open, with room for gambits:** just enough hidden to keep tension and let players deny each other.
+- **Few enough pieces to read and handle.** Too many monsters on the map are hard to parse and fiddly to move around: 50 is a lot, though it may be workable; 100 is definitely too many (2026-12-23).
 - **On the board, not in memory.** Wherever possible a rule is driven by a piece in the play space; persistent rules with no piece are hard to track.
 - **Dynamic and active.** The board stays lively: things happen on it, and players have real options with their cards in every round (1.7, 2026-10-29).
 

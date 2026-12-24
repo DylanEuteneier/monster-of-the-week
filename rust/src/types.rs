@@ -181,6 +181,8 @@ pub struct Options {
     /// Boil-overs (variant boilOver; designer, 2026-12-23, testing): the monsters in all at which a contested location
     /// fights, at once. 0: off, fights come at the round's end.
     pub boil_over: i32,
+    /// Nightfall growth (variant growth; designer, 2026-12-23, testing): 1 monster at a location with any sway, not 1 a sway.
+    pub grow_one: bool,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -235,6 +237,7 @@ impl Options {
             nightfall,
             card_sway: num("cardSway"),
             boil_over: num("boilOver"),
+            grow_one: get("growth") == "one",
             unpaid: std::cell::OnceCell::new(),
             raw,
         }
