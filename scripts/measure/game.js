@@ -178,6 +178,11 @@ const tiesOf = (gs) => gs.flatMap((g) => (g.fightLog ?? []).filter((f) => { cons
   return { ...f, matched, lost, missed, checked: !!g.tieTurns };
 }));
 
+// Rising stakes: a round's fights, the trophies one paid out, and the monsters its (larger) loser had.
+const fightsIn = (gs, r) => gs.flatMap((g) => g.fightLog.filter((f) => f.r === r));
+const paid = (f) => sum(f.took.flat());
+const fell = (f) => Math.max(0, ...f.piles.map(([n], i) => (f.colours[i] === f.winner ? 0 : n)));
+
 const MEASURES = [
   ['Push and pull', 'Invaders\' endings', 'principles: knife\'s edge; the island wins more than half', (gs) => share(gs, (g) => g.side === 'invaders'), pct, 'invaderShare'],
   ['Push and pull', 'Final count within 3 of the bar', '1.4 knife\'s edge', (gs) => share(gs, (g) => Math.abs(total(g.rounds.at(-1).afterFights) - defaultBar) <= 3), pct],
@@ -267,6 +272,13 @@ const MEASURES = [
 
   ['Not economy-focused', 'Plays spent for sway', '1.3 anti-goal', (gs) => share(gs.flatMap((g) => g.plays), (p) => p.use === 'sway'), pct],
   ['Not economy-focused', 'Unspent supply per seat at the end (median)', '1.3 (sway hoarded, not used)', (gs) => median(gs.flatMap((g) => g.rounds.at(-1).seats.map((s) => s.supply))), num(1)],
+  ['Stakes rise', 'Fights a round, R1–R5', 'designer 2026-12-23: stakes rise', (gs) => list([1, 2, 3, 4, 5].map((r) => mean(gs.map((g) => g.fightLog.filter((f) => f.r === r).length)))), String],
+  ['Stakes rise', 'Trophies a fight pays, R1–R5', 'designer 2026-12-23: stakes rise', (gs) => list([1, 2, 3, 4, 5].map((r) => mean(fightsIn(gs, r).map(paid)))), String],
+  ['Stakes rise', 'Fights paying 5+ trophies, R1–R5', 'designer 2026-12-23: stakes rise', (gs) => list([1, 2, 3, 4, 5].map((r) => share(fightsIn(gs, r), (f) => paid(f) >= 5) * 100)), String],
+  ['Stakes rise', 'Fights whose loser is a lone monster, R1–R5', 'designer 2026-12-23: a big group beating a small one is anticlimactic', (gs) => list([1, 2, 3, 4, 5].map((r) => share(fightsIn(gs, r).filter((f) => f.winner >= 0), (f) => fell(f) <= 1) * 100)), String],
+  ['Stakes rise', 'Fights whose loser had 3+ (all rounds)', 'designer 2026-12-23: big clashes', (gs) => share(gs.flatMap((g) => g.fightLog), (f) => f.winner >= 0 && fell(f) >= 3), pct],
+  ['Stakes rise', 'Fights ending in a true tie (scorched, all rounds)', 'designer 2026-12-23: big clashes', (gs) => share(gs.flatMap((g) => g.fightLog), (f) => f.winner < 0), pct],
+
   ['Standing from the board', 'Standing owed per seat at each nightfall (mean), R1–R4', 'designer 2026-12-21: standing keeps growing, earned (D55)', (gs) => (gs.some((g) => g.earnLog?.length) ? list([1, 2, 3, 4].map((r) => mean(gs.map((g) => sum((g.earnLog ?? []).filter((e) => e.r === r).map((e) => sum(e.owed))) / g.rounds[0].seats.length)))) : '–'), String],
   ['Standing from the board', 'Owed standing taken / declined with cubes in hand / cut by the supply (shares)', 'designer 2026-12-21: a real limit, not paralysing (D55)', (gs) => { const es = gs.flatMap((g) => g.earnLog ?? []); const owed = sum(es.map((e) => sum(e.owed))); if (!owed) return '–'; const took = sum(es.map((e) => sum(e.took))); const declined = sum(es.map((e) => Math.max(0, Math.min(sum(e.owed), e.supply) - sum(e.took)))); return `${pct(took / owed)} / ${pct(declined / owed)} / ${pct((owed - took - declined) / owed)}`; }, String],
   ['Standing from the board', 'Seats owed standing with no cubes left to take it (share of nightfalls)', 'designer 2026-12-21: a real limit, not paralysing', (gs) => { const es = gs.flatMap((g) => g.earnLog ?? []); return es.length ? share(es, (e) => e.supply <= 0) : NaN; }, pct],

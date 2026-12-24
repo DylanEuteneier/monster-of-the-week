@@ -1198,7 +1198,6 @@ fn boil_over_fights_at_once_at_the_number_and_a_standoff_stays() {
             assert_eq!(g["board"][&to]["tokens"], obj(&[(&f, 3)]), "6 monsters: 2 fall, and 1 of the winners");
             assert_eq!((won(&who), won(&other)), (3, 0), "the tipping move's sway takes both piles");
             assert_eq!(g["phase"], "play", "mid-round");
-            assert_eq!(g["board"][&to]["fought"], true);
         } else {
             assert_eq!(g["board"][&to]["tokens"], obj(&[(&f, 3), (&m, 2)]), "5 monsters: a standoff");
             assert_eq!(won(&who), 0);
@@ -1210,6 +1209,43 @@ fn boil_over_fights_at_once_at_the_number_and_a_standoff_stays() {
             assert_eq!(end["board"][&to]["sway"][&who], 1);
         }
     }
+}
+
+/// Boil-overs: nightfall grows every location, and its growth never sets a fight off: the location waits for the next
+/// action that adds monsters to it (designer, 2026-12-23).
+#[test]
+fn boil_over_waits_after_nightfall_for_an_action_that_adds_monsters() {
+    let d = draft_all(&game_opts(1, &[("boilOver", "6")]));
+    let who = d.seating[d.turn].clone();
+    let s0 = clear(&d);
+    let m = of_arch(&s0, "undead");
+    let home = first_loc("undead");
+    let f = factions(&s0).into_iter().find(|x| *x != m).unwrap();
+    // 5 there, contested, and 3 of a seat's sway: nightfall brings 3 undead.
+    let s = edit(&s0, |x| {
+        last_card(x, &who, "invite-in");
+        x["board"][&home]["tokens"] = obj(&[(&m, 2), (&f, 3)]);
+        x["board"][&home]["sway"] = obj(&[(&who, 3)]);
+        x["options"]["nightfall"] = json!("on");
+    });
+    let mut g = apply(&s, &who, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
+    while g.earn.is_some() {
+        let p = g.earn.as_ref().unwrap().player;
+        g = apply_move(&g, p, &Move::Earn { take: [0; 5] }).unwrap();
+    }
+    assert_eq!(v(&g)["round"], 2);
+    assert_eq!(v(&g)["board"][&home]["tokens"], obj(&[(&m, 5), (&f, 3)]), "8 there after nightfall, and no fight");
+    // An action elsewhere leaves it; one that adds a monster sets it off.
+    let r2 = draft_all(&g);
+    let me = r2.seating[r2.turn].clone();
+    let ready = edit(&r2, |x| {
+        x["players"][&me]["standing"][&m] = json!(5);
+        set_hand(x, &me, &["wake-the-dead", "gate"]);
+    });
+    let spent = v(&apply(&ready, &me, json!({ "type": "play", "card": "gate", "use": "sway", "target": { "faction": f } })));
+    assert_eq!(spent["board"][&home]["tokens"], obj(&[(&m, 5), (&f, 3)]));
+    let hot = v(&apply(&ready, &me, json!({ "type": "play", "card": "wake-the-dead", "use": "action", "target": { "mode": "faction", "location": home, "from": [home] } })));
+    assert_eq!(hot["board"][&home]["tokens"], obj(&[(&m, 4)]), "6 against 3: 3 fall, and 2 of the winners");
 }
 
 /// Midnight Mass: marks next to the mass, then at midnight 1 monster from each mark

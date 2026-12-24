@@ -161,7 +161,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 log_line(&mut next, |_| format!("  Night terrors at {}: 1 {fnm} flees to {}{}.", lname(loc), lname(to), if follow { format!(", {who}'s sway following") } else { String::new() }));
             }
             next.board[loc as usize].terror = None;
-            boil(&mut next);
+            boil(&mut next, s);
             let n = next.night.as_mut().expect("night");
             n.left.retain(|l| l != loc);
             if n.left.is_empty() {
@@ -206,7 +206,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                     match target {
                         Some(Some(t)) => {
                             act(&mut next, pid, ci, t);
-                            boil(&mut next);
+                            boil(&mut next, s);
                             // D44: Steal Their Playbook's player goes first next round.
                             if c.action == crate::spec::Action::Playbook {
                                 next.next_first = Some(pid);
@@ -438,8 +438,9 @@ fn close_round(s: &mut GameState) {
         let sway: Vec<[i32; 5]> = s.board.iter().map(|p| std::array::from_fn(|o| p.sway.get(o as u8))).collect();
         PRE_SWAY.with(|p| *p.borrow_mut() = sway);
     }
-    // With boil-overs every fight has already come, in its own moment; what is left is standoffs, which stay.
-    let mut fought: Vec<bool> = (0..s.board.len() as Loc).map(|l| if boils { s.board[l as usize].fought } else { !s.board[l as usize].scorched && count_at(s, l) >= 2 }).collect();
+    // With boil-overs every fight has already come, in its own moment; what is left is standoffs, which stay, and every
+    // location grows.
+    let mut fought: Vec<bool> = (0..s.board.len() as Loc).map(|l| !boils && !s.board[l as usize].scorched && count_at(s, l) >= 2).collect();
     for l in 0..s.board.len() as Loc {
         if let Some(g) = gate_of(s, l).filter(|_| !boils) {
             let both = fought[l as usize] || fought[g as usize] || (count_at(s, l) + count_at(s, g) >= 2 && factions_at(s, l).iter().chain(factions_at(s, g).iter()).collect::<std::collections::BTreeSet<_>>().len() >= 2);
@@ -489,7 +490,6 @@ fn close_round(s: &mut GameState) {
 fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
     if s.options.nightfall && !last {
         nightfall_tokens(s, fought);
-        boil(s);
         if let Some([r, before, after_fights, _]) = s.last_close {
             let brought = total_presence(s) - after_fights;
             s.last_close = Some([r, before, after_fights, brought]);
@@ -502,7 +502,6 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
         p.terror = None;
         p.mass = None;
         p.mass_violent = false;
-        p.fought = false;
     }
     end_round(s);
 }
@@ -616,42 +615,35 @@ pub fn resolve_fights(s: &mut GameState, locs: &[Loc]) {
     }
 }
 
-/// The locations that will fight at round end as things stand. With boil-overs, only those at the boil (none, between
-/// moves: they have fought already).
+/// The locations that will fight at round end as things stand: none with boil-overs, whose fights come mid-round.
 pub fn fights_due(s: &GameState) -> Vec<Loc> {
-    let mut now = fights_now(s);
-    if s.options.boil_over > 0 {
-        now.retain(|&l| at_the_boil(s, l));
-    }
-    now
+    if s.options.boil_over > 0 { Vec::new() } else { fights_now(s) }
 }
 
-/// Boil-overs (variant boilOver): a contested location whose monsters, a Gate's two ends together, reach the number.
-fn at_the_boil(s: &GameState, l: Loc) -> bool {
+/// The monsters at a location, a Gate's two ends together.
+fn held_at(s: &GameState, l: Loc) -> i32 {
     let held = |x: Loc| s.board[x as usize].tokens.iter().map(|e| e.1).sum::<i32>();
-    !s.board[l as usize].scorched && count_at(s, l) >= 2 && held(l) + gate_of(s, l).map_or(0, held) >= s.options.boil_over
+    held(l) + gate_of(s, l).map_or(0, held)
 }
 
-/// Boil-overs: every location at the boil fights now, after the move's sway has landed (fights are independent, so
-/// their order doesn't matter).
-fn boil(s: &mut GameState) {
+/// Boil-overs (variant boilOver): after an action, once its sway has landed, each contested location it added monsters
+/// to that holds the number or more fights at once. Nightfall's growth never sets one off: a location it fills waits for
+/// the next action that adds to it (designer, 2026-12-23). Fights are independent, so their order doesn't matter.
+fn boil(s: &mut GameState, before: &GameState) {
     if s.options.boil_over <= 0 {
         return;
     }
-    for l in 0..s.board.len() as Loc {
-        if !at_the_boil(s, l) {
-            continue;
-        }
+    let hot: Vec<Loc> = fights_now(s).into_iter().filter(|&l| held_at(s, l) >= s.options.boil_over && held_at(s, l) > held_at(before, l)).collect();
+    for l in hot {
         let gate = gate_of(s, l);
-        let before = total_presence(s);
+        let there = total_presence(s);
+        if s.board[l as usize].scorched || count_at(s, l) < 2 {
+            continue; // fought already, through its Gate
+        }
         log_line(s, |_| format!("{} boils over:", fight_name(l, gate)));
         fight_at(s, l);
-        s.board[l as usize].fought = true;
-        if let Some(g) = gate {
-            s.board[g as usize].fought = true;
-        }
         if !s.quiet {
-            note_flow(before - total_presence(s), 0);
+            note_flow(there - total_presence(s), 0);
         }
     }
 }

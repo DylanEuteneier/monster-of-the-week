@@ -266,8 +266,6 @@ pub struct Place {
     /// Midnight Mass: whose mark this is, and whether the mass is for the violent (a fight) or the peaceful (quiet).
     pub mass: Option<Pid>,
     pub mass_violent: bool,
-    /// Boil-overs (testing): it has fought this round, so nightfall doesn't grow it.
-    pub fought: bool,
     /// Light of the Cross (designer, 2026-11-08): the factions (bits by slot)
     /// no card may move in here until nightfall, this being in a cross's reach.
     pub cross: u8,

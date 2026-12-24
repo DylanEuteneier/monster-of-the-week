@@ -1262,7 +1262,7 @@
     {
       "id": "boilOver",
       "label": "Boil-overs",
-      "description": "Designer (2026-12-23), testing: fights no longer come at the round's end. A location holding two factions fights the moment its monsters reach this many in all, and resolves at once, whoever's turn it is or at nightfall; until then it is a standoff, its monsters and sway staying from round to round. Off: every contested location fights at the round's end.",
+      "description": "Designer (2026-12-23), testing: fights no longer come at the round's end. A location holding two factions fights the moment its monsters reach this many in all, and resolves at once, set off by an action that adds monsters there; until then its monsters and sway stay from round to round. Every location grows at nightfall, and growth alone never sets a fight off. Off: every contested location fights at the round's end.",
       "default": "off",
       "choices": [
         {
