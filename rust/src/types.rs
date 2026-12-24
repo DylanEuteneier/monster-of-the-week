@@ -178,6 +178,9 @@ pub struct Options {
     pub nightfall: bool,
     /// Added to each strike's and shift's printed sway (variant cardSway; designer 2026-10-29, amount being measured).
     pub card_sway: i32,
+    /// Boil-overs (variant boilOver; designer, 2026-12-23, testing): the monsters in all at which a contested location
+    /// fights, at once. 0: off, fights come at the round's end.
+    pub boil_over: i32,
     /// The same options with sway not required (checkTarget's comparison), made once.
     pub unpaid: std::cell::OnceCell<Rc<Options>>,
 }
@@ -231,6 +234,7 @@ impl Options {
             sway_required: true,
             nightfall,
             card_sway: num("cardSway"),
+            boil_over: num("boilOver"),
             unpaid: std::cell::OnceCell::new(),
             raw,
         }
@@ -262,6 +266,8 @@ pub struct Place {
     /// Midnight Mass: whose mark this is, and whether the mass is for the violent (a fight) or the peaceful (quiet).
     pub mass: Option<Pid>,
     pub mass_violent: bool,
+    /// Boil-overs (testing): it has fought this round, so nightfall doesn't grow it.
+    pub fought: bool,
     /// Light of the Cross (designer, 2026-11-08): the factions (bits by slot)
     /// no card may move in here until nightfall, this being in a cross's reach.
     pub cross: u8,

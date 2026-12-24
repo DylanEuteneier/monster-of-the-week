@@ -161,6 +161,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                 log_line(&mut next, |_| format!("  Night terrors at {}: 1 {fnm} flees to {}{}.", lname(loc), lname(to), if follow { format!(", {who}'s sway following") } else { String::new() }));
             }
             next.board[loc as usize].terror = None;
+            boil(&mut next);
             let n = next.night.as_mut().expect("night");
             n.left.retain(|l| l != loc);
             if n.left.is_empty() {
@@ -205,6 +206,7 @@ pub fn apply_legal(s: &GameState, pid: Pid, m: &Move) -> GameState {
                     match target {
                         Some(Some(t)) => {
                             act(&mut next, pid, ci, t);
+                            boil(&mut next);
                             // D44: Steal Their Playbook's player goes first next round.
                             if c.action == crate::spec::Action::Playbook {
                                 next.next_first = Some(pid);
@@ -423,7 +425,10 @@ fn note_flow(lost: i32, grown: i32) {
 fn close_round(s: &mut GameState) {
     s.phase = Phase::Play;
     s.night = None;
-    log_line(s, |_| "Fights:".to_string());
+    let boils = s.options.boil_over > 0;
+    if !boils {
+        log_line(s, |_| "Fights:".to_string());
+    }
     let before = total_presence(s);
     let before_by = by_faction(s);
     let due = if s.quiet { 0 } else { fights_due(s).len() };
@@ -433,16 +438,19 @@ fn close_round(s: &mut GameState) {
         let sway: Vec<[i32; 5]> = s.board.iter().map(|p| std::array::from_fn(|o| p.sway.get(o as u8))).collect();
         PRE_SWAY.with(|p| *p.borrow_mut() = sway);
     }
-    let mut fought: Vec<bool> = (0..s.board.len() as Loc).map(|l| !s.board[l as usize].scorched && count_at(s, l) >= 2).collect();
+    // With boil-overs every fight has already come, in its own moment; what is left is standoffs, which stay.
+    let mut fought: Vec<bool> = (0..s.board.len() as Loc).map(|l| if boils { s.board[l as usize].fought } else { !s.board[l as usize].scorched && count_at(s, l) >= 2 }).collect();
     for l in 0..s.board.len() as Loc {
-        if let Some(g) = gate_of(s, l) {
+        if let Some(g) = gate_of(s, l).filter(|_| !boils) {
             let both = fought[l as usize] || fought[g as usize] || (count_at(s, l) + count_at(s, g) >= 2 && factions_at(s, l).iter().chain(factions_at(s, g).iter()).collect::<std::collections::BTreeSet<_>>().len() >= 2);
             fought[l as usize] = both;
             fought[g as usize] = both;
         }
     }
-    for l in 0..s.board.len() as Loc {
-        fight_at(s, l);
+    if !boils {
+        for l in 0..s.board.len() as Loc {
+            fight_at(s, l);
+        }
     }
     if !s.quiet {
         note_flow(before - total_presence(s), 0);
@@ -481,6 +489,7 @@ fn close_round(s: &mut GameState) {
 fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
     if s.options.nightfall && !last {
         nightfall_tokens(s, fought);
+        boil(s);
         if let Some([r, before, after_fights, _]) = s.last_close {
             let brought = total_presence(s) - after_fights;
             s.last_close = Some([r, before, after_fights, brought]);
@@ -493,6 +502,7 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
         p.terror = None;
         p.mass = None;
         p.mass_violent = false;
+        p.fought = false;
     }
     end_round(s);
 }
@@ -501,11 +511,13 @@ fn finish_night(s: &mut GameState, fought: &[bool], last: bool) {
 /// location holding a faction (D55).
 pub fn owed_standing(s: &GameState) -> Vec<[i32; 5]> {
     let mut owed = vec![[0; 5]; s.players.len()];
-    for b in &s.board {
+    for (l, b) in s.board.iter().enumerate() {
         if b.scorched {
             continue;
         }
-        let Some(f) = b.tokens.iter().find(|e| e.1 > 0).map(|e| e.0) else { continue };
+        // A standoff (boil-overs, testing) holds two factions: its standing is with the one that controls it, if any.
+        let f = if count_at(s, l as Loc) > 1 { controller_of(s, l as Loc) } else { b.tokens.iter().find(|e| e.1 > 0).map(|e| e.0) };
+        let Some(f) = f else { continue };
         for (p, o) in owed.iter_mut().enumerate() {
             o[f as usize] += b.sway.get(p as u8).max(0);
         }
@@ -604,9 +616,44 @@ pub fn resolve_fights(s: &mut GameState, locs: &[Loc]) {
     }
 }
 
-/// The locations that will fight at round end as things stand.
+/// The locations that will fight at round end as things stand. With boil-overs, only those at the boil (none, between
+/// moves: they have fought already).
 pub fn fights_due(s: &GameState) -> Vec<Loc> {
-    fights_now(s)
+    let mut now = fights_now(s);
+    if s.options.boil_over > 0 {
+        now.retain(|&l| at_the_boil(s, l));
+    }
+    now
+}
+
+/// Boil-overs (variant boilOver): a contested location whose monsters, a Gate's two ends together, reach the number.
+fn at_the_boil(s: &GameState, l: Loc) -> bool {
+    let held = |x: Loc| s.board[x as usize].tokens.iter().map(|e| e.1).sum::<i32>();
+    !s.board[l as usize].scorched && count_at(s, l) >= 2 && held(l) + gate_of(s, l).map_or(0, held) >= s.options.boil_over
+}
+
+/// Boil-overs: every location at the boil fights now, after the move's sway has landed (fights are independent, so
+/// their order doesn't matter).
+fn boil(s: &mut GameState) {
+    if s.options.boil_over <= 0 {
+        return;
+    }
+    for l in 0..s.board.len() as Loc {
+        if !at_the_boil(s, l) {
+            continue;
+        }
+        let gate = gate_of(s, l);
+        let before = total_presence(s);
+        log_line(s, |_| format!("{} boils over:", fight_name(l, gate)));
+        fight_at(s, l);
+        s.board[l as usize].fought = true;
+        if let Some(g) = gate {
+            s.board[g as usize].fought = true;
+        }
+        if !s.quiet {
+            note_flow(before - total_presence(s), 0);
+        }
+    }
 }
 
 /// A location's fight: a Gate's two ends fight once, as one.

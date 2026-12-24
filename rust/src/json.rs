@@ -237,6 +237,9 @@ fn place_value(s: &GameState, p: &Place) -> Value {
         o.insert("mass".into(), Value::from(s.seating[x as usize].as_str()));
         o.insert("massViolent".into(), Value::from(p.mass_violent));
     }
+    if p.fought {
+        o.insert("fought".into(), Value::from(true));
+    }
     let facs = |bits: u8| Value::Array((0..5).filter(|f| bits & (1 << f) != 0).map(|f| Value::from(spec().factions[s.factions[f] as usize].id.clone())).collect());
     if p.cross != 0 {
         o.insert("cross".into(), facs(p.cross));
@@ -377,6 +380,7 @@ pub fn state_from_value(v: &Value) -> Result<GameState, String> {
             terror: p["terror"].as_str().and_then(pid),
             mass: p["mass"].as_str().and_then(pid),
             mass_violent: p["massViolent"].as_bool().unwrap_or(false),
+            fought: p["fought"].as_bool().unwrap_or(false),
             cross: bits(&p["cross"]),
             cross_at: p["crossAt"].as_bool().unwrap_or(false),
             hidden: bits(&p["hidden"]),
@@ -504,7 +508,7 @@ pub fn game_of(s: &GameState) -> Value {
     let board = Value::Object(s.board.iter().enumerate().map(|(l, p)| {
         let pv = place_value(s, p);
         let mut o = Map::new();
-        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "study", "terror", "mass", "massViolent", "cross", "crossAt", "hidden"] {
+        for k in ["tokens", "sway", "scorched", "gate", "gateLoss", "study", "terror", "mass", "massViolent", "fought", "cross", "crossAt", "hidden"] {
             if let Some(x) = pv.get(k) {
                 o.insert(k.into(), x.clone());
             }

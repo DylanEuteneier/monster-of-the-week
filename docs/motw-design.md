@@ -851,6 +851,8 @@ Stages: **Not started** · **Seed** · **Draft** · **Trial** · **Measured** ·
     - Used alone: fights happen only when a location boils over. This keeps presence on the board for players allied with a faction.
     - Used with end-of-round fights (FT1): whatever is still contested fights at round end. This is a way to pick up low-contest trophies.
     - The threshold is the same at every location. The number itself is left to balancing.
+    - *Boil-overs, used alone (designer's seed, 2026-12-23; variant `boilOver`, off by default, testing; not a decision):* no fights at the round's end; a location fights the moment it boils over and resolves at once, and nightfall still grows. Why (designer): stakes should rise, a big group beating up a small one is anticlimactic, and players shouldn't count on nightfall for a few small fight trophies. Measured under the round-end fights (180 bot games, 2026-12-23): the loser is a lone monster in 85% of fights in round 1 and 68% in round 5; a fight pays 1.8 trophies in round 1 and 2.2 in round 5, while the biggest group grows from 2.9 to 7.9.
+      - *Engine readings, for review:* the number (5, 6 or 7) counts every monster there, a Gate's two ends together; the tipping move's sway lands first and counts; trophies go by sway, as in any fight; a location that boiled doesn't grow that nightfall; a standoff grows like any quiet location (only its own faction, if it's there) and can boil over from it, after the vote; standing from a standoff is with the faction that controls it; standoffs left after the last round don't fight.
   - `FT3` *Card trigger (out of the first draft):* a card resolves a fight during the play phase. Timing matters: a player gains sway at a location and then triggers the battle.
 - `RO1` **Cascading resolution (out of the first draft):** locations resolve one at a time in a fixed, visible order, and the outcome at one location spills over into locations that haven't resolved yet.
   - *Open:* what sets the resolution order.
@@ -1646,6 +1648,7 @@ Actual changes to mechanisms and game structure.
 | 2026-12-22 | Switch cleanup (designer): nightStanding and fightSway removed; standing from the board is always chosen and limited, and the fight winner's sway always goes home (D55) | Default play unchanged (fingerprints; set c re-recorded at the defaults) |
 | 2026-12-23 | Island ties go to the most trophies in total (D56, designer), in place of the next-weakest colour; the bots value the total to match | Play changed: fingerprints re-recorded |
 | 2026-12-23 | Midnight Mass is the Demons' signature (D57, designer); Spill Blood on the Altar, its fight rule and the switch demonSignature removed from the code; the runner logs what each mark gave (siphonLog) | Play changed: fingerprints re-recorded |
+| 2026-12-23 | Boil-overs built as a test switch (designer's seed): `boilOver` off, 5, 6 or 7 (3.13, FT2) | Default play unchanged (fingerprints) |
 
 ---
 

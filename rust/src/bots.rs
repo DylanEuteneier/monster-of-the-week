@@ -752,7 +752,7 @@ fn round_change(s: &GameState, p: &GameState, after: f64) -> f64 {
     let losses = crate::board::total_presence(s) as f64 - after;
     let fought: Vec<bool> = {
         let due = fights_due(s);
-        (0..s.board.len() as Loc).map(|l| due.contains(&l)).collect()
+        (0..s.board.len() as Loc).map(|l| due.contains(&l) || s.board[l as usize].fought).collect()
     };
     let grows = if s.options.nightfall { crate::game::nightfall_due(p, &fought).iter().map(|x| x.1).sum::<i32>() as f64 } else { 0.0 };
     grows - losses

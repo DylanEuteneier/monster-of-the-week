@@ -1171,6 +1171,47 @@ fn night_terrors_marks_then_at_nightfall_1_token_may_flee_each_mark() {
     assert!(calm.phase != Phase::Night || calm.earn.is_some(), "no flee left pending");
 }
 
+/// Boil-overs (variant boilOver, testing; designer, 2026-12-23): a contested location fights the moment its monsters
+/// reach the number, the tipping move's sway counted; short of it, a standoff keeps its monsters and sway.
+#[test]
+fn boil_over_fights_at_once_at_the_number_and_a_standoff_stays() {
+    for (rival, boils) in [(4, true), (3, false)] {
+        let d = draft_all(&game_opts(1, &[("boilOver", "6")]));
+        let who = d.seating[d.turn].clone();
+        let other = d.seating[(d.turn + 1) % d.n()].clone();
+        let s0 = clear(&d);
+        let m = of_arch(&s0, "sentients");
+        let f = factions(&s0).into_iter().find(|x| *x != m).unwrap();
+        // Two locations next to each other, neither aligned with the two groups.
+        let free = |l: &str| locs().iter().any(|x| x.0 == l && x.1 != "sentients" && x.1 != arch_of_faction(&f));
+        let (from, to) = locs().into_iter().map(|l| l.0).filter(|l| free(l)).find_map(|l| adjacent(&l).into_iter().find(|n| free(n)).map(|n| (l.clone(), n))).unwrap();
+        let s = edit(&s0, |x| {
+            x["opened"] = json!(true);
+            x["board"][&from]["tokens"] = obj(&[(&m, 2)]);
+            x["board"][&to]["tokens"] = obj(&[(&f, rival)]);
+            x["players"][&who]["standing"][&m] = json!(3);
+            set_hand(x, &who, &["hack-targeting", "gate"]);
+        });
+        let g = v(&apply(&s, &who, json!({ "type": "play", "card": "hack-targeting", "use": "action", "target": { "mode": "faction", "location": from, "faction": m, "to": to } })));
+        let won = |p: &str| factions(&s).iter().map(|x| g["players"][p]["trophies"][x].as_i64().unwrap_or(0)).sum::<i64>();
+        if boils {
+            assert_eq!(g["board"][&to]["tokens"], obj(&[(&f, 3)]), "6 monsters: 2 fall, and 1 of the winners");
+            assert_eq!((won(&who), won(&other)), (3, 0), "the tipping move's sway takes both piles");
+            assert_eq!(g["phase"], "play", "mid-round");
+            assert_eq!(g["board"][&to]["fought"], true);
+        } else {
+            assert_eq!(g["board"][&to]["tokens"], obj(&[(&f, 3), (&m, 2)]), "5 monsters: a standoff");
+            assert_eq!(won(&who), 0);
+            // The same as the round's last card: the round closes, its vote is cast, and the standoff stays.
+            let last = edit(&s, |x| last_card(x, &who, "hack-targeting"));
+            let end = v(&apply(&last, &who, json!({ "type": "play", "card": "hack-targeting", "use": "action", "target": { "mode": "faction", "location": from, "faction": m, "to": to } })));
+            assert_eq!(end["votes"]["island"].as_i64().unwrap() + end["votes"]["invaders"].as_i64().unwrap(), 1);
+            assert_eq!(end["board"][&to]["tokens"], obj(&[(&f, 3), (&m, 2)]), "no fight at the round's end");
+            assert_eq!(end["board"][&to]["sway"][&who], 1);
+        }
+    }
+}
+
 /// Midnight Mass: marks next to the mass, then at midnight 1 monster from each mark
 /// still as it was: a fight's larger side (equal: the player's choice), never its last.
 #[test]
