@@ -1228,11 +1228,8 @@ fn boil_over_waits_after_nightfall_for_an_action_that_adds_monsters() {
         x["board"][&home]["sway"] = obj(&[(&who, 3)]);
         x["options"]["nightfall"] = json!("on");
     });
-    let mut g = apply(&s, &who, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
-    while g.earn.is_some() {
-        let p = g.earn.as_ref().unwrap().player;
-        g = apply_move(&g, p, &Move::Earn { take: [0; 5] }).unwrap();
-    }
+    let g = apply(&s, &who, json!({ "type": "play", "card": "invite-in", "use": "sway" }));
+    assert!(g.earn.is_none(), "sway in a standoff earns no standing");
     assert_eq!(v(&g)["round"], 2);
     assert_eq!(v(&g)["board"][&home]["tokens"], obj(&[(&m, 5), (&f, 3)]), "8 there after nightfall, and no fight");
     // An action elsewhere leaves it; one that adds a monster sets it off.

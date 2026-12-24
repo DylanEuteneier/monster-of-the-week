@@ -514,9 +514,11 @@ pub fn owed_standing(s: &GameState) -> Vec<[i32; 5]> {
         if b.scorched {
             continue;
         }
-        // A standoff (boil-overs, testing) holds two factions: its standing is with the one that controls it, if any.
-        let f = if count_at(s, l as Loc) > 1 { controller_of(s, l as Loc) } else { b.tokens.iter().find(|e| e.1 > 0).map(|e| e.0) };
-        let Some(f) = f else { continue };
+        // A standoff (boil-overs, testing) earns no standing: the sway there is a bet on its fight (designer, 2026-12-23).
+        if count_at(s, l as Loc) > 1 {
+            continue;
+        }
+        let Some(f) = b.tokens.iter().find(|e| e.1 > 0).map(|e| e.0) else { continue };
         for (p, o) in owed.iter_mut().enumerate() {
             o[f as usize] += b.sway.get(p as u8).max(0);
         }
